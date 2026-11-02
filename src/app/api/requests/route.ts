@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       consentAt: new Date(),
     });
     return NextResponse.json({ referenceCode }, { status: 201 });
-  } catch {
-    return serviceUnavailable();
+  } catch (error) {
+    return serviceUnavailable(error);
   }
 }
