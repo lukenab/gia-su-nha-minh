@@ -1,5 +1,6 @@
 import type { AdminLocale } from "../locale.ts";
 
+import { auth } from "./auth.ts";
 import { connections } from "./connections.ts";
 import { overview } from "./overview.ts";
 import { records } from "./records.ts";
@@ -10,6 +11,7 @@ import { tutors } from "./tutors.ts";
 
 /** One entry per area; each area file holds both languages side by side. */
 export type AdminMessages = {
+  auth: typeof auth.vi;
   shell: typeof shell.vi;
   overview: typeof overview.vi;
   settings: typeof settings.vi;
@@ -21,6 +23,7 @@ export type AdminMessages = {
 
 export const adminMessages: Record<AdminLocale, AdminMessages> = {
   vi: {
+    auth: auth.vi,
     shell: shell.vi,
     overview: overview.vi,
     settings: settings.vi,
@@ -30,6 +33,7 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     connections: connections.vi,
   },
   en: {
+    auth: auth.en,
     shell: shell.en,
     overview: overview.en,
     settings: settings.en,
