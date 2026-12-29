@@ -22,13 +22,10 @@ import {
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { relativeTime } from "@/features/admin/i18n/relative-time";
 import { getAdminLocale } from "@/features/admin/i18n/server";
-import {
-  DEFAULT_RANGE,
-  RANGES,
-  parseRange,
-  type RangeKey,
-} from "@/features/admin/overview";
+import { RANGES, type RangeKey } from "@/features/admin/overview";
+import { overviewHref, overviewRange } from "@/features/admin/preferences";
 import { getOverview, type Overview } from "@/features/admin/server/overview";
+import { getDisplayPreferences } from "@/features/admin/server/preferences";
 import { responseSlaMs } from "@/features/admin/settings";
 import { labelOf } from "@/shared/lib/options";
 import { responseSla, statusLabel } from "@/shared/lib/workflow";
@@ -37,9 +34,12 @@ export const dynamic = "force-dynamic";
 
 function RangePicker({
   value,
+  preferred,
   locale,
 }: {
   value: RangeKey;
+  /** The period chosen in settings. */
+  preferred: RangeKey;
   locale: AdminLocale;
 }) {
   const t = adminMessages[locale].overview.range;
@@ -48,7 +48,7 @@ function RangePicker({
       {(Object.keys(RANGES) as RangeKey[]).map((key) => (
         <IntentLink
           key={key}
-          href={key === DEFAULT_RANGE ? "/admin" : `/admin?range=${key}`}
+          href={overviewHref(key, preferred)}
           aria-current={key === value ? "true" : undefined}
           scroll={false}
         >
@@ -229,7 +229,8 @@ export default async function AdminHomePage({
   const actor = await requireAdminPage();
   const locale = await getAdminLocale();
   const { overview: t, shell } = adminMessages[locale];
-  const range = parseRange((await searchParams).range);
+  const preferred = (await getDisplayPreferences()).range;
+  const range = overviewRange((await searchParams).range, preferred);
   let data: Overview | null = null;
   try {
     data = await getOverview(actor, range);
@@ -242,7 +243,9 @@ export default async function AdminHomePage({
       <PageHeader
         title={shell.pages.overview.title}
         description={t.description}
-        actions={<RangePicker value={range} locale={locale} />}
+        actions={
+          <RangePicker value={range} preferred={preferred} locale={locale} />
+        }
       />
       {!data ? (
         <ErrorNotice>{t.loadError}</ErrorNotice>

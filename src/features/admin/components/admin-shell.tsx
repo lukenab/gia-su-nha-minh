@@ -11,9 +11,11 @@ import {
   type ReactNode,
 } from "react";
 
+import type { TableDensity } from "@/features/admin/preferences";
+
 import { useAdminLocale, useT } from "@/features/admin/i18n/client";
 import { convertedPage, type AdminPageKey } from "@/features/admin/i18n/routes";
-import { settingsTabHref } from "@/features/admin/settings-page";
+import { initialsOf, settingsTabHref } from "@/features/admin/settings-page";
 import { BrandLockup } from "@/shared/brand/brand-lockup";
 
 import styles from "./admin.module.css";
@@ -209,15 +211,6 @@ function Sidebar({
   );
 }
 
-function initialsOf(name: string) {
-  const words = name.trim().split(/\s+/);
-  const letters =
-    words.length > 1
-      ? `${words[0]?.[0] ?? ""}${words[words.length - 1]?.[0] ?? ""}`
-      : (words[0] ?? "").slice(0, 2);
-  return letters.toUpperCase();
-}
-
 /** Opens from the brand: at the top of the sidebar, and in the header below 960px. */
 function AccountMenu({
   className,
@@ -286,10 +279,12 @@ function AccountMenu({
 }
 
 export function AdminShell({
+  density,
   operator,
   email,
   children,
 }: {
+  density: TableDensity;
   operator: string;
   email: string;
   children: ReactNode;
@@ -362,6 +357,7 @@ export function AdminShell({
     <div
       className={styles.root}
       data-theme={theme}
+      data-density={density}
       data-collapsed={collapsed || undefined}
       lang={locale}
       suppressHydrationWarning

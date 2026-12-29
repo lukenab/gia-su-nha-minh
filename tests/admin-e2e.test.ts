@@ -401,6 +401,16 @@ test(
         for (const html of [inVietnamese, inEnglish])
           assert.equal(html.match(/<h1/g)?.length, 1);
       }
+      // Choices kept in the browser reach the server with the request.
+      const chosen = "; gsnm-admin-range=7d; gsnm-admin-density=compact";
+      const overview = await page("/admin", chosen);
+      assert.match(overview, /data-density="compact"/);
+      assert.match(overview, /<a[^>]*aria-current="true"[^>]*>7 ngày</);
+      assert.match(
+        await page("/admin?range=90d", chosen),
+        /<a[^>]*aria-current="true"[^>]*>90 ngày</,
+      );
+
       const settings = { responseHours: 48, feeAmount: 60000, revision: 0 };
       assert.equal((await patch("/api/admin/settings", settings)).status, 200);
       assert.equal((await patch("/api/admin/settings", settings)).status, 409);

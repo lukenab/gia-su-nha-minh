@@ -27,7 +27,8 @@ const ICONS: Record<SettingsTab, ComponentType<IconProps>> = {
 };
 
 export function SettingsRail({ active }: { active: SettingsTab }) {
-  const t = useT().settings.groups;
+  const messages = useT();
+  const t = messages.settings.groups;
   const railRef = useRef<HTMLElement>(null);
 
   // On phones the row scrolls sideways; keep the open group in view.
@@ -42,6 +43,10 @@ export function SettingsRail({ active }: { active: SettingsTab }) {
 
   return (
     <nav className={styles.rail} aria-label={t.label} ref={railRef}>
+      {/* The header already has this as the page heading. */}
+      <p className={styles.railTitle} aria-hidden="true">
+        {messages.shell.pages.settings.title}
+      </p>
       {SETTINGS_TABS.map((tab) => {
         const Icon = ICONS[tab];
         return (

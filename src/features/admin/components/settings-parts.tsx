@@ -12,6 +12,22 @@ export const rowLabels = (id: string) => ({
   "aria-describedby": `${id}-hint`,
 });
 
+/** A titled group of rows. */
+export function SettingsCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={styles.card}>
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
 /** Title and description on the left, the control on the right. */
 export function SettingRow({
   id,
@@ -31,15 +47,14 @@ export function SettingRow({
   compact?: boolean;
   /** Full-width content under the row. */
   more?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const t = useT().settings;
   return (
     <div className={`${styles.row} ${compact ? styles.compact : ""}`}>
       <div className={styles.rowText}>
         <span className={styles.rowTitle} id={`${id}-title`}>
-          {title}{" "}
-          {pending && <span className={styles.tag}>{t.pending.tag}</span>}
+          {title} {pending && <span className={styles.tag}>{t.pending}</span>}
         </span>
         {hint && (
           <span className={styles.rowHint} id={`${id}-hint`}>
@@ -47,7 +62,7 @@ export function SettingRow({
           </span>
         )}
       </div>
-      <div className={styles.rowControl}>{children}</div>
+      {children && <div className={styles.rowControl}>{children}</div>}
       {more}
     </div>
   );
@@ -84,9 +99,4 @@ export function Segmented<T extends string | number>({
       ))}
     </div>
   );
-}
-
-/** Stands before the rows that are not available yet. */
-export function PendingNote() {
-  return <p className={styles.note}>{useT().settings.pending.note}</p>;
 }

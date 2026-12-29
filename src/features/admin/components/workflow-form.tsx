@@ -17,10 +17,10 @@ import { formatDateTime } from "@/shared/lib/format";
 import admin from "./admin.module.css";
 import { sendAdminJson, type ApiResult } from "./api-client";
 import {
-  PendingNote,
   rowLabels,
   Segmented,
   SettingRow,
+  SettingsCard,
 } from "./settings-parts";
 import styles from "./settings.module.css";
 import { Toast } from "./toast";
@@ -132,147 +132,154 @@ export function WorkflowForm({ initial }: { initial: AdminSettingsView }) {
 
   return (
     <>
-      <p className={styles.intro}>{t.intro}</p>
-      <form
-        ref={formRef}
-        className={styles.form}
-        tabIndex={-1}
-        aria-labelledby="settings-group"
-        noValidate
-        onSubmit={submit}
-      >
-        <SettingRow
-          id="deadline"
-          title={t.deadline.title}
-          hint={t.deadline.hint(PUBLIC_RESPONSE_HOURS)}
-          more={
-            <div className={styles.rowMore} role="status">
-              {hoursChanged && hours !== PUBLIC_RESPONSE_HOURS && (
-                <p className={styles.warning}>{t.deadline.warning}</p>
-              )}
+      <SettingsCard title={t.rules}>
+        <form
+          ref={formRef}
+          className={styles.form}
+          tabIndex={-1}
+          aria-labelledby="settings-group"
+          noValidate
+          onSubmit={submit}
+        >
+          <SettingRow
+            id="deadline"
+            title={t.deadline.title}
+            hint={t.deadline.hint(PUBLIC_RESPONSE_HOURS)}
+            more={
+              <div className={styles.rowMore} role="status">
+                {hoursChanged && hours !== PUBLIC_RESPONSE_HOURS && (
+                  <p className={styles.warning}>{t.deadline.warning}</p>
+                )}
+              </div>
+            }
+          >
+            <Segmented
+              id="deadline"
+              value={hours}
+              options={RESPONSE_HOURS.map((value) => ({
+                value,
+                label: t.deadline.hours(value),
+              }))}
+              onChange={setHours}
+            />
+          </SettingRow>
+          <SettingRow
+            id="fee"
+            title={t.fee.title}
+            hint={t.fee.hint}
+            more={
+              <>
+                <div className={styles.rowMore} role="status">
+                  {feeChanged &&
+                    fee.ok &&
+                    fee.amount !== DEFAULT_ADMIN_SETTINGS.feeAmount && (
+                      <p className={styles.warning}>
+                        {t.fee.warning(
+                          number(DEFAULT_ADMIN_SETTINGS.feeAmount),
+                        )}
+                      </p>
+                    )}
+                </div>
+                {feeError && (
+                  <div className={styles.rowMore}>
+                    <p className={styles.error} id="fee-error" role="alert">
+                      {feeError}
+                    </p>
+                  </div>
+                )}
+              </>
+            }
+          >
+            <label className={`${styles.inputBox} ${styles.feeBox}`}>
+              <input
+                ref={feeRef}
+                inputMode="numeric"
+                autoComplete="off"
+                value={feeText}
+                {...rowLabels("fee")}
+                aria-describedby={feeError ? "fee-hint fee-error" : "fee-hint"}
+                aria-invalid={Boolean(feeError)}
+                onChange={(event) => {
+                  setFeeText(event.target.value);
+                  setFeeError("");
+                }}
+                onBlur={() =>
+                  // From the latest text: showing other values also blurs it.
+                  setFeeText((text) => {
+                    const typed = parseFeeInput(text);
+                    return typed.ok ? number(typed.amount) : text;
+                  })
+                }
+              />
+              VND
+            </label>
+          </SettingRow>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+          {stale && (
+            <div className={`${styles.error} ${styles.stale}`} role="alert">
+              <span>{t.stale}</span>
+              <button
+                type="button"
+                className={`${admin.button} ${admin.buttonQuiet}`}
+                aria-disabled={busy !== null}
+                onClick={loadLatest}
+              >
+                {busy === "load" ? t.loadingLatest : t.loadLatest}
+              </button>
             </div>
-          }
+          )}
+          <div className={styles.saveBar}>
+            <p>
+              {saved.updatedBy
+                ? t.changedBy(saved.updatedBy, formatDateTime(saved.updatedAt))
+                : t.neverChanged}
+            </p>
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={`${admin.button} ${admin.buttonQuiet}`}
+                disabled={!changed}
+                aria-disabled={busy !== null}
+                onClick={() => {
+                  if (!working.current) show(saved);
+                }}
+              >
+                {t.discard}
+              </button>
+              <button
+                type="submit"
+                className={`${admin.button} ${admin.buttonPrimary}`}
+                disabled={!changed}
+                aria-disabled={busy !== null}
+              >
+                {busy === "save" ? t.saving : t.save}
+              </button>
+            </div>
+          </div>
+        </form>
+      </SettingsCard>
+      <SettingsCard title={t.matching}>
+        <SettingRow
+          id="tutor-count"
+          title={t.tutors.title}
+          hint={t.tutors.hint}
+          pending
         >
           <Segmented
-            id="deadline"
-            value={hours}
-            options={RESPONSE_HOURS.map((value) => ({
+            id="tutor-count"
+            value={3}
+            options={[1, 2, 3].map((value) => ({
               value,
-              label: t.deadline.hours(value),
+              label: String(value),
             }))}
-            onChange={setHours}
+            disabled
           />
         </SettingRow>
-        <SettingRow
-          id="fee"
-          title={t.fee.title}
-          hint={t.fee.hint}
-          more={
-            <>
-              <div className={styles.rowMore} role="status">
-                {feeChanged &&
-                  fee.ok &&
-                  fee.amount !== DEFAULT_ADMIN_SETTINGS.feeAmount && (
-                    <p className={styles.warning}>
-                      {t.fee.warning(number(DEFAULT_ADMIN_SETTINGS.feeAmount))}
-                    </p>
-                  )}
-              </div>
-              {feeError && (
-                <div className={styles.rowMore}>
-                  <p className={styles.error} id="fee-error" role="alert">
-                    {feeError}
-                  </p>
-                </div>
-              )}
-            </>
-          }
-        >
-          <label className={`${styles.inputBox} ${styles.feeBox}`}>
-            <input
-              ref={feeRef}
-              inputMode="numeric"
-              autoComplete="off"
-              value={feeText}
-              {...rowLabels("fee")}
-              aria-describedby={feeError ? "fee-hint fee-error" : "fee-hint"}
-              aria-invalid={Boolean(feeError)}
-              onChange={(event) => {
-                setFeeText(event.target.value);
-                setFeeError("");
-              }}
-              onBlur={() =>
-                // From the latest text: showing other values also blurs it.
-                setFeeText((text) => {
-                  const typed = parseFeeInput(text);
-                  return typed.ok ? number(typed.amount) : text;
-                })
-              }
-            />
-            VND
-          </label>
-        </SettingRow>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-        {stale && (
-          <div className={`${styles.error} ${styles.stale}`} role="alert">
-            <span>{t.stale}</span>
-            <button
-              type="button"
-              className={`${admin.button} ${admin.buttonQuiet}`}
-              aria-disabled={busy !== null}
-              onClick={loadLatest}
-            >
-              {busy === "load" ? t.loadingLatest : t.loadLatest}
-            </button>
-          </div>
-        )}
-        <div className={styles.saveBar}>
-          <p>
-            {saved.updatedBy
-              ? t.changedBy(saved.updatedBy, formatDateTime(saved.updatedAt))
-              : t.neverChanged}
-          </p>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={`${admin.button} ${admin.buttonQuiet}`}
-              disabled={!changed}
-              aria-disabled={busy !== null}
-              onClick={() => {
-                if (!working.current) show(saved);
-              }}
-            >
-              {t.discard}
-            </button>
-            <button
-              type="submit"
-              className={`${admin.button} ${admin.buttonPrimary}`}
-              disabled={!changed}
-              aria-disabled={busy !== null}
-            >
-              {busy === "save" ? t.saving : t.save}
-            </button>
-          </div>
-        </div>
-      </form>
-      <PendingNote />
-      <SettingRow
-        id="tutor-count"
-        title={t.tutors.title}
-        hint={t.tutors.hint}
-        pending
-      >
-        <Segmented
-          id="tutor-count"
-          value={3}
-          options={[1, 2, 3].map((value) => ({ value, label: String(value) }))}
-          disabled
-        />
-      </SettingRow>
+      </SettingsCard>
       {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
     </>
   );
