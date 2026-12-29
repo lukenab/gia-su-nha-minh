@@ -9,7 +9,6 @@ const vi = {
   loadError: "Không thể tải dữ liệu. Vui lòng thử lại sau.",
   noun: { one: "yêu cầu", many: "yêu cầu" },
   views: {
-    label: "Chế độ xem",
     all: "Tất cả",
     new: "Cần liên hệ",
     overdue: "Quá hạn liên hệ",
@@ -17,17 +16,7 @@ const vi = {
     learning: "Đang học",
     closed: "Đã đóng",
   },
-  display: {
-    title: "Tùy chỉnh hiển thị",
-    density: "Mật độ bảng",
-    standard: "Tiêu chuẩn",
-    compact: "Gọn",
-    columns: "Cột hiển thị",
-  },
-  search: { label: "Tìm theo mã hoặc tên", placeholder: "Tìm mã hoặc tên" },
-  sort: { newest: "Mới nhất trước", oldest: "Cũ nhất trước" },
   filter: {
-    title: "Bộ lọc",
     status: "Trạng thái",
     anyStatus: "Mọi trạng thái",
     assignee: "Người phụ trách",
@@ -36,10 +25,7 @@ const vi = {
     anyGoal: "Mọi mục tiêu",
     format: "Hình thức học",
     anyFormat: "Mọi hình thức",
-    remove: (label: string) => `Bỏ lọc: ${label}`,
-    clear: "Xóa bộ lọc",
   },
-  exportCsv: "Tải CSV",
   columns: {
     learner: "Người học",
     goal: "Mục tiêu học",
@@ -53,11 +39,8 @@ const vi = {
   },
   select: {
     all: "Chọn tất cả yêu cầu trên trang này",
-    row: (name: string) => `Chọn ${name}`,
-    count: (count: number) => `Đã chọn ${count}`,
     assign: "Phân công cho",
     unassign: "Bỏ phân công",
-    clear: "Bỏ chọn",
     assigned: (count: number, name: string) =>
       `Đã phân công ${count} yêu cầu cho ${name}.`,
     unassigned: (count: number) => `Đã bỏ phân công ${count} yêu cầu.`,
@@ -93,17 +76,8 @@ const vi = {
       area: "Khu vực",
       notes: "Ghi chú của người học",
     },
-    contact: {
-      title: "Thông tin liên hệ",
-      email: "Email",
-      phone: "Điện thoại",
-      channel: "Kênh ưu tiên",
-      consent: "Đồng ý sử dụng dữ liệu",
-      copyEmail: "Sao chép email",
-      copyPhone: "Sao chép số điện thoại",
-      privacy:
-        "Chỉ dùng để xử lý yêu cầu này. Không chia sẻ ra ngoài nhóm hoặc gửi cho gia sư khi chưa được người học đồng ý.",
-    },
+    privacy:
+      "Chỉ dùng để xử lý yêu cầu này. Không chia sẻ ra ngoài nhóm hoặc gửi cho gia sư khi chưa được người học đồng ý.",
     connections: {
       title: "Gia sư đã xem xét",
       open: "Các gia sư đã được xem xét hoặc giới thiệu cho yêu cầu này.",
@@ -121,14 +95,10 @@ const vi = {
     deadline: (hours: number) => `Hạn liên hệ ${hours} giờ`,
     contacted: "Đã liên hệ lúc",
     notRecorded: "Chưa ghi nhận",
-    noteUpdated: (at: string, by: string) => `Cập nhật ${at} bởi ${by}.`,
     activity: {
       received: "Tiếp nhận yêu cầu",
-      moved: (from: string, to: string) => `Trạng thái: ${from} → ${to}`,
-      set: (to: string) => `Trạng thái: ${to}`,
       assigned: (name: string) => `Phân công cho ${name}`,
       unassigned: "Bỏ phân công",
-      note: "Cập nhật ghi chú nội bộ",
     },
     suggestion: {
       INTRODUCED: "Đã có gia sư được giới thiệu cho yêu cầu này.",
@@ -208,7 +178,6 @@ const en: typeof vi = {
   loadError: "Could not load the data. Please try again later.",
   noun: { one: "request", many: "requests" },
   views: {
-    label: "View",
     all: "All",
     new: "Needs contact",
     overdue: "Contact overdue",
@@ -216,20 +185,7 @@ const en: typeof vi = {
     learning: "Learning",
     closed: "Closed",
   },
-  display: {
-    title: "View settings",
-    density: "Table density",
-    standard: "Standard",
-    compact: "Compact",
-    columns: "Columns",
-  },
-  search: {
-    label: "Search by code or name",
-    placeholder: "Search code or name",
-  },
-  sort: { newest: "Newest first", oldest: "Oldest first" },
   filter: {
-    title: "Filter",
     status: "Status",
     anyStatus: "Any status",
     assignee: "Assignee",
@@ -238,10 +194,7 @@ const en: typeof vi = {
     anyGoal: "Any goal",
     format: "Format",
     anyFormat: "Any format",
-    remove: (label) => `Remove filter: ${label}`,
-    clear: "Clear filters",
   },
-  exportCsv: "Download CSV",
   columns: {
     learner: "Learner",
     goal: "Goal",
@@ -255,11 +208,8 @@ const en: typeof vi = {
   },
   select: {
     all: "Select every request on this page",
-    row: (name) => `Select ${name}`,
-    count: (count) => `${count} selected`,
     assign: "Assign to",
     unassign: "Unassign",
-    clear: "Clear selection",
     assigned: (count, name) =>
       `${count} ${count === 1 ? "request" : "requests"} assigned to ${name}.`,
     unassigned: (count) =>
@@ -296,17 +246,8 @@ const en: typeof vi = {
       area: "Area",
       notes: "Learner's notes",
     },
-    contact: {
-      title: "Contact",
-      email: "Email",
-      phone: "Phone",
-      channel: "Preferred channel",
-      consent: "Data consent",
-      copyEmail: "Copy email",
-      copyPhone: "Copy phone",
-      privacy:
-        "Use this only to handle the request. Do not share it outside the team or send it to a tutor without proper consent.",
-    },
+    privacy:
+      "Use this only to handle the request. Do not share it outside the team or send it to a tutor without proper consent.",
     connections: {
       title: "Tutor connections",
       open: "Tutors reviewed or introduced for this request.",
@@ -324,14 +265,10 @@ const en: typeof vi = {
     deadline: (hours) => `${hours}-hour mark`,
     contacted: "Contacted",
     notRecorded: "Not recorded",
-    noteUpdated: (at, by) => `Updated ${at} by ${by}.`,
     activity: {
       received: "Request received",
-      moved: (from, to) => `Status: ${from} → ${to}`,
-      set: (to) => `Status set to ${to}`,
       assigned: (name) => `Assigned to ${name}`,
       unassigned: "Unassigned",
-      note: "Internal note updated",
     },
     suggestion: {
       INTRODUCED: "A tutor has been introduced for this request.",

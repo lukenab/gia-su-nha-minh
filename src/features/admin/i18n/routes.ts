@@ -13,6 +13,7 @@ export type AdminPageKey = keyof AdminMessages["shell"]["pages"];
 const CONVERTED_PAGES: readonly [RegExp, AdminPageKey][] = [
   [/^\/admin\/settings$/, "settings"],
   [/^\/admin\/requests(\/[^/]+(\/match)?)?$/, "requests"],
+  [/^\/admin\/tutors(\/[^/]+)?$/, "tutors"],
 ];
 
 /** The page's key when its content is translated, otherwise null. */

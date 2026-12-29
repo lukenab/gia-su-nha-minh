@@ -4,6 +4,9 @@ import { CircleCheck, Circle, Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 
+import { apiErrorText } from "@/features/admin/i18n/api-errors";
+import { useAdminLocale, useT } from "@/features/admin/i18n/client";
+
 import { sendAdminJson } from "./api-client";
 import styles from "./detail.module.css";
 
@@ -12,7 +15,7 @@ export type ReviewView = {
   title: string;
   hint: string;
   reviewed: boolean;
-  summary: string; // e.g. "Reviewed on 21/10/2026 by Thanh Trà"
+  summary: string; // e.g. "Đã xác minh ngày 21/10/2026 bởi Thanh Trà"
   note: string;
 };
 
@@ -28,6 +31,9 @@ function ReviewRow({
   editable: boolean;
 }) {
   const router = useRouter();
+  const locale = useAdminLocale();
+  const { records, tutors } = useT();
+  const t = tutors.review;
   const id = useId();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(today);
@@ -52,7 +58,7 @@ function ReviewRow({
       setOpen(false);
       router.refresh();
     } else {
-      setError(result.error);
+      setError(apiErrorText(result, locale));
     }
     submitting.current = false;
     setBusy(false);
@@ -70,7 +76,8 @@ function ReviewRow({
           <h3>
             {view.title}
             <span className={styles.srOnly}>
-              {view.reviewed ? " (reviewed)" : " (not reviewed)"}
+              {" "}
+              ({view.reviewed ? t.done : t.notDone})
             </span>
           </h3>
           <p className={styles.muted}>
@@ -87,14 +94,14 @@ function ReviewRow({
             onClick={() => setOpen(true)}
             aria-expanded={open}
           >
-            {view.reviewed ? "Edit" : "Record"}
+            {view.reviewed ? t.edit : t.record}
           </button>
         )}
       </div>
       {editable && open && (
         <form className={styles.checkForm} onSubmit={(e) => save(true, e)}>
           <label className={styles.dialogField} htmlFor={`${id}-date`}>
-            Review date
+            {t.date}
             <input
               id={`${id}-date`}
               type="date"
@@ -106,7 +113,7 @@ function ReviewRow({
             />
           </label>
           <label className={styles.dialogField} htmlFor={`${id}-note`}>
-            What was reviewed
+            {t.what}
             <textarea
               id={`${id}-note`}
               value={note}
@@ -114,7 +121,7 @@ function ReviewRow({
               rows={3}
               onChange={(event) => setNote(event.target.value)}
               disabled={busy}
-              placeholder="e.g. checked documents, confirmed by phone, saw the original certificate"
+              placeholder={t.placeholder}
             />
           </label>
           {error && (
@@ -130,7 +137,7 @@ function ReviewRow({
                 disabled={busy}
                 onClick={() => save(false)}
               >
-                Remove record
+                {t.remove}
               </button>
             )}
             <button
@@ -139,14 +146,14 @@ function ReviewRow({
               onClick={() => setOpen(false)}
               disabled={busy}
             >
-              Cancel
+              {records.dialog.cancel}
             </button>
             <button
               type="submit"
               className={`${styles.action} ${styles.actionPrimary}`}
               disabled={busy}
             >
-              {busy ? "Saving..." : "Save"}
+              {busy ? records.note.saving : records.note.save}
             </button>
           </div>
         </form>
@@ -169,6 +176,7 @@ export function TutorReviewForm({
   editable: boolean;
   lockedReason?: string;
 }) {
+  const t = useT().tutors.review;
   const done = views.filter((view) => view.reviewed).length;
   return (
     <>
@@ -177,12 +185,12 @@ export function TutorReviewForm({
           <strong>
             {done}/{views.length}
           </strong>{" "}
-          verified
+          {t.verified}
         </span>
         <span
           className={styles.progressTrack}
           role="progressbar"
-          aria-label="Review progress"
+          aria-label={t.progress}
           aria-valuemin={0}
           aria-valuemax={views.length}
           aria-valuenow={done}

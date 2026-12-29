@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
-  parseRequestListPreferences,
-  requestListCookie,
-} from "../src/features/admin/components/request-preferences.ts";
+  REQUEST_VIEW,
+  TUTOR_VIEW,
+  listCookie,
+  parseListPreferences,
+} from "../src/features/admin/components/list-preferences.ts";
 import { apiErrorText } from "../src/features/admin/i18n/api-errors.ts";
 import {
   moneyText,
@@ -21,12 +23,16 @@ import {
   MAX_SELECTED,
   parseRequestListParams,
   parseSelectedIds,
+  parseTutorListParams,
 } from "../src/features/admin/validation.ts";
 import { learnerStatuses } from "../src/shared/lib/workflow.ts";
 
 const ID = "0123456789abcdef01234567";
 
-test("the list, one request and the tutor choice are translated", () => {
+test("the request and tutor pages are translated", () => {
+  for (const path of ["", `/${ID}`])
+    assert.equal(convertedPage(`/admin/tutors${path}`), "tutors");
+  assert.equal(convertedPage(`/admin/tutors/${ID}/other`), null);
   for (const path of ["", `/${ID}`, `/${ID}/match`])
     assert.equal(convertedPage(`/admin/requests${path}`), "requests");
   for (const path of ["/admin/requests2", `/admin/requests/${ID}/other`])
@@ -39,13 +45,26 @@ test("list view: five columns by default, remembered in a cookie", () => {
     columns: ["goal", "status", "deadline", "assignee"],
   };
   for (const value of [undefined, "", "wide.goal", "<script>"])
-    assert.deepEqual(parseRequestListPreferences(value), standard);
-  assert.deepEqual(parseRequestListPreferences("compact.budget.x.goal"), {
-    compact: true,
-    columns: ["goal", "budget"],
-  });
-  assert.deepEqual(parseRequestListPreferences("standard").columns, []);
-  const cookie = requestListCookie({ compact: true, columns: ["level"] }, true);
+    assert.deepEqual(parseListPreferences(REQUEST_VIEW, value), standard);
+  assert.deepEqual(
+    parseListPreferences(REQUEST_VIEW, "compact.budget.x.goal"),
+    {
+      compact: true,
+      columns: ["goal", "budget"],
+    },
+  );
+  assert.deepEqual(parseListPreferences(REQUEST_VIEW, "standard").columns, []);
+  assert.deepEqual(parseListPreferences(TUTOR_VIEW, null).columns, [
+    "areas",
+    "status",
+    "accepting",
+    "fee",
+  ]);
+  const cookie = listCookie(
+    REQUEST_VIEW.cookie,
+    { compact: true, columns: ["level"] },
+    true,
+  );
   assert.match(cookie, /^gsnm-admin-requests=compact\.level; Path=\/admin;/);
   assert.match(cookie, /; Secure$/);
 });
@@ -53,6 +72,7 @@ test("list view: five columns by default, remembered in a cookie", () => {
 test("sorting and picked records are read strictly", () => {
   assert.equal(parseRequestListParams({ sort: "oldest" }).sort, "oldest");
   assert.ok(!parseRequestListParams({ sort: "name" }).sort);
+  assert.equal(parseTutorListParams({ stage: "ready" }).stage, "ready");
   assert.equal(parseSelectedIds({}), null);
   // Present but unusable must never mean "everything".
   assert.deepEqual(parseSelectedIds({ ids: "" }), []);
@@ -147,6 +167,13 @@ test("API errors: English as sent, Vietnamese by meaning", () => {
     [422, "The tutor has not confirmed they are taking new learners."],
     [409, "This tutor is already recorded for this request."],
     [422, "Cannot add a connection"],
+    [
+      422,
+      "Add a short note on what you reviewed (for example documents or sources checked).",
+    ],
+    [422, "The review date is not valid."],
+    [422, "The review date cannot be in the future."],
+    [409, "Reviews can only be recorded while the profile is “In review”."],
   ] as const) {
     assert.ok(server.includes(error), error);
     assert.ok(
@@ -154,4 +181,11 @@ test("API errors: English as sent, Vietnamese by meaning", () => {
       error,
     );
   }
+  const early =
+    "Record the identity, experience review before approving the profile.";
+  assert.match(
+    apiErrorText({ status: 422, error: early }, "vi"),
+    /đủ ba bước xác minh/,
+  );
+  assert.ok(server.includes("review before approving the profile."));
 });

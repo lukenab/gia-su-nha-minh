@@ -27,6 +27,9 @@ export function optionLabels(locale: AdminLocale) {
     slot: from.slotLabels,
     teachingArea: from.teachingAreaLabels,
     experience: from.experienceLabels,
+    tutorLevel: from.tutorLevelLabels,
+    education: from.educationLabels,
+    certificate: from.certificateLabels,
   };
 }
 

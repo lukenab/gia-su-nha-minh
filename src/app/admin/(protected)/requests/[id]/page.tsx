@@ -128,11 +128,11 @@ export default async function RequestDetailPage({
       by: entry.by,
       note: entry.note,
       text: entry.from
-        ? t.activity.moved(
+        ? records.activity.moved(
             statusLabel("learner", entry.from, statuses),
             statusLabel("learner", entry.to, statuses),
           )
-        : t.activity.set(statusLabel("learner", entry.to, statuses)),
+        : records.activity.set(statusLabel("learner", entry.to, statuses)),
     })),
     ...(item.assignmentHistory ?? []).map((entry): ActivityItem => ({
       kind: "assignment",
@@ -149,7 +149,7 @@ export default async function RequestDetailPage({
             kind: "note" as const,
             at: item.internalNoteUpdatedAt,
             by: item.internalNoteUpdatedBy,
-            text: t.activity.note,
+            text: records.activity.note,
           },
         ]
       : []),
@@ -251,17 +251,17 @@ export default async function RequestDetailPage({
               </MoreDetails>
             </Section>
 
-            <Section title={t.contact.title}>
+            <Section title={records.contact.title}>
               <Fields
                 items={[
                   {
-                    label: t.contact.email,
+                    label: records.contact.email,
                     value: item.email ? (
                       <span className={detail.inlineValue}>
                         {item.email}
                         <CopyButton
                           value={item.email}
-                          label={t.contact.copyEmail}
+                          label={records.contact.copyEmail}
                         />
                       </span>
                     ) : (
@@ -269,13 +269,13 @@ export default async function RequestDetailPage({
                     ),
                   },
                   {
-                    label: t.contact.phone,
+                    label: records.contact.phone,
                     value: item.phone ? (
                       <span className={detail.inlineValue}>
                         {item.phone}
                         <CopyButton
                           value={item.phone}
-                          label={t.contact.copyPhone}
+                          label={records.contact.copyPhone}
                         />
                       </span>
                     ) : (
@@ -283,18 +283,18 @@ export default async function RequestDetailPage({
                     ),
                   },
                   {
-                    label: t.contact.channel,
+                    label: records.contact.channel,
                     value: item.preferredChannel
                       ? labelOf(labels.channel, item.preferredChannel)
                       : "",
                   },
                   {
-                    label: t.contact.consent,
+                    label: records.contact.consent,
                     value: formatDateTime(item.consentAt),
                   },
                 ]}
               />
-              <p className={detail.note}>{t.contact.privacy}</p>
+              <p className={detail.note}>{t.privacy}</p>
             </Section>
 
             <Section
@@ -381,7 +381,6 @@ export default async function RequestDetailPage({
                   label: records.assignee.label,
                   value: (
                     <AssigneeSelect
-                      key={item.assignedTo || "none"}
                       id={id}
                       current={item.assignedTo || ""}
                       operators={operators}
@@ -409,7 +408,7 @@ export default async function RequestDetailPage({
                 hideLabel
                 meta={
                   item.internalNoteUpdatedAt
-                    ? t.noteUpdated(
+                    ? records.note.updated(
                         formatDateTime(item.internalNoteUpdatedAt),
                         item.internalNoteUpdatedBy ?? "",
                       )

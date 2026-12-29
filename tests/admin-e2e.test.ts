@@ -340,13 +340,17 @@ test(
         assert.equal(exported.status, 200);
         assert.match(exported.headers.get("content-type") || "", /text\/csv/);
       }
-      const picked = (ids: string) =>
-        fetch(`${app.base}/api/admin/export/requests?ids=${ids}`, {
+      const picked = (ids: string, kind = "requests") =>
+        fetch(`${app.base}/api/admin/export/${kind}?ids=${ids}`, {
           headers: { Cookie: cookie },
         });
       const pickedCsv = await (await picked(requestId)).text();
       assert.equal(pickedCsv.trim().split("\r\n").length, 2);
       assert.equal((await picked("x")).status, 400);
+      const tutorCsv = await (await picked(tutorId, "tutors")).text();
+      assert.equal(tutorCsv.trim().split("\r\n").length, 2);
+      assert.ok(tutorCsv.includes("Đã duyệt"));
+      assert.equal((await picked("x", "tutors")).status, 400);
       const receiptCsv = await (
         await fetch(`${app.base}/api/admin/export/connections?payment=PAID`, {
           headers: { Cookie: cookie },
@@ -399,12 +403,18 @@ test(
       assert.ok(workflow.includes("Thay đổi gần nhất: Thanh Trà"));
 
       for (const [path, vi, en] of [
-        ["", "Thời hạn liên hệ", "Contact deadline"],
-        [`/${requestId}`, "Nhu cầu học", "Learning needs"],
-        [`/${requestId}/match`, "Nhu cầu của người học", "Learner needs"],
+        ["requests", "Thời hạn liên hệ", "Contact deadline"],
+        [`requests/${requestId}`, "Nhu cầu học", "Learning needs"],
+        [
+          `requests/${requestId}/match`,
+          "Nhu cầu của người học",
+          "Learner needs",
+        ],
+        ["tutors", "Học phí mỗi buổi", "Fee per lesson"],
+        [`tutors/${tutorId}`, "Xác minh hồ sơ", "Profile review"],
       ] as const) {
-        const inVietnamese = await page(`/admin/requests${path}`);
-        const inEnglish = await page(`/admin/requests${path}`, english);
+        const inVietnamese = await page(`/admin/${path}`);
+        const inEnglish = await page(`/admin/${path}`, english);
         assert.ok(inVietnamese.includes(vi) && !inVietnamese.includes(en), vi);
         assert.ok(inEnglish.includes(en) && !inEnglish.includes(vi), en);
         for (const html of [inVietnamese, inEnglish])

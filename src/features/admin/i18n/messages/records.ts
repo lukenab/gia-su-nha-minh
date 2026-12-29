@@ -1,14 +1,50 @@
 /*
  * Text shared by the list and record pages (requests, tutors, connections):
- * paging, status changes, notes, activity. English must have exactly the
+ * list controls, paging, status changes, notes, activity. English must have exactly the
  * shape of Vietnamese, so a key missing in either is a type error.
  */
 const vi = {
+  list: {
+    view: "Chế độ xem",
+    display: {
+      title: "Tùy chỉnh hiển thị",
+      density: "Mật độ bảng",
+      standard: "Tiêu chuẩn",
+      compact: "Gọn",
+      columns: "Cột hiển thị",
+    },
+    search: { label: "Tìm theo mã hoặc tên", placeholder: "Tìm mã hoặc tên" },
+    sort: { newest: "Mới nhất trước", oldest: "Cũ nhất trước" },
+    filter: {
+      title: "Bộ lọc",
+      remove: (label: string) => `Bỏ lọc: ${label}`,
+      clear: "Xóa bộ lọc",
+    },
+    exportCsv: "Tải CSV",
+    selected: (count: number) => `Đã chọn ${count}`,
+    selectRow: (name: string) => `Chọn ${name}`,
+    clearSelection: "Bỏ chọn",
+  },
+  contact: {
+    title: "Thông tin liên hệ",
+    email: "Email",
+    phone: "Điện thoại",
+    channel: "Kênh ưu tiên",
+    consent: "Đồng ý sử dụng dữ liệu",
+    copyEmail: "Sao chép email",
+    copyPhone: "Sao chép số điện thoại",
+  },
   copy: { done: "Đã sao chép", code: "Sao chép mã tham chiếu" },
   dialog: { close: "Đóng", cancel: "Hủy", saving: "Đang lưu..." },
   properties: "Thông tin xử lý",
   moreDetails: "Xem đầy đủ thông tin",
-  activity: { title: "Lịch sử xử lý", empty: "Chưa có hoạt động nào." },
+  activity: {
+    title: "Lịch sử xử lý",
+    empty: "Chưa có hoạt động nào.",
+    moved: (from: string, to: string) => `Trạng thái: ${from} → ${to}`,
+    set: (to: string) => `Trạng thái: ${to}`,
+    note: "Cập nhật ghi chú nội bộ",
+  },
   note: {
     title: "Ghi chú nội bộ",
     placeholder: "Thêm ghi chú cho nhóm",
@@ -16,6 +52,7 @@ const vi = {
     save: "Lưu",
     saving: "Đang lưu...",
     saved: "Đã lưu ghi chú.",
+    updated: (at: string, by: string) => `Cập nhật ${at} bởi ${by}.`,
   },
   status: {
     more: "Thao tác khác",
@@ -76,17 +113,61 @@ const vi = {
       "Không thể thêm kết nối khi yêu cầu đang ở trạng thái hiện tại.",
     tutorNotApproved: "Chỉ có thể đề xuất gia sư đã được duyệt hồ sơ.",
     tutorNotAccepting: "Gia sư chưa xác nhận đang nhận người học mới.",
+    reviewNote:
+      "Vui lòng ghi ngắn gọn nội dung đã kiểm tra, ví dụ giấy tờ hoặc nguồn đối chiếu.",
+    reviewDate: "Ngày kiểm tra không hợp lệ hoặc nằm trong tương lai.",
+    reviewLocked: "Chỉ ghi nhận được khi hồ sơ ở trạng thái “Đang xem xét”.",
+    reviewsMissing: "Cần ghi nhận đủ ba bước xác minh trước khi duyệt hồ sơ.",
     duplicate: "Gia sư này đã được ghi nhận cho yêu cầu.",
     generic: "Không thể lưu thay đổi. Vui lòng thử lại.",
   },
 };
 
 const en: typeof vi = {
+  list: {
+    view: "View",
+    display: {
+      title: "View settings",
+      density: "Table density",
+      standard: "Standard",
+      compact: "Compact",
+      columns: "Columns",
+    },
+    search: {
+      label: "Search by code or name",
+      placeholder: "Search code or name",
+    },
+    sort: { newest: "Newest first", oldest: "Oldest first" },
+    filter: {
+      title: "Filter",
+      remove: (label) => `Remove filter: ${label}`,
+      clear: "Clear filters",
+    },
+    exportCsv: "Download CSV",
+    selected: (count) => `${count} selected`,
+    selectRow: (name) => `Select ${name}`,
+    clearSelection: "Clear selection",
+  },
+  contact: {
+    title: "Contact",
+    email: "Email",
+    phone: "Phone",
+    channel: "Preferred channel",
+    consent: "Data consent",
+    copyEmail: "Copy email",
+    copyPhone: "Copy phone",
+  },
   copy: { done: "Copied", code: "Copy reference code" },
   dialog: { close: "Close", cancel: "Cancel", saving: "Saving..." },
   properties: "Properties",
   moreDetails: "Show all details",
-  activity: { title: "Activity", empty: "Nothing recorded yet." },
+  activity: {
+    title: "Activity",
+    empty: "Nothing recorded yet.",
+    moved: (from, to) => `Status: ${from} → ${to}`,
+    set: (to) => `Status set to ${to}`,
+    note: "Internal note updated",
+  },
   note: {
     title: "Internal note",
     placeholder: "Add a note for the team",
@@ -94,6 +175,7 @@ const en: typeof vi = {
     save: "Save",
     saving: "Saving...",
     saved: "Note saved.",
+    updated: (at, by) => `Updated ${at} by ${by}.`,
   },
   status: {
     more: "More status changes",
@@ -154,6 +236,13 @@ const en: typeof vi = {
     tutorNotApproved: "Only approved tutor profiles can be connected.",
     tutorNotAccepting:
       "The tutor has not confirmed they are taking new learners.",
+    reviewNote:
+      "Add a short note on what you reviewed (for example documents or sources checked).",
+    reviewDate: "The review date is not valid or is in the future.",
+    reviewLocked:
+      "Reviews can only be recorded while the profile is “In review”.",
+    reviewsMissing:
+      "Record all three review steps before approving the profile.",
     duplicate: "This tutor is already recorded for this request.",
     generic: "Could not save the changes. Please try again.",
   },

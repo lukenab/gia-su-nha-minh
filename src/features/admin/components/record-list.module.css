@@ -1,5 +1,5 @@
 /*
- * Learner request list: two bars of controls and a table that reaches the
+ * List pages: two bars of controls and a table that reaches the
  * edges of the content area. Colours come from the admin root.
  */
 .page {
@@ -271,6 +271,11 @@
 .muted {
   color: var(--muted);
 }
+.hint {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 .tag {
   --tint: var(--neutral-soft);
   --text: var(--muted);
@@ -301,13 +306,18 @@
   --tint: var(--accent-soft);
   --text: var(--accent-ink);
 }
-.tag[data-goal="foundation"] {
+.tag[data-goal="foundation"],
+.tag[data-tone="good"] {
   --tint: var(--good-soft);
   --text: var(--good);
 }
 .tag[data-tone="danger"] {
   --tint: var(--danger-soft);
   --text: var(--danger);
+}
+.tags {
+  display: inline-flex;
+  gap: 6px;
 }
 
 @media (pointer: coarse) {
@@ -323,7 +333,12 @@
   }
 }
 
-/* Phones: one block per request with what decides the next step. */
+/* The pager lines up with the first and last column. */
+.page .footer > * {
+  padding-inline: var(--edge);
+}
+
+/* Phones: one block per record with what decides the next step. */
 @media (max-width: 640px) {
   .display,
   .table thead {
@@ -377,7 +392,8 @@
     grid-column: 2;
     overflow-wrap: anywhere;
   }
-  .table td[data-column="deadline"] {
+  .table td[data-column="deadline"],
+  .table td[data-column="accepting"] {
     display: block;
     grid-row: 1;
     grid-column: 3;

@@ -67,7 +67,7 @@ test("request badge uses the configured deadline, only when it is passed", () =>
 
 test("only translated pages get a header title and the chosen language", () => {
   assert.equal(convertedPage("/admin/settings"), "settings");
-  for (const path of ["/admin", "/admin/tutors", "/admin/settings/x"])
+  for (const path of ["/admin", "/admin/connections", "/admin/settings/x"])
     assert.equal(convertedPage(path), null);
 });
 

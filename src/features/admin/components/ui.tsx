@@ -86,35 +86,6 @@ export function SlaBadge({
   );
 }
 
-/** A tutor's status with what matters next: availability or review progress. */
-export function TutorStatus({
-  status,
-  accepting,
-  reviewed,
-}: {
-  status: unknown;
-  accepting?: boolean | null;
-  reviewed: number;
-}) {
-  const value = normalizeStatus("tutor", status);
-  const detail =
-    value === "ELIGIBLE"
-      ? accepting === true
-        ? "Taking learners"
-        : accepting === false
-          ? "Paused"
-          : "Availability not confirmed"
-      : value === "REVIEWING"
-        ? `${reviewed}/3 checked`
-        : null;
-  return (
-    <span className={styles.statusCell}>
-      <StatusBadge kind="tutor" status={value} />
-      {detail && <span className={styles.slaText}>{detail}</span>}
-    </span>
-  );
-}
-
 export function PageHeader({
   title,
   description,

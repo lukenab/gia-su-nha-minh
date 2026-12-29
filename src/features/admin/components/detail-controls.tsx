@@ -283,6 +283,10 @@ export function StatusActions({
  * server checks the value the page showed, so two people changing it at
  * once get a conflict instead of a silent overwrite.
  */
+/**
+ * Saves a drop-down at once and offers Undo. Do not give these controls a
+ * `key` made from the saved value: the refresh would drop the toast.
+ */
 function useInlineSave() {
   const router = useRouter();
   const locale = usePageLocale();
@@ -391,7 +395,8 @@ export function AvailabilitySelect({
 }) {
   const { busy, error, toast, setToast, save } = useInlineSave();
   const endpoint = `/api/admin/tutors/${id}/availability`;
-  const label = (value: boolean) => (value ? "Taking learners" : "Paused");
+  const { records, tutors } = usePageT();
+  const t = tutors.availability;
 
   function change(value: string) {
     if (!value) return;
@@ -399,7 +404,7 @@ export function AvailabilitySelect({
     void save(
       endpoint,
       { accepting: next, expected: current },
-      `${label(next)}.`,
+      next ? t.nowTaking : t.nowPaused,
       // An unrecorded value cannot be restored, so Undo needs a known one.
       current === null
         ? undefined
@@ -408,7 +413,7 @@ export function AvailabilitySelect({
             void save(
               endpoint,
               { accepting: current, expected: next },
-              `${label(current)} again.`,
+              current ? t.nowTaking : t.nowPaused,
             );
           },
     );
@@ -418,19 +423,19 @@ export function AvailabilitySelect({
     <>
       <select
         className={styles.inlineSelect}
-        aria-label="Taking new learners"
+        aria-label={t.label}
         value={current === null ? "" : current ? "yes" : "no"}
         disabled={busy}
         onChange={(event) => change(event.target.value)}
       >
-        {current === null && <option value="">Not confirmed</option>}
-        <option value="yes">Taking learners</option>
-        <option value="no">Paused</option>
+        {current === null && (
+          <option value="">{tutors.accepting.unknown}</option>
+        )}
+        <option value="yes">{tutors.accepting.yes}</option>
+        <option value="no">{tutors.accepting.no}</option>
       </select>
       {current === null && (
-        <p className={styles.inlineHint}>
-          Confirm with the tutor before setting this.
-        </p>
+        <p className={styles.inlineHint}>{t.confirmFirst}</p>
       )}
       {error && (
         <p role="alert" className={styles.inlineError}>
@@ -440,7 +445,7 @@ export function AvailabilitySelect({
       {toast && (
         <Toast
           message={toast.message}
-          actionLabel={toast.undo ? "Undo" : undefined}
+          actionLabel={toast.undo ? records.assignee.undo : undefined}
           onAction={toast.undo}
           onDismiss={() => setToast(null)}
         />

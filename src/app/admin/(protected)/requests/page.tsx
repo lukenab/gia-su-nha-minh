@@ -2,15 +2,15 @@ import { cookies } from "next/headers";
 
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
 import { ListPager } from "@/features/admin/components/list-controls";
+import {
+  REQUEST_VIEW,
+  parseListPreferences,
+} from "@/features/admin/components/list-preferences";
 import { ListEmpty, renderTime } from "@/features/admin/components/list-view";
 import {
   RequestList,
   type RequestRow,
 } from "@/features/admin/components/request-list";
-import {
-  REQUEST_LIST_COOKIE,
-  parseRequestListPreferences,
-} from "@/features/admin/components/request-preferences";
 import { ErrorNotice } from "@/features/admin/components/ui";
 import {
   moneyText,
@@ -161,21 +161,42 @@ export default async function RequestsPage({
         },
         { value: "closed", label: t.views.closed, count: stageCount("closed") },
       ]}
-      filters={{
-        status: learnerStatuses.map((value) => ({
-          value,
-          label: statuses[value],
-        })),
-        assignedTo: [
-          ...operators.map((o) => ({ value: o.email, label: o.name })),
-          { value: UNASSIGNED, label: records.assignee.none },
-        ],
-        goal: toOptions(labels.goal),
-        format: toOptions(labels.format),
-      }}
+      filters={[
+        {
+          name: "status",
+          label: t.filter.status,
+          any: t.filter.anyStatus,
+          options: learnerStatuses.map((value) => ({
+            value,
+            label: statuses[value],
+          })),
+        },
+        {
+          name: "assignedTo",
+          label: t.filter.assignee,
+          any: t.filter.anyAssignee,
+          options: [
+            ...operators.map((o) => ({ value: o.email, label: o.name })),
+            { value: UNASSIGNED, label: records.assignee.none },
+          ],
+        },
+        {
+          name: "goal",
+          label: t.filter.goal,
+          any: t.filter.anyGoal,
+          options: toOptions(labels.goal),
+        },
+        {
+          name: "format",
+          label: t.filter.format,
+          any: t.filter.anyFormat,
+          options: toOptions(labels.format),
+        },
+      ]}
       operators={operators}
-      initialPreferences={parseRequestListPreferences(
-        (await cookies()).get(REQUEST_LIST_COOKIE)?.value,
+      initialPreferences={parseListPreferences(
+        REQUEST_VIEW,
+        (await cookies()).get(REQUEST_VIEW.cookie)?.value,
       )}
       empty={
         <ListEmpty title={filtered ? t.empty.filteredTitle : t.empty.title}>

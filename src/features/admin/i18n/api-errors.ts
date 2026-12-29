@@ -12,6 +12,12 @@ const KNOWN: Record<string, ErrorKey> = {
   "Only approved tutor profiles can be connected.": "tutorNotApproved",
   "The tutor has not confirmed they are taking new learners.":
     "tutorNotAccepting",
+  "Add a short note on what you reviewed (for example documents or sources checked).":
+    "reviewNote",
+  "The review date is not valid.": "reviewDate",
+  "The review date cannot be in the future.": "reviewDate",
+  "Reviews can only be recorded while the profile is “In review”.":
+    "reviewLocked",
   "This tutor is already recorded for this request.": "duplicate",
 };
 
@@ -20,6 +26,8 @@ function errorKey(result: { status: number; error: string }): ErrorKey {
   if (known) return known;
   if (result.error.startsWith("Cannot add a connection"))
     return "notConnectable";
+  if (/^Record the .* review before approving/.test(result.error))
+    return "reviewsMissing";
   switch (result.status) {
     case 0:
       return "offline";

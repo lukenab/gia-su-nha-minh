@@ -4,6 +4,7 @@ import { records } from "./records.ts";
 import { requests } from "./requests.ts";
 import { settings } from "./settings.ts";
 import { shell } from "./shell.ts";
+import { tutors } from "./tutors.ts";
 
 /** One entry per area; each area file holds both languages side by side. */
 export type AdminMessages = {
@@ -11,6 +12,7 @@ export type AdminMessages = {
   settings: typeof settings.vi;
   records: typeof records.vi;
   requests: typeof requests.vi;
+  tutors: typeof tutors.vi;
 };
 
 export const adminMessages: Record<AdminLocale, AdminMessages> = {
@@ -19,11 +21,13 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     settings: settings.vi,
     records: records.vi,
     requests: requests.vi,
+    tutors: tutors.vi,
   },
   en: {
     shell: shell.en,
     settings: settings.en,
     records: records.en,
     requests: requests.en,
+    tutors: tutors.en,
   },
 };
