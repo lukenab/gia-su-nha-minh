@@ -1,7 +1,12 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+
+import { adminFontVariables } from "@/features/admin/fonts";
+import { useAdminLocale, useT } from "@/features/admin/i18n/client";
+import { convertedPage } from "@/features/admin/i18n/routes";
 
 import styles from "./toast.module.css";
 
@@ -18,6 +23,9 @@ export function Toast({
   onDismiss: () => void;
   onRestoreFocus?: () => void;
 }) {
+  const locale = useAdminLocale();
+  const t = useT().shell.toast;
+  const pageLang = convertedPage(usePathname()) ? locale : "en";
   const panelRef = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onDismiss, onRestoreFocus });
   const closing = useRef<Animation | null>(null);
@@ -131,23 +139,35 @@ export function Toast({
     : createPortal(
         <div
           ref={panelRef}
-          className={styles.toast}
+          // Outside the admin root, so it brings the admin font itself.
+          className={`${styles.toast} ${adminFontVariables}`}
+          lang={locale}
           data-development={process.env.NODE_ENV === "development" || undefined}
           role="region"
-          aria-label="Notification"
+          aria-label={t.label}
         >
-          <span className={styles.message} role="status" aria-atomic="true">
+          <span
+            className={styles.message}
+            role="status"
+            aria-atomic="true"
+            lang={pageLang}
+          >
             {message}
           </span>
           {actionLabel && onAction && (
-            <button type="button" className={styles.action} onClick={onAction}>
+            <button
+              type="button"
+              className={styles.action}
+              lang={pageLang}
+              onClick={onAction}
+            >
               {actionLabel}
             </button>
           )}
           <button
             type="button"
             className={styles.close}
-            aria-label="Dismiss notification"
+            aria-label={t.dismiss}
             onClick={dismiss}
           >
             <span aria-hidden="true">×</span>

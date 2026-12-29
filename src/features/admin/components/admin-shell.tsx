@@ -1,71 +1,88 @@
 "use client";
 
-import {
-  Blend,
-  ExternalLink,
-  FileUser,
-  IdCard,
-  LayoutGrid,
-  Menu,
-  Moon,
-  Settings,
-  Sun,
-  UserRound,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 
+import { useAdminLocale, useT } from "@/features/admin/i18n/client";
+import { convertedPage, type AdminPageKey } from "@/features/admin/i18n/routes";
 import { BrandLockup } from "@/shared/brand/brand-lockup";
 
 import styles from "./admin.module.css";
 import { DropdownMenu } from "./dropdown-menu";
 import { HeaderSearch } from "./header-search";
+import {
+  ChevronsIcon,
+  CloseIcon,
+  ConnectionsIcon,
+  ExternalLinkIcon,
+  HomeIcon,
+  LogOutIcon,
+  MoonIcon,
+  RequestsIcon,
+  SettingsIcon,
+  SidebarToggleIcon,
+  SunIcon,
+  TutorsIcon,
+  type IconProps,
+} from "./icons";
 import { NotificationMenu } from "./notification-menu";
+import { SHELL_INIT_SCRIPT } from "./shell-preferences";
 import { useAdminSummary, type NavCounts } from "./use-admin-summary";
 import { useAdminTheme } from "./use-admin-theme";
+import { useSidebarCollapsed } from "./use-sidebar-collapsed";
 
 type NavItem = {
+  page: AdminPageKey;
   href: string;
-  label: string;
-  icon: LucideIcon;
-  exact?: boolean;
+  icon: ComponentType<IconProps>;
   badge?: "requests" | "tutors";
 };
 
-const GROUPS: { heading: string; items: NavItem[] }[] = [
+const OVERVIEW: NavItem = { page: "overview", href: "/admin", icon: HomeIcon };
+const WORKFLOW: NavItem[] = [
   {
-    heading: "Intake",
-    items: [
-      {
-        href: "/admin",
-        label: "Overview",
-        icon: LayoutGrid,
-        exact: true,
-      },
-      {
-        href: "/admin/requests",
-        label: "Learner requests",
-        icon: FileUser,
-        badge: "requests",
-      },
-      {
-        href: "/admin/tutors",
-        label: "Tutor profiles",
-        icon: IdCard,
-        badge: "tutors",
-      },
-    ],
+    page: "requests",
+    href: "/admin/requests",
+    icon: RequestsIcon,
+    badge: "requests",
   },
   {
-    heading: "Matching",
-    items: [{ href: "/admin/connections", label: "Connections", icon: Blend }],
+    page: "tutors",
+    href: "/admin/tutors",
+    icon: TutorsIcon,
+    badge: "tutors",
   },
+  { page: "connections", href: "/admin/connections", icon: ConnectionsIcon },
+];
+const SYSTEM: NavItem[] = [
+  { page: "settings", href: "/admin/settings", icon: SettingsIcon },
 ];
 
-/** Count badge: requests not yet contacted (red once one is past 24 hours) and new tutor profiles. */
+const GROUPS: { heading?: "workflow" | "system"; items: NavItem[] }[] = [
+  { items: [OVERVIEW] },
+  { heading: "workflow", items: WORKFLOW },
+  { heading: "system", items: SYSTEM },
+];
+/** Bottom bar on phones; settings are in the account menu there. */
+const TABS = [OVERVIEW, ...WORKFLOW];
+
+function isActive(item: NavItem, pathname: string) {
+  return (
+    pathname === item.href ||
+    (item !== OVERVIEW && pathname.startsWith(`${item.href}/`))
+  );
+}
+
+/** Count badge: requests not yet contacted (red once one is past the deadline) and new tutor profiles. */
 function NavBadge({
   kind,
   counts,
@@ -73,91 +90,117 @@ function NavBadge({
   kind: "requests" | "tutors";
   counts: NavCounts | null;
 }) {
+  const t = useT().shell.badge;
   const count = counts?.[kind] ?? 0;
-  if (!count) return null;
-  const urgent = kind === "requests" && (counts?.overdue ?? 0) > 0;
-  const label =
-    kind === "requests"
-      ? `${count} not contacted${urgent ? `, ${counts?.overdue} past 24 hours` : ""}`
-      : `${count} new`;
+  if (!counts || !count) return null;
+  const urgent = kind === "requests" && counts.overdue > 0;
   return (
     <span
       className={`${styles.navBadge} ${urgent ? styles.navBadgeUrgent : ""}`}
     >
       <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
-      <span className={styles.srOnly}>{label}</span>
+      <span className={styles.srOnly}>
+        {kind === "requests"
+          ? t.requests(count, counts.overdue, counts.responseHours)
+          : t.tutors(count)}
+      </span>
     </span>
   );
 }
 
-function Navigation({
-  onNavigate,
+/** Visible short label; screen readers get the full page name instead. */
+function NavLabel({ text, title }: { text: string; title: string }) {
+  if (text === title) return <span className={styles.navLabel}>{text}</span>;
+  return (
+    <>
+      <span className={styles.navLabel} aria-hidden="true">
+        {text}
+      </span>
+      <span className={styles.srOnly}>{title}</span>
+    </>
+  );
+}
+
+function NavLink({
+  item,
+  variant,
   counts,
+  iconsOnly = false,
+  onNavigate,
 }: {
-  onNavigate?: () => void;
+  item: NavItem;
+  variant: "nav" | "tab";
   counts: NavCounts | null;
+  iconsOnly?: boolean;
+  onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const names = useT().shell.pages[item.page];
+  const Icon = item.icon;
+  const text = names[variant];
   return (
-    <nav className={styles.nav} aria-label="Admin navigation">
-      {GROUPS.map((group) => (
-        <div className={styles.navGroup} key={group.heading}>
-          <p className={styles.navHeading}>{group.heading}</p>
-          <ul className={styles.navList}>
-            {group.items.map((item) => {
-              const active = item.exact
-                ? pathname === item.href
-                : pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={styles.navLink}
-                    aria-current={active ? "page" : undefined}
-                    onClick={onNavigate}
-                  >
-                    <Icon aria-hidden="true" strokeWidth={1.75} />
-                    <span className={styles.navLabel}>{item.label}</span>
-                    {item.badge && (
-                      <NavBadge kind={item.badge} counts={counts} />
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </nav>
+    <Link
+      href={item.href}
+      className={variant === "tab" ? styles.tab : styles.navLink}
+      aria-current={isActive(item, pathname) ? "page" : undefined}
+      title={iconsOnly || text !== names.title ? names.title : undefined}
+      onClick={onNavigate}
+    >
+      <Icon />
+      <NavLabel text={text} title={names.title} />
+      {item.badge && <NavBadge kind={item.badge} counts={counts} />}
+    </Link>
   );
 }
 
 function Sidebar({
   onNavigate,
   counts,
+  iconsOnly,
 }: {
   onNavigate?: () => void;
   counts: NavCounts | null;
+  iconsOnly?: boolean;
 }) {
+  const t = useT().shell;
   return (
     <div className={styles.sidebarInner}>
-      <div className={styles.brand}>
-        <Link
-          href="/admin"
-          aria-label="Nexus Workspace, admin overview"
-          onClick={onNavigate}
-        >
-          <BrandLockup />
-        </Link>
-      </div>
-      <Navigation onNavigate={onNavigate} counts={counts} />
-      <div className={styles.sidebarFoot}>
-        <a href="/" target="_blank" rel="noreferrer">
-          Open public site <ExternalLink size={13} aria-hidden="true" />
-        </a>
-      </div>
+      <Link
+        href="/admin"
+        className={styles.brand}
+        aria-label={t.brandLink}
+        title={iconsOnly ? "Gia Sư Nhà Mình" : undefined}
+        onClick={onNavigate}
+      >
+        <BrandLockup />
+      </Link>
+      <nav className={styles.nav} aria-label={t.nav.label}>
+        {GROUPS.map(({ heading, items }) => (
+          <div className={styles.navGroup} key={heading ?? "top"}>
+            {heading && (
+              <p className={styles.navHeading}>
+                <span>{t.nav[heading]}</span>
+              </p>
+            )}
+            <ul
+              className={styles.navList}
+              aria-label={heading && t.nav[heading]}
+            >
+              {items.map((item) => (
+                <li key={item.href}>
+                  <NavLink
+                    item={item}
+                    variant="nav"
+                    counts={counts}
+                    iconsOnly={iconsOnly}
+                    onNavigate={onNavigate}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
     </div>
   );
 }
@@ -171,34 +214,38 @@ function initialsOf(name: string) {
   return letters.toUpperCase();
 }
 
-function ProfileMenu({
+function AccountMenu({
   operator,
   email,
-  loggingOut,
-  onLogout,
+  signingOut,
+  onSignOut,
 }: {
   operator: string;
   email: string;
-  loggingOut: boolean;
-  onLogout: () => void;
+  signingOut: boolean;
+  onSignOut: () => void;
 }) {
-  const initials = initialsOf(operator);
+  const t = useT().shell.account;
+  const avatar = (
+    <span className={styles.avatar} aria-hidden="true">
+      {initialsOf(operator)}
+    </span>
+  );
   return (
     <DropdownMenu
-      label="Account"
-      triggerLabel={`Account options for ${operator}`}
-      triggerClassName={styles.profileTrigger}
+      label={t.label}
+      triggerLabel={t.trigger(operator)}
+      triggerClassName={styles.accountTrigger}
       trigger={
-        <span className={styles.avatar} aria-hidden="true">
-          {initials}
-        </span>
+        <>
+          {avatar}
+          <ChevronsIcon size={16} />
+        </>
       }
       header={
-        <div className={styles.profileSummary}>
-          <span className={styles.avatar} aria-hidden="true">
-            {initials}
-          </span>
-          <span className={styles.profileSummaryCopy}>
+        <div className={styles.accountSummary}>
+          {avatar}
+          <span className={styles.accountSummaryCopy}>
             <strong>{operator}</strong>
             <span>{email}</span>
           </span>
@@ -206,22 +253,21 @@ function ProfileMenu({
       }
       groups={[
         [
-          { label: "Profile", icon: UserRound, href: "/admin/profile" },
+          { label: t.settings, icon: SettingsIcon, href: "/admin/settings" },
           {
-            label: "Account settings",
-            icon: Settings,
-            href: "/admin/settings",
+            label: t.publicSite,
+            icon: ExternalLinkIcon,
+            href: "/",
+            newTabHint: t.newTab,
           },
-        ],
-        [
           {
-            label: loggingOut ? "Logging out..." : "Log out",
-            tone: "danger",
-            onSelect: loggingOut ? undefined : onLogout,
+            label: signingOut ? t.signingOut : t.signOut,
+            icon: LogOutIcon,
+            onSelect: signingOut ? undefined : onSignOut,
           },
         ],
       ]}
-      className={styles.profileDropdown}
+      className={styles.accountDropdown}
     />
   );
 }
@@ -236,25 +282,31 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const locale = useAdminLocale();
+  const t = useT().shell;
   const { theme, toggleTheme } = useAdminTheme();
+  const { collapsed, toggleCollapsed } = useSidebarCollapsed();
   const summary = useAdminSummary();
   const drawerRef = useRef<HTMLDialogElement>(null);
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const converted = convertedPage(pathname);
 
   function closeDrawer() {
     if (drawerRef.current?.open) drawerRef.current.close();
   }
 
-  // Close the drawer after navigating and when the viewport becomes desktop.
+  // Close the drawer after navigating and where its button is not shown.
   useEffect(() => {
     closeDrawer();
   }, [pathname]);
 
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 960px)");
+    const query = window.matchMedia(
+      "(min-width: 641px) and (max-width: 959px)",
+    );
     const onChange = (event: MediaQueryListEvent) => {
-      if (event.matches) closeDrawer();
+      if (!event.matches) closeDrawer();
     };
     query.addEventListener("change", onChange);
     return () => {
@@ -263,33 +315,50 @@ export function AdminShell({
     };
   }, []);
 
-  async function logout() {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    setLogoutError("");
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutFailed(false);
     try {
       const response = await fetch("/api/admin/logout", { method: "POST" });
       if (!response.ok) throw new Error("logout failed");
       window.location.assign("/admin/login?status=signed_out");
     } catch {
-      setLogoutError("Could not log out. Please try again.");
-      setLoggingOut(false);
+      setSignOutFailed(true);
+      setSigningOut(false);
     }
   }
 
   return (
-    <div className={styles.root} data-theme={theme} lang="en">
+    // The script below may set the theme and sidebar width before hydration.
+    <div
+      className={styles.root}
+      data-theme={theme}
+      data-collapsed={collapsed || undefined}
+      lang={locale}
+      suppressHydrationWarning
+    >
+      <script
+        // Runs only from the server HTML; React does not run it afterwards.
+        type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: SHELL_INIT_SCRIPT }}
+      />
       <a className={styles.skip} href="#admin-main">
-        Skip to content
+        {t.skip}
       </a>
-      <aside className={styles.sidebar} aria-label="Admin sidebar">
-        <Sidebar counts={summary.counts} />
+      <aside
+        id="admin-sidebar"
+        className={styles.sidebar}
+        aria-label={t.sidebar.label}
+      >
+        <Sidebar counts={summary.counts} iconsOnly={collapsed} />
       </aside>
 
       <dialog
         ref={drawerRef}
         className={styles.drawer}
-        aria-label="Navigation"
+        aria-label={t.drawer.label}
         onClose={() => document.body.style.removeProperty("overflow")}
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDrawer();
@@ -299,74 +368,102 @@ export function AdminShell({
           type="button"
           className={`${styles.iconButton} ${styles.drawerClose}`}
           onClick={closeDrawer}
-          aria-label="Close navigation"
+          aria-label={t.drawer.close}
         >
-          <X size={19} aria-hidden="true" />
+          <CloseIcon />
         </button>
         <Sidebar onNavigate={closeDrawer} counts={summary.counts} />
       </dialog>
 
       <div className={styles.body}>
         <header className={styles.header}>
-          <div className={styles.headerLeft}>
-            <button
-              type="button"
-              className={`${styles.iconButton} ${styles.menuButton}`}
-              aria-label="Open navigation"
-              onClick={() => {
-                drawerRef.current?.showModal();
-                document.body.style.overflow = "hidden";
-              }}
-            >
-              <Menu size={19} aria-hidden="true" />
-            </button>
+          <button
+            type="button"
+            className={`${styles.iconButton} ${styles.sidebarToggle}`}
+            aria-label={collapsed ? t.sidebar.expand : t.sidebar.collapse}
+            aria-controls="admin-sidebar"
+            title={collapsed ? t.sidebar.expand : t.sidebar.collapse}
+            onClick={toggleCollapsed}
+          >
+            <SidebarToggleIcon />
+          </button>
+          <button
+            type="button"
+            className={`${styles.iconButton} ${styles.menuButton}`}
+            aria-label={t.drawer.open}
+            aria-haspopup="dialog"
+            onClick={() => {
+              drawerRef.current?.showModal();
+              document.body.style.overflow = "hidden";
+            }}
+          >
+            <Menu size={19} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+          {converted ? (
+            <h1 className={styles.headerTitle}>{t.pages[converted].title}</h1>
+          ) : (
             <Link
               href="/admin"
               className={styles.headerBrand}
-              aria-label="Nexus Workspace, admin overview"
+              aria-label={t.brandLink}
             >
               <BrandLockup />
             </Link>
+          )}
+          <div className={styles.headerActionsEnd}>
             <Suspense fallback={null}>
               <HeaderSearch />
             </Suspense>
-          </div>
-          <div className={styles.headerRight}>
+            <NotificationMenu summary={summary} />
             <button
               type="button"
-              className={`${styles.iconButton} ${styles.headerControl} ${styles.themeControl}`}
-              data-theme={theme}
+              className={`${styles.iconButton} ${styles.headerControl}`}
               onClick={toggleTheme}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              aria-label={theme === "dark" ? t.theme.toLight : t.theme.toDark}
             >
               <span className={styles.themeGlyph} aria-hidden="true">
-                <Sun size={15} className={styles.sun} />
-                <Moon size={15} className={styles.moon} />
+                <SunIcon className={styles.sun} />
+                <MoonIcon className={styles.moon} />
               </span>
             </button>
-            <NotificationMenu summary={summary} />
             <div className={styles.headerSeparator} aria-hidden="true" />
-            <ProfileMenu
+            <AccountMenu
               key={pathname}
               operator={operator}
               email={email}
-              loggingOut={loggingOut}
-              onLogout={logout}
+              signingOut={signingOut}
+              onSignOut={signOut}
             />
           </div>
         </header>
-        {logoutError && (
+        {signOutFailed && (
           <p
             className={`${styles.message} ${styles.messageError}`}
             role="alert"
           >
-            {logoutError}
+            {t.account.signOutError}
           </p>
         )}
-        <main id="admin-main" className={styles.main} tabIndex={-1}>
+        <main
+          id="admin-main"
+          className={styles.main}
+          tabIndex={-1}
+          lang={converted ? locale : "en"}
+        >
           {children}
         </main>
       </div>
+
+      <nav className={styles.tabBar} aria-label={t.nav.label}>
+        {TABS.map((item) => (
+          <NavLink
+            key={item.href}
+            item={item}
+            variant="tab"
+            counts={summary.counts}
+          />
+        ))}
+      </nav>
     </div>
   );
 }

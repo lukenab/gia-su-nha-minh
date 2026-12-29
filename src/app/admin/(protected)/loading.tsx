@@ -1,9 +1,13 @@
+"use client";
+
 import styles from "@/features/admin/components/admin.module.css";
+import { useAdminLocale, useT } from "@/features/admin/i18n/client";
 
 export default function AdminLoading() {
+  const t = useT().shell;
   return (
-    <div role="status" aria-live="polite" aria-label="Loading data">
-      <p className={styles.loadingLabel}>Loading data...</p>
+    <div role="status" lang={useAdminLocale()}>
+      <p className={styles.loadingLabel}>{t.loading}</p>
       <div
         className={styles.skeleton}
         style={{ height: 36, width: "min(360px, 60%)", marginBottom: 14 }}

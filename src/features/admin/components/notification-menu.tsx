@@ -1,13 +1,17 @@
 "use client";
 
-import { Bell, CheckCheck } from "lucide-react";
+import { CheckCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { useAdminLocale, useT } from "@/features/admin/i18n/client";
+import { relativeTime } from "@/features/admin/i18n/relative-time";
+
 import type { AdminSummary } from "./use-admin-summary";
 
 import styles from "./admin.module.css";
+import { BellIcon } from "./icons";
 
 const SEEN_KEY = "gsnm-admin-notifications-seen";
 
@@ -19,19 +23,10 @@ function readSeen() {
   }
 }
 
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-function timeAgo(iso: string) {
-  const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60_000);
-  if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return relative.format(hours, "hour");
-  return relative.format(Math.round(hours / 24), "day");
-}
-
 /**
  * Work waiting for the team (see useAdminSummary), refreshed on navigation
  * and when the menu opens. "Read" only remembers, in this browser, the
- * newest item already seen.
+ * newest item already seen. Item texts come from the server in English.
  */
 export function NotificationMenu({
   summary: { items, failed, reload },
@@ -39,6 +34,8 @@ export function NotificationMenu({
   summary: AdminSummary;
 }) {
   const pathname = usePathname();
+  const locale = useAdminLocale();
+  const t = useT().shell.notifications;
   const ref = useRef<HTMLDetailsElement>(null);
   const [seen, setSeen] = useState(readSeen);
 
@@ -87,21 +84,18 @@ export function NotificationMenu({
       }}
     >
       <summary
-        className={`${styles.iconButton} ${styles.headerControl} ${styles.notificationControl}`}
-        aria-label={`Notifications, ${unread} unread`}
+        className={`${styles.iconButton} ${styles.headerControl}`}
+        aria-label={t.trigger(unread)}
       >
-        <Bell size={15} aria-hidden="true" />
+        <BellIcon />
         {unread > 0 && (
           <span className={styles.notificationIndicator} aria-hidden="true" />
         )}
       </summary>
-      <section
-        className={styles.notificationPopover}
-        aria-label="Notifications"
-      >
+      <section className={styles.notificationPopover} aria-label={t.title}>
         <div className={styles.notificationHeading}>
           <h2>
-            Notifications{" "}
+            {t.title}{" "}
             <span className={styles.countBadge} aria-live="polite">
               {unread}
             </span>
@@ -113,19 +107,17 @@ export function NotificationMenu({
             onClick={markAllRead}
           >
             <CheckCheck size={14} aria-hidden="true" />
-            Mark all as read
+            {t.markAllRead}
           </button>
         </div>
         {failed && !items ? (
           <p className={styles.notificationEmpty} role="alert">
-            Could not load notifications. Please try again.
+            {t.error}
           </p>
         ) : !items ? (
-          <p className={styles.notificationEmpty}>Loading...</p>
+          <p className={styles.notificationEmpty}>{t.loading}</p>
         ) : !items.length ? (
-          <p className={styles.notificationEmpty}>
-            Nothing is waiting for the team.
-          </p>
+          <p className={styles.notificationEmpty}>{t.empty}</p>
         ) : (
           <ul className={styles.notificationList}>
             {items.map((item) => {
@@ -137,17 +129,19 @@ export function NotificationMenu({
                     className={`${styles.notificationItem} ${isUnread ? styles.notificationUnread : ""}`}
                   >
                     <span className={styles.notificationCopy}>
-                      <strong>{item.title}</strong>
-                      <span>{item.message}</span>
+                      <strong lang="en">{item.title}</strong>
+                      <span lang="en">{item.message}</span>
                       <span className={styles.notificationMeta}>
                         <span>{item.context}</span>
                         <span aria-hidden="true">·</span>
-                        <time dateTime={item.at}>{timeAgo(item.at)}</time>
+                        <time dateTime={item.at}>
+                          {relativeTime(item.at, locale)}
+                        </time>
                       </span>
                     </span>
                     {isUnread && (
                       <span className={styles.notificationDot}>
-                        <span className={styles.srOnly}>Unread</span>
+                        <span className={styles.srOnly}>{t.unread}</span>
                       </span>
                     )}
                   </Link>

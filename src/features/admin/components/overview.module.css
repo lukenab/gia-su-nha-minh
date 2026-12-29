@@ -9,15 +9,14 @@
 .range {
   --viz-1: #2a78d6;
   --viz-2: #eb6834;
-  --viz-pending: #c5cad3;
-  --viz-track: #eef0f4;
+  --viz-pending: #c3c5c9;
+  --viz-track: var(--neutral-soft);
 }
 [data-theme="dark"] .overview,
 [data-theme="dark"] .range {
   --viz-1: #3987e5;
   --viz-2: #d95926;
-  --viz-pending: #3d4350;
-  --viz-track: #1c2028;
+  --viz-pending: #565c66;
 }
 
 .overview {
@@ -225,7 +224,7 @@ a.kpi:hover {
   color: var(--ink);
 }
 .queueRow:hover {
-  background: var(--bg);
+  background: var(--neutral-soft);
 }
 .queueCode {
   overflow: hidden;
@@ -405,7 +404,7 @@ a.kpi:hover {
 }
 .column:focus-visible {
   border-radius: 4px;
-  box-shadow: 0 0 0 2px #3b82f68c;
+  box-shadow: 0 0 0 2px var(--primary);
 }
 .xLabel {
   position: absolute;
@@ -491,7 +490,7 @@ a.kpi:hover {
   outline: none;
 }
 .funnel li:focus-visible {
-  box-shadow: 0 0 0 2px #3b82f68c;
+  box-shadow: 0 0 0 2px var(--primary);
 }
 .funnelLabel {
   grid-area: label;
@@ -547,7 +546,7 @@ a.kpi:hover {
   outline: none;
 }
 .demand li:focus-visible {
-  box-shadow: 0 0 0 2px #3b82f68c;
+  box-shadow: 0 0 0 2px var(--primary);
 }
 .demandLabel {
   display: flex;
