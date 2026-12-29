@@ -136,7 +136,7 @@ test(
       const dashboard = await (
         await fetch(`${app.base}/admin`, { headers: { Cookie: cookie } })
       ).text();
-      assert.ok(dashboard.includes("GSNM-20261021-AAAAAAAA"));
+      assert.ok(dashboard.includes(`/admin/requests/${requestId}`));
       assert.ok(dashboard.includes("Thanh Trà"));
 
       // Invalid and stale writes are refused with clear errors.
