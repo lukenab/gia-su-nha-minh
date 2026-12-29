@@ -35,7 +35,11 @@
   --body: var(--admin-font), "Segoe UI", Arial, sans-serif;
   --display: var(--body);
   --sidebar: 256px;
-  --header: 58px;
+  --header-height: 58px;
+  /* Grey strip above the content on desktop. */
+  --top-gap: 0px;
+  /* From the top of the window to the bottom of the sticky header. */
+  --header: calc(var(--top-gap) + var(--header-height));
   /* Height of the bottom tab bar; 0 where it is not shown. */
   --tab-bar: 0px;
   /* One type scale for the whole admin area. */
@@ -108,7 +112,7 @@
  * covers what scrolls past that corner.
  */
 html:has(.root) {
-  scroll-padding: 70px 0 16px;
+  scroll-padding: 78px 0 16px;
 }
 @media (max-width: 640px) {
   html:has(.root) {
@@ -148,7 +152,7 @@ html:has(.root[data-theme="dark"]) body {
 }
 @media (max-width: 640px) {
   .root {
-    --header: 56px;
+    --header-height: 56px;
     --tab-bar: calc(61px + env(safe-area-inset-bottom));
   }
   .main {
@@ -160,6 +164,8 @@ html:has(.root[data-theme="dark"]) body {
 }
 @media (min-width: 960px) {
   .root {
+    --top-gap: 8px;
+    padding-top: var(--top-gap);
     background: var(--side);
   }
   .root[data-collapsed="true"] {
@@ -168,20 +174,22 @@ html:has(.root[data-theme="dark"]) body {
   .root::after {
     content: "";
     position: fixed;
-    inset: 0 0 0 var(--sidebar);
+    inset: var(--top-gap) 0 0 var(--sidebar);
     z-index: 30;
     border: solid var(--line-strong);
     border-width: 1px 0 0 1px;
     border-radius: 16px 0 0;
-    /* Fills the corner outside the curve; the clip keeps it off the sidebar. */
+    /* Fills the strip above and the corner; the clip keeps it off the sidebar. */
     box-shadow: 0 0 0 16px var(--side);
-    clip-path: inset(0);
+    clip-path: inset(calc(-1 * var(--top-gap)) 0 0);
     pointer-events: none;
   }
   .sidebar {
     display: block;
   }
   .body {
+    min-height: calc(100vh - var(--top-gap));
+    min-height: calc(100dvh - var(--top-gap));
     margin-left: var(--sidebar);
     padding: 0;
   }
@@ -419,13 +427,13 @@ html:has(.root[data-theme="dark"]) body {
 
 .header {
   position: sticky;
-  top: 0;
+  top: var(--top-gap);
   z-index: 10;
   display: flex;
   align-items: center;
   flex: none;
   gap: 5px;
-  height: var(--header);
+  height: var(--header-height);
   padding: 0 10px 0 12px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
@@ -531,6 +539,10 @@ html:has(.root[data-theme="dark"]) body {
   }
 }
 @media (min-width: 960px) {
+  /* The brand sits level with the header. */
+  .sidebar .sidebarInner {
+    padding-top: calc(var(--top-gap) + 7px);
+  }
   /* In line with the page content below. */
   .header {
     padding-left: 32px;
