@@ -1,0 +1,373 @@
+/* Settings page: one card with a group rail and rows of settings. */
+
+.settings {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  max-width: 980px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.rail {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  padding: 12px 10px;
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+.railLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.railLink svg {
+  flex: none;
+  color: var(--muted);
+}
+.railLink:hover {
+  background: var(--hover);
+}
+.railLink[aria-current] {
+  background: var(--select);
+}
+.railLink[aria-current] svg {
+  color: var(--ink);
+}
+.panel {
+  min-width: 0;
+  padding: 14px 22px;
+}
+
+.intro,
+.note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.settings .intro {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.form > .error {
+  margin-bottom: 14px;
+}
+.settings h2 + .note {
+  margin-top: 4px;
+}
+.settings .note {
+  margin: 14px 0 4px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: var(--neutral-soft);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 15px 0;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.rowText {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.rowTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-weight: 600;
+}
+.rowHint {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.rowControl {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.rowValue {
+  overflow-wrap: anywhere;
+}
+/* Full-width line under a row: a warning, an error or an open form. */
+.rowMore {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.rowMore:empty {
+  display: none;
+}
+.tag {
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.settings .warning,
+.settings .error {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: var(--text-sm);
+}
+.warning {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* A few choices side by side; native radios give the keyboard behaviour. */
+.segment {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--neutral-soft);
+}
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.option:hover:not(:has(input:disabled)) {
+  color: var(--ink);
+}
+.option:has(input:checked) {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.option:has(input:focus-visible) {
+  outline: 3px solid var(--primary);
+  outline-offset: 1px;
+}
+/* Not available yet: flat, dimmed and without a pointer. */
+.option:has(input:disabled) {
+  opacity: 0.6;
+  box-shadow: none;
+}
+.option:has(input:disabled:checked) {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+}
+.option input:disabled {
+  cursor: not-allowed;
+}
+.switch {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 1px dashed var(--muted);
+  border-radius: 99px;
+  background: transparent;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.switch[aria-checked="true"]::after {
+  left: auto;
+  right: 3px;
+}
+
+.inputBox {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.inputBox input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.settings .inputBox input:focus-visible {
+  outline: none;
+}
+.inputBox:focus-within {
+  outline: 3px solid var(--primary);
+  outline-offset: 1px;
+}
+.inputBox:has(input[aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+.feeBox {
+  width: 160px;
+  color: var(--muted);
+}
+.feeBox input {
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings .form:focus-visible {
+  outline: none;
+}
+.saveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.settings .saveBar p {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: progress;
+}
+.stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.stale > span {
+  flex: 1 1 240px;
+}
+.nameForm {
+  display: flex;
+  gap: 8px;
+}
+.nameForm .inputBox {
+  width: 210px;
+}
+.nameForm button {
+  flex: none;
+  min-height: 40px;
+}
+.passwordForm {
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
+  padding-top: 8px;
+}
+
+@media (pointer: coarse) {
+  .railLink,
+  .inputBox {
+    min-height: 44px;
+  }
+  .option {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    /* The row scrolls when the four groups do not fit. */
+    display: flex;
+    gap: 2px;
+    padding: 6px;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .railLink {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: 42px;
+    gap: 6px;
+    font-size: 13.5px;
+  }
+  .rail .railLink:focus-visible {
+    outline-offset: -3px;
+  }
+  .panel {
+    padding: 12px 14px;
+  }
+  .rowText,
+  .row:not(.compact) > .rowControl {
+    flex: 1 0 100%;
+  }
+  /* A switch is small enough to stay beside its text. */
+  .compact .rowText {
+    flex: 1 1 0;
+  }
+  /* 16px keeps iOS from zooming in on focus. */
+  .inputBox input {
+    font-size: 16px;
+  }
+  .nameForm .inputBox {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .actions {
+    width: 100%;
+  }
+  .actions button {
+    flex: 1;
+  }
+}

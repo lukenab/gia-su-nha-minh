@@ -1,223 +1,306 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import styles from "./admin.module.css";
-import { sendAdminJson } from "./api-client";
-import { useAdminTheme, type ThemePreference } from "./use-admin-theme";
+import { useT } from "@/features/admin/i18n/client";
+import { accountErrorKey, lockedMinutes } from "@/features/admin/settings-page";
 
-function Status({ done, error }: { done: string; error: string }) {
+import admin from "./admin.module.css";
+import { sendAdminJson, type ApiResult } from "./api-client";
+import { rowLabels, SettingRow } from "./settings-parts";
+import styles from "./settings.module.css";
+import { Toast } from "./toast";
+
+/** The account API answers in English; shows the same error translated. */
+function useAccountError() {
+  const t = useT().settings.errors;
   return (
-    <div aria-live="polite">
-      {done && (
-        <p className={`${styles.message} ${styles.messageOk}`}>{done}</p>
-      )}
-      {error && (
-        <p className={`${styles.message} ${styles.messageError}`} role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
+    form: "name" | "password",
+    result: Extract<ApiResult, { ok: false }>,
+  ) => {
+    const key = accountErrorKey(form, result);
+    return key === "locked"
+      ? t.locked(lockedMinutes(result.error) ?? 15)
+      : t[key];
+  };
 }
 
 export function DisplayNameForm({ initial }: { initial: string }) {
   const router = useRouter();
-  const id = useId();
+  const { account, errors } = useT().settings;
+  const t = account.name;
+  const errorText = useAccountError();
+  const [saved, setSaved] = useState(initial);
   const [name, setName] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState("");
   const [error, setError] = useState("");
-  const submitting = useRef(false);
+  const [toast, setToast] = useState("");
+  const working = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const changed = name.trim() !== saved;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
-    submitting.current = true;
+    if (working.current || !changed) return;
+    if (name.trim().length < 2) {
+      setError(errors.name);
+      inputRef.current?.focus();
+      return;
+    }
+    working.current = true;
     setBusy(true);
-    setDone("");
     setError("");
+    setToast("");
     const result = await sendAdminJson("/api/admin/account/profile", "PATCH", {
       name,
     });
-    if (result.ok) {
-      setDone("Display name saved.");
-      router.refresh();
-    } else setError(result.error);
-    submitting.current = false;
+    working.current = false;
     setBusy(false);
+    // The button is disabled after saving; the field is next to it.
+    inputRef.current?.focus();
+    if (!result.ok) return setError(errorText("name", result));
+    const stored = String(result.data.name);
+    setSaved(stored);
+    setName(stored);
+    setToast(t.saved);
+    router.refresh();
   }
 
   return (
-    <form className={styles.formGrid} onSubmit={submit}>
-      <div className={styles.field}>
-        <label htmlFor={`${id}-name`}>Display name</label>
-        <input
-          id={`${id}-name`}
-          className={styles.input}
-          value={name}
-          minLength={2}
-          maxLength={60}
-          required
-          autoComplete="name"
-          onChange={(event) => setName(event.target.value)}
-          disabled={busy}
-        />
-        <small>
-          Shown in the handling history from now on. Earlier entries keep the
-          name used at the time.
-        </small>
-      </div>
-      <div className={styles.formActions}>
+    <SettingRow
+      id="name"
+      title={t.title}
+      hint={t.hint}
+      more={
+        error && (
+          <div className={styles.rowMore}>
+            <p className={styles.error} id="name-error" role="alert">
+              {error}
+            </p>
+          </div>
+        )
+      }
+    >
+      <form className={styles.nameForm} onSubmit={submit} noValidate>
+        <div className={styles.inputBox}>
+          <input
+            ref={inputRef}
+            value={name}
+            maxLength={60}
+            autoComplete="name"
+            readOnly={busy}
+            {...rowLabels("name")}
+            aria-describedby={error ? "name-hint name-error" : "name-hint"}
+            aria-invalid={Boolean(error)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setError("");
+            }}
+          />
+        </div>
         <button
           type="submit"
-          className={`${styles.button} ${styles.buttonPrimary}`}
-          disabled={busy || name.trim() === initial.trim()}
+          className={`${admin.button} ${admin.buttonPrimary}`}
+          disabled={!changed}
+          aria-disabled={busy}
         >
-          {busy ? "Saving..." : "Save name"}
+          {t.save}
         </button>
-      </div>
-      <Status done={done} error={error} />
-    </form>
+      </form>
+      {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
+    </SettingRow>
   );
 }
 
-export function PasswordForm({ email }: { email: string }) {
-  const id = useId();
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
+type PasswordFields = { current: string; next: string; confirm: string };
+const EMPTY: PasswordFields = { current: "", next: "", confirm: "" };
+
+/** `changedAt` is already formatted; null when never recorded. */
+export function PasswordForm({
+  email,
+  changedAt,
+}: {
+  email: string;
+  changedAt: string | null;
+}) {
+  const router = useRouter();
+  const { account, errors } = useT().settings;
+  const t = account.password;
+  const errorText = useAccountError();
+  const [open, setOpen] = useState(false);
+  const [values, setValues] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState("");
-  const [error, setError] = useState("");
-  const submitting = useRef(false);
+  const [error, setError] = useState<{
+    field?: keyof PasswordFields;
+    text: string;
+  } | null>(null);
+  const [toast, setToast] = useState("");
+  const working = useRef(false);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (open)
+      formRef.current
+        ?.querySelector<HTMLInputElement>('[name="current"]')
+        ?.focus();
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    setValues(EMPTY);
+    setError(null);
+    openRef.current?.focus();
+  }
+
+  function fail(text: string, field?: keyof PasswordFields) {
+    setError({ text, field });
+    if (field)
+      formRef.current
+        ?.querySelector<HTMLInputElement>(`[name="${field}"]`)
+        ?.focus();
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
-    setDone("");
-    if (next.length < 10)
-      return setError("The new password needs at least 10 characters.");
-    if (next !== confirm) return setError("The new passwords do not match.");
-    submitting.current = true;
+    if (working.current) return;
+    if (!values.current) return fail(t.currentMissing, "current");
+    if (values.next.length < 10) return fail(errors.tooShort, "next");
+    if (values.next !== values.confirm) return fail(t.mismatch, "confirm");
+    working.current = true;
     setBusy(true);
-    setError("");
+    setError(null);
+    setToast("");
     const result = await sendAdminJson("/api/admin/account/password", "POST", {
-      current,
-      next,
+      current: values.current,
+      next: values.next,
     });
-    if (result.ok) {
-      setDone("Password changed. Use it the next time you sign in.");
-      setCurrent("");
-      setNext("");
-      setConfirm("");
-    } else setError(result.error);
-    submitting.current = false;
+    working.current = false;
     setBusy(false);
+    if (result.ok) {
+      close();
+      setToast(t.saved);
+      router.refresh();
+      return;
+    }
+    fail(
+      errorText("password", result),
+      result.status === 422
+        ? "next"
+        : accountErrorKey("password", result) === "wrongPassword"
+          ? "current"
+          : undefined,
+    );
   }
 
-  return (
-    <form className={styles.formGrid} onSubmit={submit}>
-      {/* Lets password managers save the new password for this account. */}
-      <input
-        type="email"
-        name="username"
-        autoComplete="username"
-        value={email}
-        readOnly
-        hidden
-      />
-      <div className={styles.field}>
-        <label htmlFor={`${id}-current`}>Current password</label>
-        <input
-          id={`${id}-current`}
-          className={styles.input}
-          type="password"
-          autoComplete="current-password"
-          required
-          value={current}
-          onChange={(event) => setCurrent(event.target.value)}
-          disabled={busy}
-        />
-      </div>
-      <div className={styles.field}>
-        <label htmlFor={`${id}-next`}>New password</label>
-        <input
-          id={`${id}-next`}
-          className={styles.input}
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={10}
-          value={next}
-          onChange={(event) => setNext(event.target.value)}
-          disabled={busy}
-          aria-describedby={`${id}-hint`}
-        />
-        <small id={`${id}-hint`}>
-          At least 10 characters. A phrase that is easy for you to remember but
-          hard for others to guess works well.
-        </small>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor={`${id}-confirm`}>Confirm new password</label>
-        <input
-          id={`${id}-confirm`}
-          className={styles.input}
-          type="password"
-          autoComplete="new-password"
-          required
-          value={confirm}
-          onChange={(event) => setConfirm(event.target.value)}
-          disabled={busy}
-          aria-invalid={(Boolean(confirm) && confirm !== next) || undefined}
-        />
-      </div>
-      <div className={styles.formActions}>
-        <button
-          type="submit"
-          className={`${styles.button} ${styles.buttonPrimary}`}
-          disabled={busy}
-        >
-          {busy ? "Saving..." : "Change password"}
-        </button>
-      </div>
-      <Status done={done} error={error} />
-    </form>
-  );
-}
-
-const APPEARANCE: { value: ThemePreference; label: string; hint: string }[] = [
-  { value: "light", label: "Light", hint: "Always use the light theme." },
-  { value: "dark", label: "Dark", hint: "Always use the dark theme." },
-  {
-    value: "system",
-    label: "System",
-    hint: "Follow this device's light or dark setting.",
-  },
-];
-
-export function AppearanceForm() {
-  const { preference, setPreference } = useAdminTheme();
-  return (
-    <fieldset className={styles.choiceGroup}>
-      <legend className={styles.srOnly}>Theme</legend>
-      {APPEARANCE.map((option) => (
-        <label className={styles.choice} key={option.value}>
+  const field = (name: keyof PasswordFields, label: string, hint?: string) => {
+    const described = [
+      hint && `password-${name}-hint`,
+      error?.field === name && "password-error",
+    ].filter(Boolean);
+    return (
+      <div className={admin.field}>
+        <label htmlFor={`password-${name}`}>{label}</label>
+        <div className={styles.inputBox}>
           <input
-            type="radio"
-            name="admin-theme"
-            value={option.value}
-            checked={preference === option.value}
-            onChange={() => setPreference(option.value)}
+            id={`password-${name}`}
+            name={name}
+            type="password"
+            autoComplete={
+              name === "current" ? "current-password" : "new-password"
+            }
+            required
+            readOnly={busy}
+            value={values[name]}
+            aria-invalid={error?.field === name}
+            aria-describedby={described.join(" ") || undefined}
+            onChange={(event) => {
+              setValues({ ...values, [name]: event.target.value });
+              setError(null);
+            }}
           />
-          <span>
-            <strong>{option.label}</strong>
-            <small>{option.hint}</small>
-          </span>
-        </label>
-      ))}
-    </fieldset>
+        </div>
+        {hint && <small id={`password-${name}-hint`}>{hint}</small>}
+      </div>
+    );
+  };
+
+  return (
+    <SettingRow
+      id="password"
+      title={t.title}
+      hint={
+        <>
+          {changedAt && `${t.changedAt(changedAt)} `}
+          {t.sessions}
+        </>
+      }
+      more={
+        open && (
+          <form
+            ref={formRef}
+            id="password-form"
+            className={`${styles.rowMore} ${styles.passwordForm}`}
+            aria-labelledby="password-title"
+            noValidate
+            onSubmit={submit}
+          >
+            {/* Lets password managers save the new password for this account. */}
+            <input
+              type="email"
+              name="username"
+              autoComplete="username"
+              value={email}
+              readOnly
+              hidden
+            />
+            {field("current", t.current)}
+            {field("next", t.next, t.nextHint)}
+            {field("confirm", t.confirm)}
+            {error && (
+              <p className={styles.error} id="password-error" role="alert">
+                {error.text}
+              </p>
+            )}
+            <div className={styles.actions}>
+              <button
+                type="submit"
+                className={`${admin.button} ${admin.buttonPrimary}`}
+                aria-disabled={busy}
+              >
+                {t.submit}
+              </button>
+              <button
+                type="button"
+                className={`${admin.button} ${admin.buttonQuiet}`}
+                aria-disabled={busy}
+                onClick={() => {
+                  if (!working.current) close();
+                }}
+              >
+                {t.cancel}
+              </button>
+            </div>
+          </form>
+        )
+      }
+    >
+      <button
+        ref={openRef}
+        type="button"
+        className={`${admin.button} ${admin.buttonQuiet}`}
+        aria-expanded={open}
+        aria-controls={open ? "password-form" : undefined}
+        onClick={() => {
+          if (working.current) return;
+          if (open) close();
+          else setOpen(true);
+        }}
+      >
+        {t.open}
+      </button>
+      {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
+    </SettingRow>
   );
 }

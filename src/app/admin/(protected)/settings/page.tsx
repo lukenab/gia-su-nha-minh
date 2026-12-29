@@ -1,65 +1,118 @@
 import { getAccount } from "@/features/admin-auth/server/account";
-import { requireAdminSession } from "@/features/admin-auth/server/guard";
 import {
-  AppearanceForm,
+  requireAdminPage,
+  requireAdminSession,
+} from "@/features/admin-auth/server/guard";
+import {
+  DisplayNameForm,
   PasswordForm,
 } from "@/features/admin/components/account-forms";
 import {
-  Card,
-  ErrorNotice,
-  PageHeader,
-  adminStyles as styles,
-} from "@/features/admin/components/ui";
+  AppearancePanel,
+  NotificationsPanel,
+} from "@/features/admin/components/settings-panels";
+import { SettingRow } from "@/features/admin/components/settings-parts";
+import { SettingsRail } from "@/features/admin/components/settings-rail";
+import styles from "@/features/admin/components/settings.module.css";
+import { adminStyles } from "@/features/admin/components/ui";
+import { WorkflowForm } from "@/features/admin/components/workflow-form";
+import { getAdminMessages } from "@/features/admin/i18n/server";
+import { getAdminSettings } from "@/features/admin/server/settings";
+import { parseSettingsTab } from "@/features/admin/settings-page";
 import { formatDateTime } from "@/shared/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
-  const identity = await requireAdminSession();
-  let account: Awaited<ReturnType<typeof getAccount>> | null = null;
-  try {
-    account = await getAccount(identity);
-  } catch {
-    account = null;
-  }
+async function WorkflowPanel() {
+  const actor = await requireAdminPage();
+  // Only this group needs the team settings, so only it can fail with them.
+  const settings = await getAdminSettings(actor).catch(() => null);
+  return settings ? (
+    <WorkflowForm initial={settings} />
+  ) : (
+    <p className={styles.error} role="alert">
+      {(await getAdminMessages()).settings.workflow.loadError}
+    </p>
+  );
+}
 
+async function AccountPanel() {
+  const identity = await requireAdminSession();
+  const t = (await getAdminMessages()).settings.account;
+  const account = await getAccount(identity).catch(() => null);
+  if (!account)
+    return (
+      <p className={styles.error} role="alert">
+        {t.loadError}
+      </p>
+    );
+  const facts = [
+    {
+      id: "method",
+      title: t.method.title,
+      value:
+        identity.method === "password" ? t.method.password : t.method.local,
+    },
+    {
+      id: "created",
+      title: t.created,
+      value: account.createdAt ? formatDateTime(account.createdAt) : t.none,
+    },
+    {
+      id: "last-sign-in",
+      title: t.lastSignIn,
+      value: account.lastLoginAt ? formatDateTime(account.lastLoginAt) : t.none,
+    },
+  ];
   return (
     <>
-      <PageHeader
-        eyebrow="Account"
-        title="Account settings"
-        description="Your password and how the admin looks on this device."
+      <DisplayNameForm initial={account.name} />
+      <SettingRow id="email" title={t.email.title} hint={t.email.hint}>
+        <span className={styles.rowValue}>{account.email}</span>
+      </SettingRow>
+      {facts.map(({ id, title, value }) => (
+        <SettingRow key={id} id={id} title={title}>
+          <span className={styles.rowValue}>{value}</span>
+        </SettingRow>
+      ))}
+      <PasswordForm
+        email={account.email}
+        changedAt={
+          account.passwordUpdatedAt
+            ? formatDateTime(account.passwordUpdatedAt)
+            : null
+        }
       />
-      <div className={styles.detailLayout}>
-        <div className={styles.stack}>
-          <Card
-            title="Password"
-            description={
-              account?.passwordUpdatedAt
-                ? `Last changed ${formatDateTime(account.passwordUpdatedAt)}.`
-                : undefined
-            }
-          >
-            {account ? (
-              <PasswordForm email={account.email} />
-            ) : (
-              <ErrorNotice>
-                Could not load your account from MongoDB. Please try again
-                later.
-              </ErrorNotice>
-            )}
-            <p className={styles.mutedText} style={{ marginTop: 14 }}>
-              Changing the password does not sign out other devices; their
-              sessions end within 8 hours.
-            </p>
-          </Card>
-        </div>
-        <div className={styles.stack}>
-          <Card title="Appearance" description="Saved in this browser only.">
-            <AppearanceForm />
-          </Card>
-        </div>
-      </div>
     </>
+  );
+}
+
+const PANELS = {
+  appearance: AppearancePanel,
+  workflow: WorkflowPanel,
+  notifications: NotificationsPanel,
+  account: AccountPanel,
+};
+
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  await requireAdminSession();
+  const tab = parseSettingsTab((await searchParams).tab);
+  const t = (await getAdminMessages()).settings;
+  const Panel = PANELS[tab];
+  return (
+    <div className={styles.settings}>
+      <SettingsRail active={tab} />
+      <section className={styles.panel} aria-labelledby="settings-group">
+        {/* The rail already shows the name of the open group. */}
+        <h2 className={adminStyles.srOnly} id="settings-group">
+          {t.groups[tab]}
+        </h2>
+        <Panel />
+      </section>
+    </div>
   );
 }

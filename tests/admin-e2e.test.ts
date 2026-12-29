@@ -40,6 +40,11 @@ test(
           `/api/admin/connections/${ID}/status`,
           { from: "REVIEWING", to: "INTRODUCED" },
         ],
+        [
+          "PATCH",
+          "/api/admin/settings",
+          { responseHours: 24, feeAmount: 50000, revision: 0 },
+        ],
       ];
       for (const [method, path, body] of writes) {
         const response = await fetch(`${app.base}${path}`, {
@@ -295,6 +300,7 @@ test(
             reference: "TEST-001",
             paidOn: new Date().toISOString(),
             note: "Đối soát trong database tạm",
+            amount: 50000,
           })
         ).status,
         200,
@@ -330,6 +336,70 @@ test(
       );
       assert.equal(detail.status, 200);
       assert.ok((await detail.text()).includes("Connection fee"));
+
+      // Settings: one page in two languages; each group has its own address.
+      const page = async (path: string, language = "") => {
+        const loaded = await fetch(`${app.base}${path}`, {
+          headers: { Cookie: `${cookie}${language}` },
+        });
+        assert.equal(loaded.status, 200, path);
+        // Without scripts: they carry the texts of both languages.
+        return (await loaded.text()).replace(/<script[^]*?<\/script>/g, "");
+      };
+      const english = "; gsnm-admin-lang=en";
+      for (const [tab, vi, en] of [
+        ["", "Chủ đề", "Theme"],
+        ["?tab=workflow", "Hạn liên hệ người học", "Learner contact deadline"],
+        ["?tab=notifications", "Sắp quá hạn liên hệ", "Deadline approaching"],
+        ["?tab=account", "Tên hiển thị", "Display name"],
+      ] as const) {
+        const inVietnamese = await page(`/admin/settings${tab}`);
+        const inEnglish = await page(`/admin/settings${tab}`, english);
+        assert.ok(inVietnamese.includes(vi) && !inVietnamese.includes(en), vi);
+        assert.ok(inEnglish.includes(en) && !inEnglish.includes(vi), en);
+        for (const html of [inVietnamese, inEnglish])
+          assert.equal(html.match(/<h1/g)?.length, 1);
+      }
+      const settings = { responseHours: 48, feeAmount: 60000, revision: 0 };
+      assert.equal((await patch("/api/admin/settings", settings)).status, 200);
+      assert.equal((await patch("/api/admin/settings", settings)).status, 409);
+      const workflow = await page("/admin/settings?tab=workflow");
+      assert.ok(workflow.includes('value="60.000"'));
+      assert.ok(workflow.includes("Thay đổi gần nhất: Thanh Trà"));
+
+      // Settings that cannot be read only break their own group.
+      await mongoose.connection
+        .collection("admin_settings")
+        .updateOne({}, { $set: { responseHours: 5 } });
+      assert.ok(
+        (await page("/admin/settings?tab=workflow")).includes(
+          "Không thể tải cài đặt quy trình",
+        ),
+      );
+      assert.ok((await page("/admin/settings?tab=account")).includes("Email"));
+
+      const profile = (headers: Record<string, string>) =>
+        fetch(`${app.base}/admin/profile`, { headers, redirect: "manual" });
+      // Streamed behind loading.tsx, so Next redirects with a meta tag.
+      assert.match(
+        await (await profile({ Cookie: cookie })).text(),
+        /http-equiv="refresh" content="[^"]*\/admin\/settings\?tab=account"/,
+      );
+      assert.match(
+        (await profile({})).headers.get("location") ?? "",
+        /\/admin\/login/,
+      );
+
+      // The new name comes back in a new cookie, which the header then shows.
+      const renamed = await patch("/api/admin/account/profile", {
+        name: "Trà Nguyễn",
+      });
+      assert.equal(renamed.status, 200);
+      const renamedCookie = renamed.headers.get("set-cookie")!.split(";")[0]!;
+      const header = await fetch(`${app.base}/admin/settings?tab=account`, {
+        headers: { Cookie: renamedCookie },
+      });
+      assert.ok((await header.text()).includes("Tài khoản của Trà Nguyễn"));
     } finally {
       await mongoose.disconnect();
       await app.stop();

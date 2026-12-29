@@ -83,6 +83,12 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
   });
+  // The checks below use the English text of the shell.
+  await page
+    .context()
+    .addCookies([
+      { name: "gsnm-admin-lang", value: "en", url: `${app.base}/admin` },
+    ]);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${app.base}/admin/login`);
@@ -133,7 +139,7 @@ try {
   await page
     .getByRole("button", { name: "Account options for Thanh Trà", exact: true })
     .click();
-  await page.getByRole("menuitem", { name: "Log out", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await page.waitForURL(/\/admin\/login\?status=signed_out/);
   const cookies = await page.context().cookies();
   if (cookies.some((c) => c.name === "gsnm_admin"))

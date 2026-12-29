@@ -1,0 +1,62 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, type ComponentType } from "react";
+
+import { useT } from "@/features/admin/i18n/client";
+import {
+  SETTINGS_TABS,
+  settingsTabHref,
+  type SettingsTab,
+} from "@/features/admin/settings-page";
+
+import {
+  AppearanceIcon,
+  BellIcon,
+  UserIcon,
+  WorkflowIcon,
+  type IconProps,
+} from "./icons";
+import styles from "./settings.module.css";
+
+const ICONS: Record<SettingsTab, ComponentType<IconProps>> = {
+  appearance: AppearanceIcon,
+  workflow: WorkflowIcon,
+  notifications: BellIcon,
+  account: UserIcon,
+};
+
+export function SettingsRail({ active }: { active: SettingsTab }) {
+  const t = useT().settings.groups;
+  const railRef = useRef<HTMLElement>(null);
+
+  // On phones the row scrolls sideways; keep the open group in view.
+  useEffect(() => {
+    const rail = railRef.current;
+    const link = rail?.querySelector<HTMLElement>("[aria-current]");
+    if (!rail || !link) return;
+    const box = rail.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    rail.scrollLeft += item.left + item.width / 2 - (box.left + box.width / 2);
+  }, [active]);
+
+  return (
+    <nav className={styles.rail} aria-label={t.label} ref={railRef}>
+      {SETTINGS_TABS.map((tab) => {
+        const Icon = ICONS[tab];
+        return (
+          <Link
+            key={tab}
+            href={settingsTabHref(tab)}
+            className={styles.railLink}
+            aria-current={tab === active ? "page" : undefined}
+            scroll={false}
+          >
+            <Icon />
+            {t[tab]}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
