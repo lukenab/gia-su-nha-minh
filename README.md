@@ -57,7 +57,7 @@ npm run dev
 
 The admin area supports request ownership, tutor review and availability, manual introductions, separate learner and tutor confirmations, and receipt tracking. A VND 50,000 learner connection fee becomes due only after both parties agree to begin lessons. Confirmed connections and lessons that have actually started remain separate milestones. Revenue counts recorded payments only; reversing a receipt does not transfer or refund money automatically.
 
-Each protected list supports a filtered CSV download (up to 10,000 records; narrow filters for larger exports). The learner request and tutor lists can also export only the selected rows. Exports require an authenticated admin session and neutralize spreadsheet formulas. The admin shell includes a keyboard-accessible account menu, mobile navigation, loading states, and a persistent light/dark preference. Selected UI primitives are adapted from the local project-management-system frontend; its preview data and authentication are not used.
+Each protected list supports a filtered CSV download (up to 10,000 records; narrow filters for larger exports). Every list can also export only the selected rows. Exports require an authenticated admin session and neutralize spreadsheet formulas. The admin shell includes a keyboard-accessible account menu, mobile navigation, loading states, and a persistent light/dark preference. Selected UI primitives are adapted from the local project-management-system frontend; its preview data and authentication are not used.
 
 ### Provision an administrator
 
