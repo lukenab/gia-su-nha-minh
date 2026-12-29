@@ -10,6 +10,7 @@ export type AdminPageKey = keyof AdminMessages["shell"]["pages"];
  * `h1`. To convert a page, translate it and add its path here.
  */
 const CONVERTED_PAGES: readonly [RegExp, AdminPageKey][] = [
+  [/^\/admin$/, "overview"],
   [/^\/admin\/settings$/, "settings"],
   [/^\/admin\/requests(\/[^/]+(\/match)?)?$/, "requests"],
   [/^\/admin\/tutors(\/[^/]+)?$/, "tutors"],

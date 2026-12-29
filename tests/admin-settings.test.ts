@@ -349,7 +349,8 @@ test("a new fee reaches unpaid connections only, and payments store the amount s
       { "R-paid": 50000, "R-unpaid": 80000, "R-notdue": 80000 },
     );
     const overview = await getOverview(WHO, "7d");
-    assert.equal(overview.queues.fees.items[0]!.name, "80,000 VND due");
+    assert.equal(overview.feeAmount, 80000);
+    assert.equal(overview.queues.fees.items.length, 1);
     assert.equal((await getOperationMetrics(WHO)).revenue, 50000);
 
     // A form opened before the change, and a request without any amount.

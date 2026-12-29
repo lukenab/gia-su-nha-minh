@@ -3,7 +3,6 @@
  * AdminActor from the guards, and it returns plain values only.
  */
 import "server-only";
-import { formatVnd } from "../../../shared/lib/format.ts";
 import { connectToDatabase } from "../../../shared/server/mongodb.ts";
 import {
   assertAdminActor,
@@ -32,6 +31,7 @@ export type QueueItem = {
   href: string;
   code: string;
   name: string;
+  /** Requests: the goal. Tutors: the status. Fees: the tutor's name. */
   detail: string;
   at: string;
   /** Only for requests: when the contact deadline passes. */
@@ -105,7 +105,7 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
     })
       .sort({ confirmedAt: 1 })
       .limit(QUEUE_SIZE)
-      .select("requestCode tutorCode confirmedAt")
+      .select("request tutor requestCode tutorCode confirmedAt")
       .lean() as Promise<Lean[]>,
     LearnerRequest.find({ status: { $in: ["NEW", "CONTACTED", "SEARCHING"] } })
       .select("goal")
@@ -121,6 +121,20 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
         .lean()) as Lean[])
     : [];
 
+  // Names only for the connections shown in the fee queue.
+  const [feeLearners, feeTutors] = await Promise.all([
+    LearnerRequest.find({ _id: { $in: feeQueue.map((c) => c.request) } })
+      .select("fullName")
+      .lean() as Promise<Lean[]>,
+    TutorApplication.find({ _id: { $in: feeQueue.map((c) => c.tutor) } })
+      .select("fullName")
+      .lean() as Promise<Lean[]>,
+  ]);
+  const nameIn = (docs: Lean[], id: unknown, fallback: unknown) =>
+    String(
+      docs.find((doc) => String(doc._id) === String(id))?.fullName ?? fallback,
+    );
+
   const replyRecords = contactedRecords.map((item) => ({
     createdAt: item.createdAt as Date,
     contactedAt: item.contactedAt as Date,
@@ -134,6 +148,8 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
   return {
     range,
     responseHours: settings.responseHours,
+    /** Fee still to collect for every connection in the fee queue. */
+    feeAmount: settings.feeAmount,
     kpis: {
       waiting,
       overdue,
@@ -182,8 +198,8 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
           id: String(item._id),
           href: `/admin/connections/${String(item._id)}`,
           code: `${String(item.requestCode)} ↔ ${String(item.tutorCode)}`,
-          name: `${formatVnd(settings.feeAmount)} due`,
-          detail: "fee",
+          name: nameIn(feeLearners, item.request, item.requestCode),
+          detail: nameIn(feeTutors, item.tutor, item.tutorCode),
           at: iso(item.confirmedAt ?? now),
         })),
       },

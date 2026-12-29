@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { adminMessages } from "../src/features/admin/i18n/messages/index.ts";
 import {
+  axisMax,
   demandAgainstTutors,
   matchingFunnel,
   parseRange,
@@ -9,6 +11,7 @@ import {
   replyRate,
   startOfVietnamDay,
   sumInside,
+  vietnamWeekday,
   windowsFor,
 } from "../src/features/admin/overview.ts";
 
@@ -27,6 +30,36 @@ test("Vietnam day starts at midnight UTC+7", () => {
     new Date(startOfVietnamDay(now.getTime())).toISOString(),
     "2026-10-31T17:00:00.000Z",
   );
+});
+
+test("chart scale has a whole number half way up", () => {
+  for (const [value, max] of [
+    [0, 4],
+    [4, 4],
+    [5, 6],
+    [7, 8],
+    [10, 10],
+    [11, 20],
+    [101, 200],
+  ] as const) {
+    assert.equal(axisMax(value), max);
+    assert.ok(Number.isInteger(max / 2));
+  }
+});
+
+test("weekday names follow the Vietnam calendar", () => {
+  const { vi, en } = adminMessages;
+  // 23:00 UTC on Saturday is already Sunday in Vietnam.
+  const day = vietnamWeekday("2026-10-31T23:00:00Z");
+  assert.equal(vi.overview.received.weekdays[day], "CN");
+  assert.equal(en.overview.received.weekdays[day], "Sun");
+  assert.equal(vietnamWeekday("2026-10-31T10:00:00Z"), 6);
+});
+
+test("every funnel stage has a name in both languages", () => {
+  for (const { key } of matchingFunnel([], []))
+    for (const { overview } of Object.values(adminMessages))
+      assert.ok(overview.funnel.stages[key]);
 });
 
 test("reply rate counts contacts recorded in the window", () => {
