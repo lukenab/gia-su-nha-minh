@@ -21,6 +21,7 @@ import {
   getNavCounts,
   getNotifications,
   listConnections,
+  countOverdueRequests,
   listRequests,
 } from "../src/features/admin/server/queries.ts";
 import { AdminSettingsRecord } from "../src/features/admin/server/settings-model.ts";
@@ -227,6 +228,10 @@ test("the deadline setting moves the overdue filter, counts and overview", async
       const list = await listRequests(
         WHO,
         parseRequestListParams({ overdue: "1" }),
+      );
+      assert.equal(
+        await countOverdueRequests(WHO, parseRequestListParams({})),
+        overdue.length,
       );
       assert.deepEqual(
         list.items.map((item) => item.referenceCode).sort(),

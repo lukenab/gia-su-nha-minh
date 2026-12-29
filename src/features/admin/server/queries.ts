@@ -37,6 +37,7 @@ import {
 import {
   REQUEST_STAGES,
   TUTOR_STAGES,
+  UNASSIGNED,
   escapeRegex,
   type parseConnectionListParams,
   type parseMatchParams,
@@ -87,7 +88,8 @@ function requestFilter(params: ReturnType<typeof parseRequestListParams>) {
   const filter: Filter = {};
   if (params.q)
     Object.assign(filter, search(params.q, ["referenceCode", "fullName"]));
-  if (params.assignedTo) filter.assignedTo = params.assignedTo;
+  if (params.assignedTo === UNASSIGNED) filter.assignedTo = { $in: ["", null] };
+  else if (params.assignedTo) filter.assignedTo = params.assignedTo;
   if (params.goal) filter.goal = params.goal;
   if (params.format) filter.format = params.format;
   return filter;
@@ -149,6 +151,24 @@ export async function countRequestTabs(
   return counts;
 }
 
+/** Not contacted and past the team's deadline. */
+async function overdueFilter(actor: AdminActor): Promise<Filter> {
+  const slaMs = responseSlaMs(await getAdminSettings(actor));
+  return { status: "NEW", createdAt: { $lt: new Date(Date.now() - slaMs) } };
+}
+
+export async function countOverdueRequests(
+  actor: AdminActor,
+  params: ReturnType<typeof parseRequestListParams>,
+) {
+  assertAdminActor(actor);
+  await connectToDatabase();
+  return LearnerRequest.countDocuments({
+    ...requestFilter(params),
+    ...(await overdueFilter(actor)),
+  });
+}
+
 export async function countTutorTabs(
   actor: AdminActor,
   params: ReturnType<typeof parseTutorListParams>,
@@ -194,21 +214,22 @@ export async function listRequests(
   actor: AdminActor,
   params: ReturnType<typeof parseRequestListParams>,
   size = params.size,
+  /** Only these records, whatever the other filters say. */
+  ids: readonly string[] | null = null,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const filter = requestFilter(params);
-  if (params.stage) filter.status = { $in: REQUEST_STAGES[params.stage] };
-  if (params.status) filter.status = params.status;
-  if (params.overdue) {
-    filter.status = "NEW";
-    const slaMs = responseSlaMs(await getAdminSettings(actor));
-    filter.createdAt = { $lt: new Date(Date.now() - slaMs) };
+  const filter: Filter = ids ? { _id: { $in: ids } } : requestFilter(params);
+  if (!ids) {
+    if (params.stage) filter.status = { $in: REQUEST_STAGES[params.stage] };
+    if (params.status) filter.status = params.status;
+    if (params.overdue) Object.assign(filter, await overdueFilter(actor));
   }
+  const order = params.sort === "oldest" ? 1 : -1;
   const total = await LearnerRequest.countDocuments(filter);
   const page = clampPage(params.page, total, size);
   const items = (await LearnerRequest.find(filter)
-    .sort({ createdAt: -1, _id: -1 })
+    .sort({ createdAt: order, _id: order })
     .skip((page - 1) * size)
     .limit(size)
     .lean()) as unknown as RequestDoc[];

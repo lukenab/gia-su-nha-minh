@@ -5,6 +5,7 @@ import type { AdminActor } from "../../admin-auth/server/actor.ts";
 import type {
   assignmentSchema,
   availabilitySchema,
+  bulkAssignmentSchema,
   confirmationSchema,
   paymentSchema,
 } from "../operations-validation.ts";
@@ -21,7 +22,7 @@ import { connectionFee, paymentHistoryText } from "../settings.ts";
 import { Connection } from "./connection-model.ts";
 import { getAdminSettings } from "./settings.ts";
 
-const fail = (status: number, error: string): ServiceResult => ({
+const fail = (status: number, error: string): ServiceResult<never> => ({
   ok: false,
   status,
   error,
@@ -54,6 +55,36 @@ export async function listOperators(actor: AdminActor) {
   }));
 }
 
+/** Changes the assignee only if it is still what the page showed. */
+function assignment(
+  id: string,
+  expected: string,
+  email: string,
+  actor: AdminActor,
+) {
+  return {
+    filter: {
+      _id: id,
+      $or: [
+        { assignedTo: expected },
+        ...(expected === "" ? [{ assignedTo: { $exists: false } }] : []),
+      ],
+    },
+    update: {
+      $set: { assignedTo: email },
+      $push: {
+        assignmentHistory: {
+          from: expected || "Unassigned",
+          to: email || "Unassigned",
+          at: new Date(),
+          by: actor.operator,
+          note: "Assignment",
+        },
+      },
+    },
+  };
+}
+
 export async function assignRequest(
   id: string,
   input: z.infer<typeof assignmentSchema>,
@@ -64,28 +95,44 @@ export async function assignRequest(
   const email = input.email.trim().toLowerCase();
   if (email && !(await listOperators(actor)).some((u) => u.email === email))
     return fail(422, "This team member has no authorised admin account.");
-  const result = await LearnerRequest.updateOne(
-    {
-      _id: id,
-      $or: [
-        { assignedTo: input.expected },
-        ...(input.expected === "" ? [{ assignedTo: { $exists: false } }] : []),
-      ],
-    },
-    {
-      $set: { assignedTo: email },
-      $push: {
-        assignmentHistory: {
-          from: input.expected || "Unassigned",
-          to: email || "Unassigned",
-          at: new Date(),
-          by: actor.operator,
-          note: "Assignment",
-        },
-      },
-    },
-  );
+  const { filter, update } = assignment(id, input.expected, email, actor);
+  const result = await LearnerRequest.updateOne(filter, update);
   return result.matchedCount ? ok() : stale();
+}
+
+/**
+ * The same change for several requests. Each keeps its own history entry and
+ * its own check of what the page showed, so one changed elsewhere is skipped
+ * and counted while the others are still saved.
+ */
+export async function assignRequests(
+  input: z.infer<typeof bulkAssignmentSchema>,
+  actor: AdminActor,
+): Promise<ServiceResult<{ updated: number; skipped: number }>> {
+  assertAdminActor(actor);
+  await connectToDatabase();
+  const email = input.email.trim().toLowerCase();
+  if (email && !(await listOperators(actor)).some((u) => u.email === email))
+    return fail(422, "This team member has no authorised admin account.");
+  const changes = new Map(
+    input.items
+      .filter((item) => item.expected !== email)
+      .map((item) => [item.id, item.expected]),
+  );
+  if (!changes.size) return { ok: true, data: { updated: 0, skipped: 0 } };
+  const result = await LearnerRequest.bulkWrite(
+    [...changes].map(([id, expected]) => ({
+      updateOne: assignment(id, expected, email, actor),
+    })),
+    { ordered: false },
+  );
+  return {
+    ok: true,
+    data: {
+      updated: result.matchedCount,
+      skipped: changes.size - result.matchedCount,
+    },
+  };
 }
 
 export async function setAvailability(

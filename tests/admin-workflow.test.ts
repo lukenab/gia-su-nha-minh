@@ -328,6 +328,7 @@ test("list query strings are sanitised", () => {
     goal: undefined,
     format: undefined,
     overdue: false,
+    sort: undefined,
   });
   const parsed = parseRequestListParams({
     page: "-3",

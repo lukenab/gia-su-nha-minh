@@ -8,6 +8,7 @@ import {
 import {
   parseConnectionListParams,
   parseRequestListParams,
+  parseSelectedIds,
   parseTutorListParams,
 } from "@/features/admin/validation";
 import { statusLabel, statusLabelsVi } from "@/shared/lib/workflow";
@@ -25,10 +26,17 @@ export async function GET(
   let total: number;
   try {
     if (kind === "requests") {
+      const ids = parseSelectedIds(params);
+      if (ids?.length === 0)
+        return Response.json(
+          { error: "No valid records were selected." },
+          { status: 400 },
+        );
       const data = await listRequests(
         auth.actor,
         parseRequestListParams(params),
         10000,
+        ids,
       );
       total = data.total;
       rows = [

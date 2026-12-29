@@ -108,6 +108,9 @@ export const TUTOR_STAGES = {
 export type RequestStage = keyof typeof REQUEST_STAGES;
 export type TutorStage = keyof typeof TUTOR_STAGES;
 
+/** `assignedTo` value for requests nobody handles yet. */
+export const UNASSIGNED = "none";
+
 export function parseRequestListParams(params: Params) {
   return {
     page: parsePage(params),
@@ -125,6 +128,7 @@ export function parseRequestListParams(params: Params) {
     goal: oneOf(single(params, "goal"), keysOf(goalLabels)),
     format: oneOf(single(params, "format"), keysOf(formatLabels)),
     overdue: single(params, "overdue") === "1",
+    sort: oneOf(single(params, "sort"), ["oldest"] as const),
   };
 }
 
@@ -173,6 +177,19 @@ export function parseMatchParams(params: Params) {
     },
     showAll: single(params, "all") === "1",
   };
+}
+
+/** Most rows one bulk action or selected export can name. */
+export const MAX_SELECTED: number = Math.max(...PAGE_SIZES);
+
+/** Ids picked in a list (`?ids=a,b`); null when nothing was picked. */
+export function parseSelectedIds(params: Params) {
+  const value = single(params, "ids");
+  if (value === undefined) return null;
+  return value
+    .split(",")
+    .filter((id) => objectIdSchema.safeParse(id).success)
+    .slice(0, MAX_SELECTED);
 }
 
 export function escapeRegex(value: string) {
