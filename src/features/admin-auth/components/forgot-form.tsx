@@ -24,7 +24,7 @@ export function ForgotPasswordForm() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/password/forgot", {
+      const response = await fetch("/api/auth/password/forgot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),

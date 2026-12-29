@@ -93,7 +93,7 @@ test(
       assert.equal(local.status, 404);
       // Asking for a reset link never reveals whether the email is on the team.
       for (const email of ["tra@example.com", "stranger@example.com"]) {
-        const forgot = await fetch(`${app.base}/api/admin/password/forgot`, {
+        const forgot = await fetch(`${app.base}/api/auth/password/forgot`, {
           method: "POST",
           headers: json,
           body: JSON.stringify({ email }),

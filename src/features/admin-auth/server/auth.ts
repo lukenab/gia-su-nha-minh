@@ -1,8 +1,11 @@
 /*
- * Account operations for /admin: password sign-in with lockout, password
- * set/reset by email, and recording Google sign-ins. Who may sign in is
- * always decided by ADMIN_ALLOWED_EMAILS.
+ * Password sign-in with lockout and password reset by email, and recording
+ * Google sign-ins of administrators. Who may sign in to /admin is always
+ * decided by ADMIN_ALLOWED_EMAILS. Learner and tutor accounts use the same
+ * checks on their own collection (features/accounts).
  */
+import type { Model } from "mongoose";
+
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -29,7 +32,7 @@ export type AuthResult<T> =
 
 const INVALID = "The email or password is incorrect.";
 
-const hashToken = (token: string) =>
+export const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
 type UserDoc = {
@@ -42,10 +45,45 @@ type UserDoc = {
   resetRequestedAt?: Date | null;
 };
 
+/** Where the accounts are kept and which of them may be used. */
+export type AccountStore = {
+  // The two collections share only the fields in UserDoc.
+  model: Pick<
+    // eslint-disable-next-line typescript/no-explicit-any
+    Model<any>,
+    "findOne" | "updateOne" | "findOneAndUpdate" | "exists" | "init"
+  >;
+  allowed: (email: string) => boolean;
+  /** Accounts that may ask for a password link. */
+  resettable: Record<string, unknown>;
+  audience: "admin" | "account";
+};
+
+export const adminStore: AccountStore = {
+  model: AdminUser,
+  allowed: isAllowedEmail,
+  resettable: { passwordHash: { $ne: null } },
+  audience: "admin",
+};
+
 export async function loginWithPassword(
   rawEmail: unknown,
   password: unknown,
 ): Promise<AuthResult<AdminIdentity>> {
+  const result = await verifyLogin(adminStore, rawEmail, password);
+  if (!result.ok) return result;
+  const { email, name } = result.data;
+  return {
+    ok: true,
+    data: { email, operator: displayNameFor(name, email), method: "password" },
+  };
+}
+
+export async function verifyLogin(
+  { model, allowed }: AccountStore,
+  rawEmail: unknown,
+  password: unknown,
+): Promise<AuthResult<UserDoc>> {
   const email = normalizeEmail(rawEmail);
   if (!email || typeof password !== "string" || !password) {
     return {
@@ -55,10 +93,9 @@ export async function loginWithPassword(
     };
   }
   await connectToDatabase();
-  const user = (await AdminUser.findOne({ email }).lean()) as UserDoc | null;
-  const allowed = isAllowedEmail(email);
+  const user = (await model.findOne({ email }).lean()) as UserDoc | null;
 
-  if (!allowed || !user?.passwordHash) {
+  if (!allowed(email) || !user?.passwordHash) {
     await verifyPassword(password, null); // same timing as a real check
     return { ok: false, status: 401, error: INVALID };
   }
@@ -76,7 +113,7 @@ export async function loginWithPassword(
   if (!(await verifyPassword(password, user.passwordHash))) {
     const failures = (user.failedLoginCount ?? 0) + 1;
     const lock = failures >= MAX_FAILED_LOGINS;
-    await AdminUser.updateOne(
+    await model.updateOne(
       { _id: user._id },
       lock
         ? {
@@ -90,7 +127,7 @@ export async function loginWithPassword(
     return { ok: false, status: 401, error: INVALID };
   }
 
-  await AdminUser.updateOne(
+  await model.updateOne(
     { _id: user._id },
     {
       $set: {
@@ -101,32 +138,28 @@ export async function loginWithPassword(
       },
     },
   );
-  return {
-    ok: true,
-    data: {
-      email,
-      operator: displayNameFor(user.name, email),
-      method: "password",
-    },
-  };
+  return { ok: true, data: user };
 }
 
 /**
  * Always resolves the same way whether or not the email may sign in, so the
  * form cannot be used to discover who is on the team.
  */
-export async function requestPasswordReset(rawEmail: unknown, origin: string) {
+export async function requestPasswordReset(
+  rawEmail: unknown,
+  origin: string,
+  { model, allowed, resettable, audience }: AccountStore = adminStore,
+) {
   const email = normalizeEmail(rawEmail);
-  if (!email || !isAllowedEmail(email)) return;
+  if (!email || !allowed(email)) return;
   await connectToDatabase();
-  if (!(await AdminUser.exists({ email, passwordHash: { $ne: null } }))) return;
-  await AdminUser.init(); // the unique email index guards the cooldown
+  if (!(await model.exists({ email, ...resettable }))) return;
+  await model.init(); // the unique email index guards the cooldown
 
   const now = new Date();
   const token = randomBytes(32).toString("base64url");
   const cooldownStart = new Date(now.getTime() - RESET_COOLDOWN_SECONDS * 1000);
-  // Upsert so allowed team members can set their first password this way.
-  const updated = await AdminUser.findOneAndUpdate(
+  const updated = await model.findOneAndUpdate(
     {
       email,
       $or: [
@@ -142,25 +175,18 @@ export async function requestPasswordReset(rawEmail: unknown, origin: string) {
         ),
         resetRequestedAt: now,
       },
-      $setOnInsert: { email },
     },
-    { upsert: true, new: true },
-  ).catch((error: { code?: number }) => {
-    // Duplicate key: the user exists but is still inside the cooldown.
-    if (error?.code === 11000) return null;
-    throw error;
-  });
-  if (!updated) return;
+  );
+  if (!updated) return; // still inside the cooldown
 
   const link = `${origin}/reset-password?token=${encodeURIComponent(token)}`;
-  await sendPasswordResetEmail(email, link, RESET_TOKEN_MINUTES);
+  await sendPasswordResetEmail(email, link, RESET_TOKEN_MINUTES, audience);
 }
 
-export async function resetPassword(input: {
-  token: unknown;
-  password: unknown;
-  name: unknown;
-}): Promise<AuthResult<{ email: string }>> {
+export async function resetPassword(
+  input: { token: unknown; password: unknown; name: unknown },
+  { model, allowed }: AccountStore = adminStore,
+): Promise<AuthResult<{ email: string }>> {
   if (typeof input.token !== "string" || input.token.length < 20) {
     return {
       ok: false,
@@ -173,11 +199,13 @@ export async function resetPassword(input: {
   }
   await connectToDatabase();
   const tokenHash = hashToken(input.token);
-  const user = (await AdminUser.findOne({
-    resetTokenHash: tokenHash,
-    resetTokenExpiresAt: { $gt: new Date() },
-  }).lean()) as UserDoc | null;
-  if (!user || !isAllowedEmail(user.email)) {
+  const user = (await model
+    .findOne({
+      resetTokenHash: tokenHash,
+      resetTokenExpiresAt: { $gt: new Date() },
+    })
+    .lean()) as UserDoc | null;
+  if (!user || !allowed(user.email)) {
     return {
       ok: false,
       status: 400,
@@ -198,20 +226,22 @@ export async function resetPassword(input: {
 
   const passwordHash = await hashPassword(input.password);
   // Clearing the token in the same conditional update makes it single-use.
-  const updated = await AdminUser.findOneAndUpdate(
-    { _id: user._id, resetTokenHash: tokenHash },
-    {
-      $set: {
-        passwordHash,
-        passwordUpdatedAt: new Date(),
-        failedLoginCount: 0,
-        lockedUntil: null,
-        resetTokenHash: null,
-        resetTokenExpiresAt: null,
-        ...(name ? { name } : {}),
+  const updated = await model
+    .findOneAndUpdate(
+      { _id: user._id, resetTokenHash: tokenHash },
+      {
+        $set: {
+          passwordHash,
+          passwordUpdatedAt: new Date(),
+          failedLoginCount: 0,
+          lockedUntil: null,
+          resetTokenHash: null,
+          resetTokenExpiresAt: null,
+          ...(name ? { name } : {}),
+        },
       },
-    },
-  ).lean();
+    )
+    .lean();
   if (!updated) {
     return {
       ok: false,
@@ -223,16 +253,20 @@ export async function resetPassword(input: {
 }
 
 /** Whether a reset link is still usable, and if the account needs a name. */
-export async function inspectResetToken(token: unknown) {
+export async function inspectResetToken(
+  token: unknown,
+  { model, allowed }: AccountStore = adminStore,
+) {
   if (typeof token !== "string" || token.length < 20) return null;
   await connectToDatabase();
-  const user = (await AdminUser.findOne({
-    resetTokenHash: hashToken(token),
-    resetTokenExpiresAt: { $gt: new Date() },
-  })
+  const user = (await model
+    .findOne({
+      resetTokenHash: hashToken(token),
+      resetTokenExpiresAt: { $gt: new Date() },
+    })
     .select("email name passwordHash")
     .lean()) as UserDoc | null;
-  if (!user || !isAllowedEmail(user.email)) return null;
+  if (!user || !allowed(user.email)) return null;
   return { needsName: !user.name, isFirstPassword: !user.passwordHash };
 }
 

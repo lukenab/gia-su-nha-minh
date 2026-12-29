@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { resetPassword } from "@/features/admin-auth/server/auth";
+import { resetAnyPassword } from "@/features/accounts/server/accounts";
 import { readJsonBody } from "@/shared/server/api";
 
 export const runtime = "nodejs";
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     name?: unknown;
   };
   try {
-    const result = await resetPassword({
+    const result = await resetAnyPassword({
       token: body.token,
       password: body.password,
       name: body.name,
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("[admin-auth]", error);
+    console.error("[auth]", error);
     return NextResponse.json(
       {
         error: "Could not set the password right now. Please try again later.",

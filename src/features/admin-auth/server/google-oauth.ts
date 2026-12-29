@@ -3,7 +3,7 @@
  * Only the verified email and display name are used.
  */
 import "server-only";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 export const GOOGLE_AUTHORIZE_URL =
   "https://accounts.google.com/o/oauth2/v2/auth";
@@ -12,6 +12,8 @@ const ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 
 export const OAUTH_COOKIE = "gsnm_oauth";
 export const NEXT_COOKIE = "gsnm_next";
+/** Token of the activation link, when the person came from there. */
+export const INVITE_COOKIE = "gsnm_invite";
 const OAUTH_COOKIE_SECONDS = 10 * 60;
 
 /** Lax, because Google sends the browser back from another site. */
@@ -40,11 +42,6 @@ export function readOAuthCookie(value = "") {
   const [state, nonce, verifier, ...rest] = value.split(".");
   if (!state || !nonce || !verifier || rest.length) return null;
   return { state, nonce, verifier };
-}
-
-export function sameText(left: string, right: string) {
-  const [a, b] = [Buffer.from(left), Buffer.from(right)];
-  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function buildAuthorizeUrl(input: {

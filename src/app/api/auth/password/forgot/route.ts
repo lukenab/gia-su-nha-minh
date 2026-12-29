@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requestPasswordReset } from "@/features/admin-auth/server/auth";
+import { requestAnyPasswordReset } from "@/features/accounts/server/accounts";
 import { appOrigin } from "@/features/admin-auth/server/google-oauth";
 import { readJsonBody } from "@/shared/server/api";
 
@@ -11,9 +11,9 @@ export async function POST(request: Request) {
   if ("response" in parsed) return parsed.response;
   const email = (parsed.body as { email?: unknown } | null)?.email;
   try {
-    await requestPasswordReset(email, appOrigin(request));
+    await requestAnyPasswordReset(email, appOrigin(request));
   } catch (error) {
-    console.error("[admin-auth]", error);
+    console.error("[auth]", error);
     return NextResponse.json(
       {
         error:
@@ -22,6 +22,6 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
-  // Same answer whether or not the address is on the team.
+  // Same answer whether or not the address has an account.
   return NextResponse.json({ ok: true });
 }

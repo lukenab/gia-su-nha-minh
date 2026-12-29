@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 
 import Link from "next/link";
 
+import { inspectAnyResetToken } from "@/features/accounts/server/accounts";
 import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import { AuthLayout } from "@/features/admin-auth/components/auth-layout";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { ResetPasswordForm } from "@/features/admin-auth/components/reset-form";
-import { inspectResetToken } from "@/features/admin-auth/server/auth";
 import { getAdminMessages } from "@/features/admin/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,9 +28,9 @@ export default async function ResetPasswordPage({
   const t = (await getAdminMessages()).auth.reset;
   const params = await searchParams;
   const token = typeof params.token === "string" ? params.token : "";
-  let state: Awaited<ReturnType<typeof inspectResetToken>> | "error" = null;
+  let state: Awaited<ReturnType<typeof inspectAnyResetToken>> | "error" = null;
   try {
-    state = await inspectResetToken(token);
+    state = await inspectAnyResetToken(token);
   } catch {
     state = "error";
   }

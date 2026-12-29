@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { getAccountSession } from "@/features/accounts/server/session";
 import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import { AuthLayout } from "@/features/admin-auth/components/auth-layout";
 import { AuthNotice } from "@/features/admin-auth/components/auth-notice";
@@ -35,9 +36,12 @@ export default async function LoginPage({
   const params = await searchParams;
   const next = safeNextPath(params.next);
   if (await isAdminAuthenticated()) redirect(next);
+  // The form still works when the database cannot be read right now.
+  if (await getAccountSession().catch(() => null)) redirect("/account");
   const t = (await getAdminMessages()).auth.login;
   const errors: Record<string, string> = {
     not_allowed: t.googleNotAllowed,
+    not_activated: t.notActivated,
     google_cancelled: t.googleCancelled,
     google_failed: t.googleFailed,
     google_unavailable: t.googleUnavailable,
@@ -61,7 +65,7 @@ export default async function LoginPage({
       ) : (
         <>
           <PasswordLoginForm next={next} />
-          {googleIsConfigured() && <GoogleSignIn next={next} text={t} />}
+          {googleIsConfigured() && <GoogleSignIn hidden={{ next }} text={t} />}
         </>
       )}
       <p className={styles.cardFooter}>

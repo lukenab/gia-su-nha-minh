@@ -33,7 +33,7 @@ export function ResetPasswordForm({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/password/reset", {
+      const response = await fetch("/api/auth/password/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password, name }),

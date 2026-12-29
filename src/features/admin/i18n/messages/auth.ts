@@ -1,4 +1,4 @@
-/** Sign-in, forgot-password and reset-password pages. */
+/** Sign-in, password and activation pages, shared by everyone. */
 const vi = {
   metaTitle: (page: string) => `${page} | Gia Sư Nhà Mình`,
   language: "Ngôn ngữ",
@@ -37,6 +37,8 @@ const vi = {
     google: "Tiếp tục với Google",
     googleNotAllowed:
       "Email Google này chưa có tài khoản. Vui lòng liên hệ nhóm để được hỗ trợ.",
+    notActivated:
+      "Tài khoản này chưa được kích hoạt. Vui lòng mở liên kết kích hoạt nhóm đã gửi.",
     googleCancelled: "Đã hủy đăng nhập bằng Google.",
     googleFailed: "Không thể đăng nhập bằng Google. Vui lòng thử lại.",
     googleUnavailable:
@@ -68,6 +70,40 @@ const vi = {
       "Liên kết đặt mật khẩu đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu liên kết mới.",
     checkFailed: "Không thể kiểm tra liên kết. Vui lòng thử lại sau.",
     requestNew: "Yêu cầu liên kết mới",
+  },
+  activate: {
+    title: "Kích hoạt tài khoản",
+    description: {
+      learner:
+        "Bạn và gia sư đã đồng ý kết nối. Đặt mật khẩu hoặc dùng Google để hoàn tất.",
+      tutor:
+        "Hồ sơ của bạn đã được duyệt. Đặt mật khẩu hoặc dùng Google để hoàn tất.",
+    },
+    role: "Vai trò",
+    roles: { learner: "Người học", tutor: "Gia sư" },
+    password: "Mật khẩu",
+    passwordHint: "Ít nhất 10 ký tự",
+    submitting: "Đang kích hoạt...",
+    terms: {
+      before: "Khi tiếp tục, bạn đồng ý với",
+      terms: "Điều khoản",
+      and: "và",
+      privacy: "Chính sách bảo mật",
+    },
+    wrongEmail: (email: string) =>
+      `Vui lòng chọn đúng tài khoản Google có email ${email}, hoặc đặt mật khẩu bên dưới.`,
+    invalidTitle: "Liên kết không còn hiệu lực",
+    invalid:
+      "Liên kết kích hoạt đã hết hạn hoặc đã được sử dụng. Nếu đã kích hoạt, bạn có thể đăng nhập. Nếu chưa, vui lòng liên hệ nhóm để nhận liên kết mới.",
+  },
+  account: {
+    title: "Tài khoản",
+    hello: (name: string) => `Xin chào, ${name}`,
+    ready: {
+      learner: "Tài khoản người học của bạn đã sẵn sàng.",
+      tutor: "Tài khoản gia sư của bạn đã sẵn sàng.",
+    },
+    signOut: "Đăng xuất",
   },
   errors: {
     network:
@@ -124,6 +160,8 @@ const en: typeof vi = {
     google: "Continue with Google",
     googleNotAllowed:
       "This Google email does not have an account yet. Contact the team for help.",
+    notActivated:
+      "This account is not active yet. Open the activation link the team sent you.",
     googleCancelled: "You cancelled signing in with Google.",
     googleFailed: "Could not sign in with Google. Please try again.",
     googleUnavailable:
@@ -156,6 +194,40 @@ const en: typeof vi = {
       "This password link has expired or was already used. Request a new link.",
     checkFailed: "Could not check the link. Please try again later.",
     requestNew: "Request a new link",
+  },
+  activate: {
+    title: "Activate your account",
+    description: {
+      learner:
+        "You and your tutor agreed to connect. Set a password or use Google to finish.",
+      tutor:
+        "Your profile was approved. Set a password or use Google to finish.",
+    },
+    role: "Role",
+    roles: { learner: "Learner", tutor: "Tutor" },
+    password: "Password",
+    passwordHint: "At least 10 characters",
+    submitting: "Activating...",
+    terms: {
+      before: "By continuing, you agree to the",
+      terms: "Terms",
+      and: "and",
+      privacy: "Privacy Policy",
+    },
+    wrongEmail: (email) =>
+      `Choose the Google account with the email ${email}, or set a password below.`,
+    invalidTitle: "This link is no longer valid",
+    invalid:
+      "This activation link has expired or was already used. If your account is active, you can sign in. If not, contact the team for a new link.",
+  },
+  account: {
+    title: "Account",
+    hello: (name) => `Hello, ${name}`,
+    ready: {
+      learner: "Your learner account is ready.",
+      tutor: "Your tutor account is ready.",
+    },
+    signOut: "Sign out",
   },
   errors: {
     network: "Could not reach the server. Check your connection and try again.",

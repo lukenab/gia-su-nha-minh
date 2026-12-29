@@ -78,7 +78,7 @@ export async function startTestApp({ google = false } = {}) {
   await setup.close();
 
   async function login(email = "tra@example.com", secret = password) {
-    const response = await fetch(`${base}/api/admin/login`, {
+    const response = await fetch(`${base}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password: secret }),

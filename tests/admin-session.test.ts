@@ -154,8 +154,8 @@ test("Google needs both keys, and a complete attempt from this browser", () => {
   });
   for (const value of [undefined, "", "a", "a..c", "a.b.c.d"])
     assert.equal(google.readOAuthCookie(value), null);
-  assert.ok(google.sameText("abc", "abc"));
-  assert.ok(!google.sameText("abc", "abế"));
+  assert.ok(token.sameText("abc", "abc"));
+  assert.ok(!token.sameText("abc", "abế"));
 });
 
 test("Google sign-in uses PKCE and validates the ID token claims", () => {

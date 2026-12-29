@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import {
+  INVITE_COOKIE,
   NEXT_COOKIE,
   OAUTH_COOKIE,
   appOrigin,
@@ -38,9 +39,16 @@ export async function GET(request: Request) {
     `${oauth.state}.${oauth.nonce}.${oauth.verifier}`,
     oauthCookieOptions,
   );
+  const params = new URL(request.url).searchParams;
   response.cookies.set(
     NEXT_COOKIE,
-    safeNextPath(new URL(request.url).searchParams.get("next")),
+    safeNextPath(params.get("next")),
+    oauthCookieOptions,
+  );
+  // Always written, so a link opened earlier does not affect this sign-in.
+  response.cookies.set(
+    INVITE_COOKIE,
+    params.get("invite")?.slice(0, 100) ?? "",
     oauthCookieOptions,
   );
   return response;

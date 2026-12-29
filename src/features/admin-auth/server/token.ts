@@ -99,6 +99,20 @@ function sign(payload: string, key: string) {
   return createHmac("sha256", key).update(payload).digest("hex");
 }
 
+/**
+ * Signature for a purpose other than the admin session. The purpose is part
+ * of the signed text, so a value made for one use is not valid for another.
+ */
+export function signText(purpose: string, text: string) {
+  const key = secret();
+  return key ? sign(`${purpose}:${text}`, key) : null;
+}
+
+export function sameText(left: string, right: string) {
+  const [a, b] = [Buffer.from(left), Buffer.from(right)];
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 const LOCAL_EMAIL = "local@localhost";
 
 export function createAdminSession(identity: AdminIdentity) {

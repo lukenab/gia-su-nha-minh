@@ -1,60 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import {
+  begin,
+  comeBack,
+  cookiesOf,
+  locationOf,
+} from "./support/google-browser.ts";
 import { startTestApp } from "./support/next-server.ts";
-
-type App = Awaited<ReturnType<typeof startTestApp>>;
-
-const cookiesOf = (response: Response) =>
-  response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0]!)
-    .join("; ");
-const locationOf = (response: Response) =>
-  response.headers.get("location") ?? "";
-
-/** Presses the Google button; returns what Google and the browser receive. */
-async function begin(app: App, next = "/admin") {
-  const response = await fetch(
-    `${app.base}/api/auth/google?next=${encodeURIComponent(next)}`,
-    { redirect: "manual" },
-  );
-  assert.equal(response.status, 307);
-  const google = new URL(locationOf(response));
-  return {
-    google,
-    cookie: cookiesOf(response),
-    raw: response.headers.getSetCookie(),
-    state: google.searchParams.get("state")!,
-    nonce: google.searchParams.get("nonce")!,
-  };
-}
-
-/** Google sends the browser back with this account. */
-function comeBack(
-  app: App,
-  attempt: Awaited<ReturnType<typeof begin>>,
-  account: Record<string, unknown>,
-  changes: { state?: string; cookie?: string; code?: string } = {},
-) {
-  const claims = {
-    iss: "https://accounts.google.com",
-    aud: "test-client",
-    exp: Math.floor(Date.now() / 1000) + 300,
-    nonce: attempt.nonce,
-    email_verified: true,
-    ...account,
-  };
-  const query = new URLSearchParams({
-    state: changes.state ?? attempt.state,
-    code:
-      changes.code ?? Buffer.from(JSON.stringify(claims)).toString("base64url"),
-  });
-  return fetch(`${app.base}/api/auth/google/callback?${query}`, {
-    redirect: "manual",
-    headers: { Cookie: changes.cookie ?? attempt.cookie },
-  });
-}
 
 test(
   "Google sign-in only opens a session for emails with access",
@@ -65,7 +18,7 @@ test(
       const login = await (await fetch(`${app.base}/login`)).text();
       assert.match(login, /Tiếp tục với Google/);
 
-      const attempt = await begin(app, "/admin/settings?tab=account");
+      const attempt = await begin(app, { next: "/admin/settings?tab=account" });
       assert.equal(attempt.google.origin, "https://accounts.google.com");
       assert.equal(
         attempt.google.searchParams.get("redirect_uri"),
@@ -108,7 +61,7 @@ test(
         assert.doesNotMatch(cookiesOf(response), /gsnm_admin=/);
       };
       const tra = { email: "tra@example.com", name: "Trà" };
-      const stranger = await begin(app, "/admin/tutors");
+      const stranger = await begin(app, { next: "/admin/tutors" });
       const strangerBack = await comeBack(app, stranger, {
         email: "stranger@example.com",
       });
@@ -137,7 +90,7 @@ test(
         "google_cancelled",
       );
       // A page outside the admin area is never used as the destination.
-      const outside = await begin(app, "https://evil.example");
+      const outside = await begin(app, { next: "https://evil.example" });
       assert.equal(
         locationOf(await comeBack(app, outside, tra)),
         `${app.base}/admin`,

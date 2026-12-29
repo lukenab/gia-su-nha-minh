@@ -25,13 +25,15 @@ export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/login", {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
       if (response.ok) {
-        window.location.assign(next);
+        // Learners and tutors have their own page; `next` is an admin page.
+        const data = await response.json().catch(() => ({}));
+        window.location.assign(data.next === "/account" ? "/account" : next);
         return;
       }
       const data = await response.json().catch(() => ({}));

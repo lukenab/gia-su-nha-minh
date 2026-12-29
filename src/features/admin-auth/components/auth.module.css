@@ -431,6 +431,37 @@ html:has(.page[data-theme="dark"]) body {
   width: 20px;
   height: 20px;
 }
+/* Role and email on the activation page. */
+.facts {
+  margin: 0 0 20px;
+  padding: 4px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.facts > div {
+  display: flex;
+  /* A long email takes its own line instead of breaking in the middle. */
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 10px 0;
+}
+.facts > div + div {
+  border-top: 1px solid var(--line);
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.page .terms a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .divider {
   display: flex;
   align-items: center;
@@ -551,6 +582,17 @@ html:has(.page[data-theme="dark"]) body {
   }
   .page .divider {
     margin: 14px 0;
+  }
+  .page .facts {
+    margin-bottom: 14px;
+    padding-block: 2px;
+  }
+  .page .facts > div {
+    padding: 5px 0;
+  }
+  .page .form ~ .cardFooter {
+    margin-top: 12px;
+    font-size: 13px;
   }
   .page .input,
   .page .button {

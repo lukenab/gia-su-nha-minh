@@ -20,7 +20,7 @@ export function SignUpForm() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/password/forgot", {
+      const response = await fetch("/api/auth/password/forgot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -104,7 +104,7 @@ export function SignUpForm() {
         </button>
       </form>
       <div className={styles.divider}>Hoặc tiếp tục với</div>
-      <form action="/api/admin/auth/google" method="get">
+      <form action="/api/auth/google" method="get">
         <button type="submit" className={`${styles.button} ${styles.outline}`}>
           <GoogleIcon />
           Google
