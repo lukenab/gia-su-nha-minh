@@ -4,6 +4,8 @@
  * error.
  */
 const vi = {
+  description:
+    "Các gia sư đã được đề xuất hoặc giới thiệu cho từng yêu cầu. Để thêm kết nối, mở một yêu cầu đã liên hệ và chọn gia sư.",
   loadListError:
     "Không thể tải danh sách kết nối. Vui lòng kiểm tra kết nối mạng và tải lại trang.",
   loadError: "Không thể tải kết nối. Vui lòng thử lại sau.",
@@ -22,7 +24,7 @@ const vi = {
     payment: "Phí kết nối",
     anyPayment: "Mọi tình trạng phí",
     confirmed: "Xác nhận hai bên",
-    anyConfirmed: "Tất cả",
+    anyConfirmed: "Mọi tình trạng xác nhận",
     bothConfirmed: "Cả hai bên đã đồng ý",
   },
   columns: {
@@ -40,7 +42,7 @@ const vi = {
   pair: (learner: string, tutor: string) => `${learner} và ${tutor}`,
   empty: {
     filteredTitle: "Không có kết nối phù hợp",
-    filteredBody: "Thử từ khóa, chế độ xem hoặc bộ lọc khác.",
+    filteredBody: "Thử từ khóa, nhóm hoặc bộ lọc khác.",
     title: "Chưa có kết nối nào",
     body: "Mở một yêu cầu đã liên hệ và chọn “Chọn gia sư” để ghi nhận gia sư được đề xuất.",
   },
@@ -128,6 +130,8 @@ const vi = {
 };
 
 const en: typeof vi = {
+  description:
+    "Tutors reviewed or introduced for each request. To add one, open a contacted learner request and choose a tutor.",
   loadListError:
     "Could not load the connections. Check the connection and reload the page.",
   loadError: "Could not load the connection. Please try again later.",
@@ -164,7 +168,7 @@ const en: typeof vi = {
   pair: (learner, tutor) => `${learner} and ${tutor}`,
   empty: {
     filteredTitle: "No matching connections",
-    filteredBody: "Try another search term, view or filter.",
+    filteredBody: "Try another search term, tab or filter.",
     title: "No connections yet",
     body: "Open a contacted request and select “Choose a tutor” to record the tutors you propose.",
   },

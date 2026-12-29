@@ -40,7 +40,7 @@ import {
   TUTOR_STAGES,
   UNASSIGNED,
   escapeRegex,
-  type PAYMENT_STATUSES,
+  PAYMENT_STATUSES,
   type parseConnectionListParams,
   type parseMatchParams,
   type parseRequestListParams,
@@ -216,25 +216,27 @@ export async function countTutorTabs(
   return counts;
 }
 
-/** Counts for the views; a connection can be in more than one or in none. */
+/** Counts for the fee tabs, with every other filter applied. */
 export async function countConnectionTabs(
   actor: AdminActor,
   params: ReturnType<typeof parseConnectionListParams>,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const base = await connectionFilter(params);
-  const count = (stage: Filter = {}) =>
-    Connection.countDocuments({ $and: [base, stage] });
-  const [all, introduce, waiting, due, paid, ended] = await Promise.all([
-    count(),
-    count(CONNECTION_STAGES.introduce),
-    count(CONNECTION_STAGES.waiting),
-    count(CONNECTION_STAGES.due),
-    count(CONNECTION_STAGES.paid),
-    count(CONNECTION_STAGES.ended),
-  ]);
-  return { all, introduce, waiting, due, paid, ended };
+  const base = await connectionFilter({ ...params, payment: undefined });
+  if (params.status) base.status = params.status;
+  const rows = await countBy(
+    Connection as unknown as typeof LearnerRequest,
+    base,
+    "paymentStatus",
+  );
+  const counts = { all: 0, NOT_DUE: 0, UNPAID: 0, PAID: 0 };
+  for (const row of rows) {
+    const key = PAYMENT_STATUSES.find((value) => value === row._id);
+    counts[key ?? "NOT_DUE"] += row.count;
+    counts.all += row.count;
+  }
+  return counts;
 }
 
 export async function listRequests(

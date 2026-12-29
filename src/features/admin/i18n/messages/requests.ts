@@ -4,6 +4,12 @@
  * in either is a type error.
  */
 const vi = {
+  description:
+    "Các yêu cầu gửi từ biểu mẫu dành cho người học. Mở từng yêu cầu để liên hệ và chọn gia sư.",
+  tabs: "Giai đoạn xử lý",
+  overdueNotice: (hours: number) =>
+    `Đang hiển thị các yêu cầu chưa được liên hệ sau hơn ${hours} giờ.`,
+  showAllNew: "Xem tất cả yêu cầu cần liên hệ",
   loadListError:
     "Không thể tải danh sách yêu cầu. Vui lòng kiểm tra kết nối và tải lại trang.",
   loadError: "Không thể tải dữ liệu. Vui lòng thử lại sau.",
@@ -20,7 +26,7 @@ const vi = {
     status: "Trạng thái",
     anyStatus: "Mọi trạng thái",
     assignee: "Người phụ trách",
-    anyAssignee: "Tất cả",
+    anyAssignee: "Mọi người phụ trách",
     goal: "Mục tiêu học",
     anyGoal: "Mọi mục tiêu",
     format: "Hình thức học",
@@ -50,7 +56,7 @@ const vi = {
   },
   empty: {
     filteredTitle: "Không có yêu cầu phù hợp",
-    filteredBody: "Thử từ khóa, chế độ xem hoặc bộ lọc khác.",
+    filteredBody: "Thử từ khóa, nhóm hoặc bộ lọc khác.",
     title: "Chưa có yêu cầu nào",
     body: "Yêu cầu sẽ xuất hiện tại đây khi người học gửi biểu mẫu.",
   },
@@ -173,6 +179,12 @@ const vi = {
 };
 
 const en: typeof vi = {
+  description:
+    "Requests sent from the learner form. Open one to contact the learner and find a tutor.",
+  tabs: "Request stage",
+  overdueNotice: (hours) =>
+    `Showing requests not contacted after more than ${hours} hours.`,
+  showAllNew: "Show all that need contact",
   loadListError:
     "Could not load the requests. Check the connection and reload the page.",
   loadError: "Could not load the data. Please try again later.",
@@ -189,7 +201,7 @@ const en: typeof vi = {
     status: "Status",
     anyStatus: "Any status",
     assignee: "Assignee",
-    anyAssignee: "Everyone",
+    anyAssignee: "Any assignee",
     goal: "Goal",
     anyGoal: "Any goal",
     format: "Format",
@@ -220,7 +232,7 @@ const en: typeof vi = {
   },
   empty: {
     filteredTitle: "No matching requests",
-    filteredBody: "Try another search term, view or filter.",
+    filteredBody: "Try another search term, tab or filter.",
     title: "No requests yet",
     body: "Requests appear here when learners send the form.",
   },

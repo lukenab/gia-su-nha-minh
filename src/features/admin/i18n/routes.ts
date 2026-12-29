@@ -5,10 +5,9 @@ export type AdminPageKey = keyof AdminMessages["shell"]["pages"];
 
 /**
  * Pages whose content is translated. For these the shell marks <main> with
- * the chosen language, and shows a list page's title as the `h1` in the
- * header breadcrumb, so that page must not render its own. Record pages keep
- * an `h1` with the record's name. Every other page is still English and keeps
- * its own `h1`. To convert a page, translate it and add its path here.
+ * the chosen language; every other page is still English. Each page has its
+ * own `h1`, except settings, whose title in the header breadcrumb is the
+ * `h1`. To convert a page, translate it and add its path here.
  */
 const CONVERTED_PAGES: readonly [RegExp, AdminPageKey][] = [
   [/^\/admin\/settings$/, "settings"],

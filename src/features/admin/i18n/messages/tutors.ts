@@ -4,6 +4,14 @@
  * error.
  */
 const vi = {
+  description:
+    "Hồ sơ do gia sư tự khai. Chỉ những hồ sơ đã được nhóm xem xét và duyệt mới có thể giới thiệu.",
+  tabs: "Giai đoạn xét duyệt",
+  availabilityNote: {
+    yes: "Đang nhận người học",
+    no: "Tạm dừng nhận người học",
+    unknown: "Chưa xác nhận nhận người học",
+  },
   loadListError:
     "Không thể tải danh sách hồ sơ. Vui lòng kiểm tra kết nối và tải lại trang.",
   loadError: "Không thể tải hồ sơ. Vui lòng thử lại sau.",
@@ -19,7 +27,7 @@ const vi = {
     status: "Trạng thái",
     anyStatus: "Mọi trạng thái",
     accepting: "Nhận người học",
-    anyAccepting: "Tất cả",
+    anyAccepting: "Mọi tình trạng nhận",
     notAccepting: "Tạm dừng hoặc chưa xác nhận",
     area: "Nội dung dạy",
     anyArea: "Mọi nội dung",
@@ -48,7 +56,7 @@ const vi = {
   negotiable: "Thỏa thuận",
   empty: {
     filteredTitle: "Không có hồ sơ phù hợp",
-    filteredBody: "Thử từ khóa, chế độ xem hoặc bộ lọc khác.",
+    filteredBody: "Thử từ khóa, nhóm hoặc bộ lọc khác.",
     title: "Chưa có hồ sơ gia sư nào",
     body: "Hồ sơ sẽ xuất hiện tại đây khi gia sư gửi biểu mẫu đăng ký.",
   },
@@ -146,6 +154,14 @@ const vi = {
 };
 
 const en: typeof vi = {
+  description:
+    "Tutors fill in these profiles themselves. Only profiles the team has reviewed and approved can be introduced.",
+  tabs: "Profile stage",
+  availabilityNote: {
+    yes: "Taking learners",
+    no: "Paused",
+    unknown: "Availability not confirmed",
+  },
   loadListError:
     "Could not load the profiles. Check the connection and reload the page.",
   loadError: "Could not load the profile. Please try again later.",
@@ -190,7 +206,7 @@ const en: typeof vi = {
   negotiable: "Negotiable",
   empty: {
     filteredTitle: "No matching profiles",
-    filteredBody: "Try another search term, view or filter.",
+    filteredBody: "Try another search term, tab or filter.",
     title: "No tutor profiles yet",
     body: "Profiles sent from the tutor sign-up page will appear here.",
   },

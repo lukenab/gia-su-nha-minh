@@ -409,14 +409,14 @@ test(
       assert.ok(workflow.includes("Thay đổi gần nhất: Thanh Trà"));
 
       for (const [path, vi, en] of [
-        ["requests", "Thời hạn liên hệ", "Contact deadline"],
+        ["requests", "Mọi mục tiêu", "Any goal"],
         [`requests/${requestId}`, "Nhu cầu học", "Learning needs"],
         [
           `requests/${requestId}/match`,
           "Nhu cầu của người học",
           "Learner needs",
         ],
-        ["tutors", "Học phí mỗi buổi", "Fee per lesson"],
+        ["tutors", "Mọi nội dung", "Any content"],
         [`tutors/${tutorId}`, "Xác minh hồ sơ", "Profile review"],
         ["connections", "Phí kết nối", "Connection fee"],
         [

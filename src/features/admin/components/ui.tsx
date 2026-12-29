@@ -9,6 +9,7 @@ import type { Paged } from "@/features/admin/types";
 import { slaText, statusLabelSet } from "@/features/admin/i18n/format";
 import {
   normalizeStatus,
+  responseSla,
   statusLabel,
   type ResponseSla,
   type WorkflowKind,
@@ -82,6 +83,41 @@ export function SlaBadge({
   return (
     <span className={`${styles.badge} ${styles[tone]}`}>
       {slaText(sla, locale)}
+    </span>
+  );
+}
+
+/**
+ * A request's status in one cell. The contact deadline only matters while
+ * the request is still New, so it is shown then and nowhere else.
+ */
+export function RequestStatus({
+  status,
+  createdAt,
+  contactedAt,
+  slaMs,
+  locale = "en",
+}: {
+  status: unknown;
+  createdAt: Date | string;
+  contactedAt?: Date | string | null;
+  slaMs: number;
+  locale?: AdminLocale;
+}) {
+  const value = normalizeStatus("learner", status);
+  if (value !== "NEW")
+    return <StatusBadge kind="learner" status={value} locale={locale} />;
+  const sla = responseSla({ status: value, createdAt, contactedAt, slaMs });
+  return (
+    <span className={styles.statusCell}>
+      <StatusBadge kind="learner" status={value} locale={locale} />
+      {sla.kind === "overdue" ? (
+        <span className={`${styles.badge} ${styles.toneDanger}`}>
+          {slaText(sla, locale)}
+        </span>
+      ) : sla.kind === "waiting" ? (
+        <span className={styles.slaText}>{slaText(sla, locale)}</span>
+      ) : null}
     </span>
   );
 }

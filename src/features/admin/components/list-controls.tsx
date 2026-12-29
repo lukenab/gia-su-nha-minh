@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { useTransition, type FormEvent } from "react";
 
 import { usePageT } from "@/features/admin/i18n/client";
 
@@ -23,6 +23,97 @@ function useHrefWith() {
     const query = next.toString();
     return query ? `${pathname}?${query}` : pathname;
   };
+}
+
+export type ToolbarSelect = {
+  name: string;
+  label: string;
+  /** Shown when nothing is chosen, e.g. "All goals". */
+  allLabel: string;
+  options: { value: string; label: string }[];
+};
+
+/**
+ * Search and filters for an admin list. Filters apply as soon as they
+ * change; the search applies on Enter. Everything lives in the URL, so a
+ * filtered list can be shared and the Back button works.
+ */
+export function ListToolbar({
+  searchLabel,
+  placeholder,
+  selects,
+  clearKeys,
+}: {
+  searchLabel: string;
+  placeholder: string;
+  selects: ToolbarSelect[];
+  /** Parameters the Clear link removes (the status tab and page size stay). */
+  clearKeys: string[];
+}) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const hrefWith = useHrefWith();
+  const [pending, startTransition] = useTransition();
+  const query = params.get("q") ?? "";
+  const clearLabel = usePageT().records.list.filter.clear;
+  const active = clearKeys.some((key) => params.get(key));
+
+  function go(href: string) {
+    startTransition(() => router.push(href, { scroll: false }));
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get("q");
+    go(hrefWith({ q: typeof value === "string" ? value.trim() : null }));
+  }
+
+  return (
+    <div className={styles.toolbar} data-pending={pending || undefined}>
+      <form role="search" className={styles.search} onSubmit={submit}>
+        <Search size={15} aria-hidden="true" />
+        <input
+          key={query}
+          type="search"
+          name="q"
+          defaultValue={query}
+          maxLength={60}
+          aria-label={searchLabel}
+          placeholder={placeholder}
+        />
+      </form>
+      {selects.map((select) => (
+        <select
+          key={select.name}
+          className={`${styles.filter} ${params.get(select.name) ? styles.filterActive : ""}`}
+          aria-label={select.label}
+          value={params.get(select.name) ?? ""}
+          onChange={(event) =>
+            go(hrefWith({ [select.name]: event.target.value || null }))
+          }
+        >
+          <option value="">{select.allLabel}</option>
+          {select.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ))}
+      {active && (
+        <Link
+          className={styles.clear}
+          href={hrefWith(
+            Object.fromEntries(clearKeys.map((key) => [key, null])),
+          )}
+          scroll={false}
+        >
+          <X size={14} aria-hidden="true" />
+          {clearLabel}
+        </Link>
+      )}
+    </div>
+  );
 }
 
 /** Table footer: the visible range, rows per page and previous/next. */

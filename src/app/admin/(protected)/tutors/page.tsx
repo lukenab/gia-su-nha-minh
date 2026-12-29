@@ -1,42 +1,46 @@
-import { cookies } from "next/headers";
-
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
-import { ListPager } from "@/features/admin/components/list-controls";
+import { ExportButton } from "@/features/admin/components/export-button";
 import {
-  TUTOR_VIEW,
-  parseListPreferences,
-} from "@/features/admin/components/list-preferences";
-import { ListEmpty, renderTime } from "@/features/admin/components/list-view";
+  ListPager,
+  ListToolbar,
+} from "@/features/admin/components/list-controls";
 import {
-  TutorList,
-  type TutorRow,
-} from "@/features/admin/components/tutor-list";
-import { ErrorNotice } from "@/features/admin/components/ui";
+  Ago,
+  ListEmpty,
+  ListFrame,
+  ListTabs,
+  PrimaryCell,
+  TwoLine,
+  listStyles as list,
+  renderTime,
+} from "@/features/admin/components/list-view";
 import {
-  moneyText,
-  optionLabels,
-  statusLabelSet,
-} from "@/features/admin/i18n/format";
+  ErrorNotice,
+  PageHeader,
+  StatusBadge,
+  adminStyles,
+  hrefWith,
+} from "@/features/admin/components/ui";
+import { optionLabels, statusLabelSet } from "@/features/admin/i18n/format";
 import { adminMessages } from "@/features/admin/i18n/messages";
-import { relativeTime } from "@/features/admin/i18n/relative-time";
 import { getAdminLocale } from "@/features/admin/i18n/server";
 import { labelOf, tutorFormatLabels } from "@/features/admin/labels";
-import {
-  countReadyTutors,
-  countTutorTabs,
-  listTutors,
-} from "@/features/admin/server/queries";
+import { countTutorTabs, listTutors } from "@/features/admin/server/queries";
 import { missingReviews, reviewChecks } from "@/features/admin/server/service";
 import {
+  PAGE_SIZE,
   PAGE_SIZES,
   TUTOR_STAGES,
   parseTutorListParams,
   type TutorStage,
 } from "@/features/admin/validation";
-import { formatDateTime } from "@/shared/lib/format";
 import { normalizeStatus, tutorStatuses } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
+
+const PATH = "/admin/tutors";
+const toOptions = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }));
 
 const STAGES = Object.keys(TUTOR_STAGES) as TutorStage[];
 
@@ -48,140 +52,228 @@ export default async function TutorsPage({
   const actor = await requireAdminPage();
   const params = parseTutorListParams(await searchParams);
   const locale = await getAdminLocale();
-  const t = adminMessages[locale].tutors;
-
-  let data;
+  const { tutors: t, records, shell } = adminMessages[locale];
+  const labels = optionLabels(locale);
+  let data: {
+    result: Awaited<ReturnType<typeof listTutors>>;
+    counts: Record<string, number>;
+  } | null = null;
   try {
-    const [result, counts, ready] = await Promise.all([
+    const [result, counts] = await Promise.all([
       listTutors(actor, params),
       countTutorTabs(actor, params),
-      countReadyTutors(actor, params),
     ]);
-    data = { result, counts, ready };
+    data = { result, counts };
   } catch {
-    return <ErrorNotice>{t.loadListError}</ErrorNotice>;
+    data = null;
   }
-  const { result, counts } = data;
 
-  const labels = optionLabels(locale);
-  const statuses = statusLabelSet(locale).tutor;
-  const now = renderTime();
-
-  const stageView = (stage: TutorStage) => ({
-    value: stage,
-    label: t.views[stage],
-    count: TUTOR_STAGES[stage].reduce(
-      (sum, key) => sum + (counts[key] ?? 0),
-      0,
-    ),
-  });
-  // An exact status belongs to one of the views, which stays selected.
-  const view =
-    (params.status
-      ? STAGES.find((stage) =>
-          (TUTOR_STAGES[stage] as readonly string[]).includes(params.status!),
-        )
-      : params.stage) ?? "";
-
-  const rows = result.items.map((item): TutorRow => ({
-    id: String(item._id),
-    name: item.fullName,
-    code: item.referenceCode,
-    areas: item.teachingAreas.map((key) => ({
-      key,
-      label: labelOf(labels.teachingArea, key),
-    })),
-    status: normalizeStatus("tutor", item.status),
-    reviewed: reviewChecks.length - missingReviews(item.reviews).length,
-    accepting:
-      typeof item.acceptingStudents === "boolean"
-        ? item.acceptingStudents
-        : null,
-    fee: moneyText(item.expectedFee, locale) ?? t.negotiable,
-    format: labelOf(labels.format, item.format),
-    experience: labelOf(labels.experience, item.experience),
-    slots: item.availabilitySlots
-      .map((slot) => labelOf(labels.slot, slot))
-      .join(", "),
-    submitted: {
-      text: relativeTime(new Date(item.createdAt).toISOString(), locale, now),
-      title: formatDateTime(item.createdAt),
-    },
-  }));
-
+  const kept = {
+    q: params.q,
+    accepting: params.accepting,
+    area: params.area,
+    format: params.format,
+    size: params.size === PAGE_SIZE ? undefined : params.size,
+  };
+  const activeStage =
+    params.stage ??
+    STAGES.find((stage) =>
+      (TUTOR_STAGES[stage] as readonly string[]).includes(params.status ?? ""),
+    );
   const filtered = Boolean(
-    params.q || params.accepting || params.area || params.format || view,
+    params.q ||
+    params.accepting ||
+    params.area ||
+    params.format ||
+    params.status,
   );
+  const now = renderTime();
+  const stageCount = (stage: TutorStage) =>
+    TUTOR_STAGES[stage].reduce(
+      (sum, status) => sum + (data?.counts[status] ?? 0),
+      0,
+    );
+
   return (
-    <TutorList
-      rows={rows}
-      view={view}
-      views={[
-        { value: "", label: t.views.all, count: counts.all ?? 0 },
-        stageView("review"),
-        { value: "ready", label: t.views.ready, count: data.ready },
-        stageView("approved"),
-        stageView("rejected"),
-      ]}
-      filters={[
-        {
-          name: "status",
-          label: t.filter.status,
-          any: t.filter.anyStatus,
-          options: tutorStatuses.map((value) => ({
-            value,
-            label: statuses[value],
-          })),
-        },
-        {
-          name: "accepting",
-          label: t.filter.accepting,
-          any: t.filter.anyAccepting,
-          options: [
-            { value: "yes", label: t.accepting.yes },
-            { value: "no", label: t.filter.notAccepting },
-          ],
-        },
-        {
-          name: "area",
-          label: t.filter.area,
-          any: t.filter.anyArea,
-          options: Object.entries(labels.teachingArea).map(
-            ([value, label]) => ({ value, label }),
-          ),
-        },
-        {
-          name: "format",
-          label: t.filter.format,
-          any: t.filter.anyFormat,
-          // Tutors never pick "undecided".
-          options: Object.keys(tutorFormatLabels).map((value) => ({
-            value,
-            label: labelOf(labels.format, value),
-          })),
-        },
-      ]}
-      initialPreferences={parseListPreferences(
-        TUTOR_VIEW,
-        (await cookies()).get(TUTOR_VIEW.cookie)?.value,
+    <>
+      <PageHeader
+        title={shell.pages.tutors.title}
+        description={t.description}
+        actions={<ExportButton kind="tutors" />}
+      />
+      {!data ? (
+        <ErrorNotice>{t.loadListError}</ErrorNotice>
+      ) : (
+        <>
+          <ListTabs
+            label={t.tabs}
+            tabs={[
+              {
+                key: "all",
+                label: t.views.all,
+                count: data.counts.all ?? 0,
+                href: hrefWith(PATH, kept),
+                active: !activeStage,
+              },
+              ...STAGES.map((tab) => ({
+                key: tab,
+                label: t.views[tab],
+                count: stageCount(tab),
+                href: hrefWith(PATH, kept, { stage: tab }),
+                active: activeStage === tab,
+              })),
+            ]}
+          />
+          <ListFrame
+            toolbar={
+              <ListToolbar
+                searchLabel={records.list.search.label}
+                placeholder={records.list.search.placeholder}
+                clearKeys={["q", "status", "accepting", "area", "format"]}
+                selects={[
+                  {
+                    name: "status",
+                    label: t.filter.status,
+                    allLabel: t.filter.anyStatus,
+                    options: tutorStatuses.map((value) => ({
+                      value,
+                      label: statusLabelSet(locale).tutor[value],
+                    })),
+                  },
+                  {
+                    name: "accepting",
+                    label: t.filter.accepting,
+                    allLabel: t.filter.anyAccepting,
+                    options: [
+                      { value: "yes", label: t.accepting.yes },
+                      { value: "no", label: t.filter.notAccepting },
+                    ],
+                  },
+                  {
+                    name: "area",
+                    label: t.filter.area,
+                    allLabel: t.filter.anyArea,
+                    options: toOptions(labels.teachingArea),
+                  },
+                  {
+                    name: "format",
+                    label: t.filter.format,
+                    allLabel: t.filter.anyFormat,
+                    // Tutors never pick "undecided".
+                    options: Object.keys(tutorFormatLabels).map((value) => ({
+                      value,
+                      label: labelOf(labels.format, value),
+                    })),
+                  },
+                ]}
+              />
+            }
+            footer={
+              <ListPager
+                first={data.result.first}
+                last={data.result.last}
+                total={data.result.total}
+                page={data.result.page}
+                pages={data.result.pages}
+                size={params.size}
+                sizes={PAGE_SIZES}
+                noun={[t.noun.one, t.noun.many]}
+              />
+            }
+          >
+            {data.result.items.length ? (
+              <table className={list.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t.columns.tutor}</th>
+                    <th scope="col">{t.columns.areas}</th>
+                    <th scope="col">{t.columns.status}</th>
+                    <th scope="col" className={list.end}>
+                      {t.columns.submitted}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.result.items.map((item) => {
+                    const areas = item.teachingAreas.map((area) =>
+                      labelOf(labels.teachingArea, area),
+                    );
+                    const status = normalizeStatus("tutor", item.status);
+                    // What matters next: availability, or review progress.
+                    const detail =
+                      status === "ELIGIBLE"
+                        ? t.availabilityNote[
+                            item.acceptingStudents === true
+                              ? "yes"
+                              : item.acceptingStudents === false
+                                ? "no"
+                                : "unknown"
+                          ]
+                        : status === "REVIEWING"
+                          ? t.reviewed(
+                              reviewChecks.length -
+                                missingReviews(item.reviews).length,
+                            )
+                          : null;
+                    return (
+                      <tr key={String(item._id)}>
+                        <td>
+                          <PrimaryCell
+                            href={`${PATH}/${String(item._id)}`}
+                            title={item.fullName}
+                            subtitle={item.referenceCode}
+                          />
+                        </td>
+                        <td>
+                          <TwoLine
+                            main={
+                              areas.length > 2
+                                ? `${areas.slice(0, 2).join(", ")} +${areas.length - 2}`
+                                : areas.join(", ")
+                            }
+                            sub={`${labelOf(labels.format, item.format)} · ${labelOf(labels.experience, item.experience)}`}
+                          />
+                        </td>
+                        <td>
+                          <span className={adminStyles.statusCell}>
+                            <StatusBadge
+                              kind="tutor"
+                              status={status}
+                              locale={locale}
+                            />
+                            {detail && (
+                              <span className={adminStyles.slaText}>
+                                {detail}
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className={list.end}>
+                          <Ago
+                            value={item.createdAt}
+                            now={now}
+                            locale={locale}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            ) : (
+              <ListEmpty
+                title={
+                  filtered || activeStage
+                    ? t.empty.filteredTitle
+                    : t.empty.title
+                }
+              >
+                {filtered || activeStage ? t.empty.filteredBody : t.empty.body}
+              </ListEmpty>
+            )}
+          </ListFrame>
+        </>
       )}
-      empty={
-        <ListEmpty title={filtered ? t.empty.filteredTitle : t.empty.title}>
-          {filtered ? t.empty.filteredBody : t.empty.body}
-        </ListEmpty>
-      }
-      footer={
-        <ListPager
-          first={result.first}
-          last={result.last}
-          total={result.total}
-          page={result.page}
-          pages={result.pages}
-          size={params.size}
-          sizes={PAGE_SIZES}
-          noun={[t.noun.one, t.noun.many]}
-        />
-      }
-    />
+    </>
   );
 }

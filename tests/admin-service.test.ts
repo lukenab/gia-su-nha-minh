@@ -558,7 +558,7 @@ test("candidate search returns only eligible tutors matching content and format"
   });
 });
 
-test("connections: names are searchable, views and counts agree", async () => {
+test("connections: names are searchable, fee tabs count every other filter", async () => {
   await withDatabase(async () => {
     const learner = (referenceCode: string, fullName: string) =>
       LearnerRequest.collection.insertOne({
@@ -622,7 +622,15 @@ test("connections: names are searchable, views and counts agree", async () => {
     assert.deepEqual(await found({ stage: "due" }, [ended]), [ended]);
     assert.deepEqual(
       await countConnectionTabs(WHO, parseConnectionListParams({ q: "An" })),
-      { all: 2, introduce: 1, waiting: 0, due: 0, paid: 0, ended: 1 },
+      { all: 2, NOT_DUE: 2, UNPAID: 0, PAID: 0 },
+    );
+    // The fee tabs keep the other filters but not the open tab.
+    assert.deepEqual(
+      await countConnectionTabs(
+        WHO,
+        parseConnectionListParams({ status: "STARTED", payment: "PAID" }),
+      ),
+      { all: 1, NOT_DUE: 0, UNPAID: 1, PAID: 0 },
     );
     const [row] = (
       await listConnections(WHO, parseConnectionListParams({ stage: "due" }))

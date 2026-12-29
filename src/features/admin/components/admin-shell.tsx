@@ -450,7 +450,7 @@ export function AdminShell({
                 : { label: t.search.title, href: SEARCH_HREF }
             }
             isPageOpen={!openPage || pathname === openPage.href}
-            heading={converted !== null}
+            heading={converted === "settings"}
           />
           <div className={styles.headerActionsEnd}>
             <Suspense fallback={null}>

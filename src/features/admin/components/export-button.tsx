@@ -1,6 +1,8 @@
 "use client";
 import { Download } from "lucide-react";
 
+import { usePageT } from "@/features/admin/i18n/client";
+
 import styles from "./list.module.css";
 
 /** Downloads the list as CSV with the filters currently in the address bar. */
@@ -9,6 +11,7 @@ export function ExportButton({
 }: {
   kind: "requests" | "tutors" | "connections";
 }) {
+  const label = usePageT().records.list.exportCsv;
   return (
     <a
       className={styles.headerButton}
@@ -18,7 +21,7 @@ export function ExportButton({
       }}
     >
       <Download size={15} aria-hidden="true" />
-      Export CSV
+      {label}
     </a>
   );
 }

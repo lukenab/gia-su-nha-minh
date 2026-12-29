@@ -155,7 +155,7 @@ const en: typeof vi = {
       remove: (label) => `Remove filter: ${label}`,
       clear: "Clear filters",
     },
-    exportCsv: "Download CSV",
+    exportCsv: "Export CSV",
     selected: (count) => `${count} selected`,
     selectRow: (name) => `Select ${name}`,
     clearSelection: "Clear selection",
