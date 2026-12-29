@@ -96,15 +96,6 @@ const vi = {
     invalid:
       "Liên kết kích hoạt đã hết hạn hoặc đã được sử dụng. Nếu đã kích hoạt, bạn có thể đăng nhập. Nếu chưa, vui lòng liên hệ nhóm để nhận liên kết mới.",
   },
-  account: {
-    title: "Tài khoản",
-    hello: (name: string) => `Xin chào, ${name}`,
-    ready: {
-      learner: "Tài khoản người học của bạn đã sẵn sàng.",
-      tutor: "Tài khoản gia sư của bạn đã sẵn sàng.",
-    },
-    signOut: "Đăng xuất",
-  },
   errors: {
     network:
       "Không thể kết nối đến máy chủ. Kiểm tra kết nối mạng rồi thử lại.",
@@ -219,15 +210,6 @@ const en: typeof vi = {
     invalidTitle: "This link is no longer valid",
     invalid:
       "This activation link has expired or was already used. If your account is active, you can sign in. If not, contact the team for a new link.",
-  },
-  account: {
-    title: "Account",
-    hello: (name) => `Hello, ${name}`,
-    ready: {
-      learner: "Your learner account is ready.",
-      tutor: "Your tutor account is ready.",
-    },
-    signOut: "Sign out",
   },
   errors: {
     network: "Could not reach the server. Check your connection and try again.",

@@ -145,10 +145,10 @@ html:has(.page[data-theme="dark"]) body {
   background: var(--hover);
 }
 .themeButton svg:last-child,
-.page[data-theme="dark"] .themeButton svg:first-child {
+[data-theme="dark"] .themeButton svg:first-child {
   display: none;
 }
-.page[data-theme="dark"] .themeButton svg:last-child {
+[data-theme="dark"] .themeButton svg:last-child {
   display: block;
 }
 .bottom {

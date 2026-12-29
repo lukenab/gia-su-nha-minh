@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { tutorChangeSchema } from "../src/features/accounts/portal.ts";
 import {
   getAccess,
   issueLearnerAccount,
@@ -19,6 +20,11 @@ import {
   signInWithPassword,
 } from "../src/features/accounts/server/accounts.ts";
 import { Account } from "../src/features/accounts/server/model.ts";
+import {
+  changeOwnAvailability,
+  getLearnerPortal,
+  getTutorPortal,
+} from "../src/features/accounts/server/portal.ts";
 import {
   ACCOUNT_SESSION_SECONDS,
   createAccountCookie,
@@ -327,5 +333,119 @@ test("a password link works for accounts and ends earlier sessions", async () =>
     const signedIn = await signInWithPassword("tutor@example.com", PASSWORD);
     assert.ok(signedIn.ok);
     assert.equal((await Account.findOne({}).lean())?.name, "Gia sư thử");
+  });
+});
+
+/** One tutor and one learner with an agreed connection between them. */
+async function makePair(status: string, agreed = true) {
+  const tutor = await makeTutor();
+  await TutorApplication.updateOne(
+    { _id: tutor },
+    { email: "tutor@example.com", internalNote: "bí mật nội bộ" },
+  );
+  const { id, request } = await makeConnection("CONFIRMED");
+  await LearnerRequest.updateOne(
+    { _id: request },
+    { phone: "0911111111", internalNote: "bí mật nội bộ" },
+  );
+  await Connection.updateOne(
+    { _id: id },
+    { tutor, status, confirmedAt: agreed ? new Date() : null },
+  );
+  return {
+    id,
+    learner: { role: "learner" as const, records: [request] },
+    tutor: { role: "tutor" as const, records: [tutor] },
+  };
+}
+
+test("contact details only while both sides agree, and only their own", async () => {
+  await withApp(async () => {
+    const pair = await makePair("CONFIRMED");
+    const other = await makePair("STARTED");
+    const learner = await getLearnerPortal(pair.learner);
+    assert.deepEqual(
+      learner.connections.map((connection) => connection.id),
+      [pair.id],
+    );
+    const [connection] = learner.connections;
+    assert.equal(connection!.tutor?.phone, "0900000000");
+    assert.equal(connection!.tutor?.email, "tutor@example.com");
+    assert.deepEqual([connection!.fee, connection!.paid], [50_000, false]);
+    assert.equal(
+      (await getLearnerPortal(other.learner)).connections[0]!.started,
+      true,
+    );
+    const tutor = await getTutorPortal(pair.tutor);
+    assert.deepEqual(
+      tutor!.learners.map((item) => [item.id, item.phone]),
+      [[pair.id, "0911111111"]],
+    );
+    assert.doesNotMatch(JSON.stringify([learner, tutor]), /bí mật|history/i);
+
+    // Before both agree, after it ends, or if only the status says so.
+    for (const [status, confirmedAt] of [
+      ["REVIEWING", null],
+      ["INTRODUCED", null],
+      ["CONFIRMED", null],
+      ["DECLINED", null],
+      ["DECLINED", new Date()],
+    ] as const) {
+      await Connection.updateOne({ _id: pair.id }, { status, confirmedAt });
+      const hidden = await getLearnerPortal(pair.learner);
+      assert.deepEqual(hidden.connections, []);
+      assert.equal(hidden.latestNeeds?.goal, "ielts");
+      assert.deepEqual((await getTutorPortal(pair.tutor))!.learners, []);
+    }
+
+    // An account of one kind never reads the page of the other.
+    await assert.rejects(getLearnerPortal(pair.tutor));
+    await assert.rejects(getTutorPortal(pair.learner));
+    assert.equal(await getTutorPortal({ role: "tutor", records: [] }), null);
+  });
+});
+
+test("a tutor changes only their own approved profile", async () => {
+  await withApp(async () => {
+    const { tutor, learner } = await makePair("CONFIRMED");
+    const [id] = tutor.records;
+    const read = async () => (await TutorApplication.findById(id).lean())!;
+    const evening = ["weekday_evening" as const];
+    const more = [...evening, "weekend_morning" as const];
+
+    assert.ok(
+      await changeOwnAvailability(tutor, { slots: more, expected: evening }),
+    );
+    // The page showed an older schedule: nothing is overwritten.
+    assert.equal(
+      await changeOwnAvailability(tutor, { slots: evening, expected: evening }),
+      false,
+    );
+    assert.deepEqual([...(await read()).availabilitySlots], more);
+    // A few choices in a row stay one entry in the team's history.
+    await changeOwnAvailability(tutor, { slots: evening, expected: more });
+    assert.equal((await read()).statusHistory.length, 1);
+
+    assert.ok(
+      await changeOwnAvailability(tutor, { accepting: true, expected: false }),
+    );
+    const saved = await read();
+    assert.equal(saved.acceptingStudents, true);
+    assert.equal(saved.availabilityUpdatedBy, "Gia sư thử");
+    assert.equal(saved.statusHistory.at(-1)!.to, "Taking learners");
+
+    const pause = { accepting: false, expected: true };
+    assert.equal(await changeOwnAvailability(learner, pause), false);
+    await TutorApplication.updateOne({ _id: id }, { status: "REVIEWING" });
+    assert.equal(await changeOwnAvailability(tutor, pause), false);
+
+    for (const body of [
+      { slots: [], expected: evening },
+      { slots: ["midnight"], expected: evening },
+      { slots: ["weekday_evening", "weekday_evening"], expected: evening },
+      { accepting: "yes", expected: false },
+      { status: "ELIGIBLE" },
+    ])
+      assert.equal(tutorChangeSchema.safeParse(body).success, false);
   });
 });

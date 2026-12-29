@@ -98,9 +98,30 @@ test(
         (await page(`/activate?token=${token}`)).html,
         /Liên kết không còn hiệu lực/,
       );
+      const own = (await page("/account", member)).html;
+      assert.match(own, /Hồ sơ gia sư của bạn/);
+      assert.match(own, /Gia sư T-1/);
+      assert.doesNotMatch(own, /T-2/);
+
+      // The tutor's own choices; other kinds of session are refused.
+      const change = (cookie: string, origin = app.base) =>
+        fetch(`${app.base}/api/account/tutor`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: origin,
+            Cookie: cookie,
+          },
+          body: JSON.stringify({ accepting: true, expected: false }),
+        });
+      assert.equal((await change("")).status, 401);
+      assert.equal((await change(admin)).status, 401);
+      assert.equal((await change(member, "https://evil.example")).status, 403);
+      assert.equal((await change(member)).status, 200);
+      assert.equal((await change(member)).status, 409);
       assert.match(
-        (await page("/account", member)).html,
-        /Xin chào, Gia sư T-1/,
+        (await page(`/admin/tutors/${one}`, admin)).html,
+        /Nhận người học: Tạm dừng → Đang nhận/,
       );
       assert.equal(
         new URL(locationOf((await page("/account")).response), app.base)

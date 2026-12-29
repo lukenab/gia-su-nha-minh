@@ -14,12 +14,18 @@ import {
 import styles from "./auth.module.css";
 
 /** Page root; shares the theme and language chosen in the admin area. */
-export function AuthFrame({ children }: { children: ReactNode }) {
+export function AuthFrame({
+  className = styles.page,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   const { theme } = useAdminTheme();
   return (
     // The script below may set the theme before hydration.
     <div
-      className={styles.page}
+      className={className}
       data-theme={theme}
       lang={useAdminLocale()}
       suppressHydrationWarning

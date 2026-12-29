@@ -45,6 +45,7 @@ import { getAdminLocale } from "@/features/admin/i18n/server";
 import { labelOf } from "@/features/admin/labels";
 import { connectionsForTutor, getTutor } from "@/features/admin/server/queries";
 import { missingReviews, reviewChecks } from "@/features/admin/server/service";
+import { SCHEDULE_ENTRY } from "@/features/tutor-applications/server/availability";
 import {
   formatDate,
   formatDateTime,
@@ -149,10 +150,13 @@ export default async function TutorApplicationDetailPage({
             kind: "availability",
             at: entry.at,
             by: entry.by,
-            text: t.detail.activity.availability(
-              availabilityText(entry.from),
-              availabilityText(entry.to),
-            ),
+            text:
+              entry.to === SCHEDULE_ENTRY
+                ? t.detail.activity.schedule
+                : t.detail.activity.availability(
+                    availabilityText(entry.from),
+                    availabilityText(entry.to),
+                  ),
           },
     ),
     ...reviewChecks.flatMap((check): ActivityItem[] => {

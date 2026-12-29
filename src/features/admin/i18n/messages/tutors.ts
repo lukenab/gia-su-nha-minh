@@ -154,6 +154,7 @@ const vi = {
       submitted: "Gửi hồ sơ",
       availability: (from: string, to: string) =>
         `Nhận người học: ${from ? `${from} → ` : ""}${to}`,
+      schedule: "Cập nhật lịch dạy",
       reviewed: (step: string) => `Đã xác minh: ${step}`,
     },
   },
@@ -305,6 +306,7 @@ const en: typeof vi = {
       submitted: "Profile submitted",
       availability: (from, to) =>
         `Availability: ${from ? `${from} → ` : ""}${to}`,
+      schedule: "Schedule updated",
       reviewed: (step) => `${step} reviewed`,
     },
   },
