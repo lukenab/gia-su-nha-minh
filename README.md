@@ -63,10 +63,14 @@ Each protected list supports a filtered CSV download (up to 10,000 records; narr
 
 1. Configure `MONGODB_URI`, `ADMIN_SESSION_SECRET` (at least 32 random characters), and `ADMIN_ALLOWED_EMAILS` in `.env.local`.
 2. Run `npm run admin:create`. Enter an allowed email, display name, and a password of at least 10 characters. Password input is hidden; only a scrypt hash is stored.
-3. Sign in at `/login` using email and password, or Google when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Both ways only accept emails in `ADMIN_ALLOWED_EMAILS`. Add `<APP_URL>/api/auth/google/callback` as a redirect URI of the Google OAuth client. Public administrator registration and the old shared development password are disabled.
+3. Sign in at `/login` using email and password, or Google when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Only emails in `ADMIN_ALLOWED_EMAILS` reach the admin area. Add `<APP_URL>/api/auth/google/callback` as a redirect URI of the Google OAuth client. Public administrator registration and the old shared development password are disabled.
 4. To explicitly reset an existing account from a trusted terminal, run `npm run admin:create -- --reset`. Optional email password recovery for existing accounts requires Resend configuration in production.
 
 The provisioning script does not change the email allow-list. Removing an email from `ADMIN_ALLOWED_EMAILS` revokes access on subsequent requests. Never commit `.env.local` or bootstrap passwords.
+
+### Learner and tutor accounts
+
+There is no public sign-up. On an approved tutor's page, or on a connection both sides agreed to, an administrator presses "Cấp tài khoản" to email an activation link (Resend). The link is valid for 7 days and works once; it can also be copied from the page when the email cannot be sent. The person sets a password or uses the Google account with the same email, and then signs in at `/login`. These accounts cannot open the admin area. Changing `ADMIN_SESSION_SECRET` ends all sessions and invalidates links that were not used yet.
 
 ### Existing data
 
