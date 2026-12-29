@@ -45,7 +45,8 @@ export async function listOperators(actor: AdminActor) {
   await connectToDatabase();
   const users = await AdminUser.find({
     email: { $in: [...allowedEmails()] },
-    passwordHash: { $ne: null },
+    // People who have an account: a password, or a sign-in with Google.
+    $or: [{ passwordHash: { $ne: null } }, { lastLoginMethod: "google" }],
   })
     .select("email name")
     .lean();

@@ -13,7 +13,9 @@ import { AdminUser } from "./user-model.ts";
 export type AccountView = {
   email: string;
   name: string;
-  method: string;
+  method: AdminIdentity["method"];
+  /** False for people who only sign in with Google. */
+  hasPassword: boolean;
   createdAt: string | null;
   passwordUpdatedAt: string | null;
   lastLoginAt: string | null;
@@ -34,7 +36,7 @@ const iso = (value?: Date | null) => (value ? value.toISOString() : null);
 const NO_ACCOUNT = "No password account exists for this sign-in.";
 
 async function findAccount(identity: AdminIdentity) {
-  if (identity.method !== "password") return null;
+  if (identity.method === "local") return null;
   await connectToDatabase();
   return (await AdminUser.findOne({
     email: identity.email,
@@ -48,7 +50,8 @@ export async function getAccount(
   return {
     email: identity.email,
     name: identity.operator,
-    method: identity.method === "password" ? "Email and password" : "Local",
+    method: identity.method,
+    hasPassword: Boolean(user?.passwordHash),
     createdAt: iso(user?.createdAt),
     passwordUpdatedAt: iso(user?.passwordUpdatedAt),
     lastLoginAt: iso(user?.lastLoginAt),

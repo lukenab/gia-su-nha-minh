@@ -390,14 +390,20 @@ test(
         })
       ).text();
       assert.ok(receiptCsv.includes("PAID") && receiptCsv.includes("50000"));
-      assert.equal(
-        (await fetch(`${app.base}/api/admin/auth/google`)).status,
-        410,
+      // Without Google keys there is no button and the address explains why.
+      assert.doesNotMatch(
+        await (await fetch(`${app.base}/login`)).text(),
+        /Tiếp tục với Google/,
       );
-      assert.equal(
-        (await fetch(`${app.base}/api/admin/auth/google/callback`)).status,
-        410,
-      );
+      for (const path of ["google", "google/callback"]) {
+        const off = await fetch(`${app.base}/api/auth/${path}`, {
+          redirect: "manual",
+        });
+        assert.equal(
+          off.headers.get("location"),
+          `${app.base}/login?error=google_unavailable`,
+        );
+      }
       const detail = await fetch(
         `${app.base}/admin/connections/${connectionId}`,
         { headers: { Cookie: cookie } },
@@ -490,7 +496,7 @@ test(
       );
       assert.match(
         (await profile({})).headers.get("location") ?? "",
-        /\/admin\/login/,
+        /^\/login/,
       );
 
       // The header shows where a record sits, with one h1 per page.

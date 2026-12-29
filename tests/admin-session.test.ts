@@ -30,6 +30,11 @@ test("the allow-list is parsed case-insensitively and ignores junk", () => {
 test("the session cookie carries a signed identity", () => {
   const cookie = token.createAdminSession(tra);
   assert.deepEqual(token.readAdminSession(cookie), tra);
+  const google = { ...tra, method: "google" } as const;
+  assert.deepEqual(
+    token.readAdminSession(token.createAdminSession(google)),
+    google,
+  );
 });
 
 test("tampering, expiry and old cookie formats are rejected", () => {
@@ -124,12 +129,41 @@ test("passwords are hashed with scrypt and checked in constant shape", async () 
   assert.equal(password.passwordProblem("cầu Ninh Kiều lúc 7 giờ"), null);
 });
 
+test("Google needs both keys, and a complete attempt from this browser", () => {
+  const env = process.env as Record<string, string | undefined>;
+  const before = [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET];
+  try {
+    for (const [id, secret, on] of [
+      ["", "", false],
+      ["client", " ", false],
+      ["client", "secret", true],
+    ] as const) {
+      env.GOOGLE_CLIENT_ID = id;
+      env.GOOGLE_CLIENT_SECRET = secret;
+      assert.equal(token.googleIsConfigured(), on);
+    }
+  } finally {
+    [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET] = before;
+    if (before[0] === undefined) delete env.GOOGLE_CLIENT_ID;
+    if (before[1] === undefined) delete env.GOOGLE_CLIENT_SECRET;
+  }
+  assert.deepEqual(google.readOAuthCookie("a.b.c"), {
+    state: "a",
+    nonce: "b",
+    verifier: "c",
+  });
+  for (const value of [undefined, "", "a", "a..c", "a.b.c.d"])
+    assert.equal(google.readOAuthCookie(value), null);
+  assert.ok(google.sameText("abc", "abc"));
+  assert.ok(!google.sameText("abc", "abế"));
+});
+
 test("Google sign-in uses PKCE and validates the ID token claims", () => {
   const request = google.createOAuthRequest();
   const url = new URL(
     google.buildAuthorizeUrl({
       clientId: "client.apps.googleusercontent.com",
-      redirectUri: "https://giasunhaminh.vn/api/admin/auth/google/callback",
+      redirectUri: "https://giasunhaminh.vn/api/auth/google/callback",
       ...request,
     }),
   );

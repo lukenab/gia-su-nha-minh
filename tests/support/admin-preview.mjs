@@ -86,13 +86,11 @@ try {
   // The checks below use the English text of the shell.
   await page
     .context()
-    .addCookies([
-      { name: "gsnm-admin-lang", value: "en", url: app.base },
-    ]);
+    .addCookies([{ name: "gsnm-admin-lang", value: "en", url: app.base }]);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${app.base}/login`);
-  if (await page.getByRole("button", { name: "Google", exact: true }).count())
+  if (await page.getByRole("button", { name: /Google/ }).count())
     throw new Error("Google button remains visible");
   await page.getByLabel("Email", { exact: true }).fill("tra@example.com");
   await page.getByLabel("Password", { exact: true }).fill(app.password);

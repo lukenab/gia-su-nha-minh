@@ -34,8 +34,9 @@ const vi = {
       "Chưa cấu hình đăng nhập. Cần đặt ADMIN_SESSION_SECRET và ADMIN_ALLOWED_EMAILS trước khi sử dụng.",
     passwordSet: "Đã cập nhật mật khẩu. Vui lòng đăng nhập.",
     signedOut: "Đã đăng xuất.",
+    google: "Tiếp tục với Google",
     googleNotAllowed:
-      "Tài khoản Google này chưa được cấp quyền. Nếu là thành viên nhóm, vui lòng liên hệ trưởng nhóm.",
+      "Email Google này chưa có tài khoản. Vui lòng liên hệ nhóm để được hỗ trợ.",
     googleCancelled: "Đã hủy đăng nhập bằng Google.",
     googleFailed: "Không thể đăng nhập bằng Google. Vui lòng thử lại.",
     googleUnavailable:
@@ -43,8 +44,7 @@ const vi = {
   },
   forgot: {
     title: "Quên mật khẩu",
-    description:
-      "Nhập email của tài khoản để nhận liên kết đặt mật khẩu mới.",
+    description: "Nhập email của tài khoản để nhận liên kết đặt mật khẩu mới.",
     submit: "Gửi liên kết",
     submitting: "Đang gửi...",
     sent: (email: string) =>
@@ -121,8 +121,9 @@ const en: typeof vi = {
       "Sign-in is not configured. Set ADMIN_SESSION_SECRET and ADMIN_ALLOWED_EMAILS before using it.",
     passwordSet: "Your password was updated. You can sign in now.",
     signedOut: "You have signed out.",
+    google: "Continue with Google",
     googleNotAllowed:
-      "This Google account does not have access. If you are on the team, contact the team lead.",
+      "This Google email does not have an account yet. Contact the team for help.",
     googleCancelled: "You cancelled signing in with Google.",
     googleFailed: "Could not sign in with Google. Please try again.",
     googleUnavailable:

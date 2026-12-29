@@ -3,7 +3,7 @@
  * Only the verified email and display name are used.
  */
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const GOOGLE_AUTHORIZE_URL =
   "https://accounts.google.com/o/oauth2/v2/auth";
@@ -12,7 +12,16 @@ const ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 
 export const OAUTH_COOKIE = "gsnm_oauth";
 export const NEXT_COOKIE = "gsnm_next";
-export const OAUTH_COOKIE_SECONDS = 10 * 60;
+const OAUTH_COOKIE_SECONDS = 10 * 60;
+
+/** Lax, because Google sends the browser back from another site. */
+export const oauthCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/api/auth",
+  maxAge: OAUTH_COOKIE_SECONDS,
+};
 
 const random = (bytes = 32) => randomBytes(bytes).toString("base64url");
 
@@ -24,6 +33,18 @@ export function createOAuthRequest() {
     verifier,
     challenge: createHash("sha256").update(verifier).digest("base64url"),
   };
+}
+
+/** `state.nonce.verifier` of the attempt this browser started, or null. */
+export function readOAuthCookie(value = "") {
+  const [state, nonce, verifier, ...rest] = value.split(".");
+  if (!state || !nonce || !verifier || rest.length) return null;
+  return { state, nonce, verifier };
+}
+
+export function sameText(left: string, right: string) {
+  const [a, b] = [Buffer.from(left), Buffer.from(right)];
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function buildAuthorizeUrl(input: {
@@ -136,4 +157,4 @@ export function appOrigin(request: Request) {
   return new URL(request.url).origin;
 }
 
-export const googleCallbackPath = "/api/admin/auth/google/callback";
+export const googleCallbackPath = "/api/auth/google/callback";

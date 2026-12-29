@@ -49,8 +49,12 @@ export function isAllowedEmail(email: string) {
 
 /* ---------------------------- sign-in methods ---------------------------- */
 
+/** Both keys come from the Google Cloud console; without them no button. */
 export function googleIsConfigured() {
-  return false;
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() &&
+    process.env.GOOGLE_CLIENT_SECRET?.trim(),
+  );
 }
 
 /**
@@ -152,7 +156,7 @@ export function readAdminSession(value?: string): AdminIdentity | null {
   if (method === "local") {
     return localLoginEnabled() ? localIdentity() : null;
   }
-  if (method !== "password") return null;
+  if (method !== "password" && method !== "google") return null;
   const email = normalizeEmail(data.e);
   if (!email || !isAllowedEmail(email)) return null;
   return { email, operator: displayNameFor(data.n, email), method };

@@ -117,6 +117,7 @@ const vi = {
     method: {
       title: "Phương thức đăng nhập",
       password: "Email và mật khẩu",
+      google: "Tài khoản Google",
       local: "Đăng nhập cục bộ",
       last: (time: string) => `Đăng nhập gần nhất: ${time}.`,
     },
@@ -273,6 +274,7 @@ const en: typeof vi = {
     method: {
       title: "Sign-in method",
       password: "Email and password",
+      google: "Google account",
       local: "Local sign-in",
       last: (time) => `Last sign-in: ${time}.`,
     },

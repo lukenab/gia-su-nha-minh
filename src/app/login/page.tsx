@@ -5,11 +5,13 @@ import { redirect } from "next/navigation";
 
 import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import { AuthLayout } from "@/features/admin-auth/components/auth-layout";
-import styles from "@/features/admin-auth/components/auth.module.css";
 import { AuthNotice } from "@/features/admin-auth/components/auth-notice";
+import styles from "@/features/admin-auth/components/auth.module.css";
+import { GoogleSignIn } from "@/features/admin-auth/components/google-sign-in";
 import { PasswordLoginForm } from "@/features/admin-auth/components/login-form";
 import {
   adminIsConfigured,
+  googleIsConfigured,
   isAdminAuthenticated,
 } from "@/features/admin-auth/server/session";
 import { safeNextPath } from "@/features/admin-auth/server/token";
@@ -57,10 +59,14 @@ export default async function LoginPage({
       {!adminIsConfigured() ? (
         <AuthAlert tone="info">{t.notConfigured}</AuthAlert>
       ) : (
-        <PasswordLoginForm next={next} />
+        <>
+          <PasswordLoginForm next={next} />
+          {googleIsConfigured() && <GoogleSignIn next={next} text={t} />}
+        </>
       )}
       <p className={styles.cardFooter}>
-        {t.noAccount}{" "}
+        {t.noAccount}
+        <br />
         <Link className={styles.textLink} href="/get-started">
           {t.findTutor}
         </Link>{" "}
