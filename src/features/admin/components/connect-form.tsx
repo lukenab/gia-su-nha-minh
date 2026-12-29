@@ -47,6 +47,7 @@ export function ConnectForm({
     });
     if (result.ok && typeof result.data.id === "string") {
       router.push(`/admin/connections/${result.data.id}`);
+      router.refresh(); // lists and the request now show the connection
       return; // keep the button locked while navigating
     }
     if (!result.ok) {
