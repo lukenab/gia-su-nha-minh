@@ -34,7 +34,7 @@
   --neutral-soft: #f3f3f1;
   --body: var(--admin-font), "Segoe UI", Arial, sans-serif;
   --display: var(--body);
-  --sidebar: 256px;
+  --sidebar: 272px;
   --header-height: 58px;
   /* Grey strip above the content on desktop. */
   --top-gap: 0px;
@@ -169,7 +169,7 @@ html:has(.root[data-theme="dark"]) body {
     background: var(--side);
   }
   .root[data-collapsed="true"] {
-    --sidebar: 64px;
+    --sidebar: 72px;
   }
   .root::after {
     content: "";
@@ -206,7 +206,7 @@ html:has(.root[data-theme="dark"]) body {
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: 12px 10px;
+  padding: 14px 12px;
   overflow-y: auto;
 }
 .sidebarHead {
@@ -232,8 +232,16 @@ html:has(.root[data-theme="dark"]) body {
   flex: 1;
   justify-content: space-between;
   min-width: 0;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 8px;
+}
+/* The lockup is a little larger here than in the header and sign-in pages. */
+.brand > span > svg {
+  width: 32px;
+  height: 32px;
+}
+.brand > span > span {
+  font-size: var(--text-lg);
 }
 .brand:hover,
 .brand[aria-expanded="true"],
@@ -247,18 +255,18 @@ html:has(.root[data-theme="dark"]) body {
   margin-top: 12px;
 }
 .navGroup + .navGroup {
-  margin-top: 10px;
+  margin-top: 12px;
   border-top: 1px dashed var(--line-strong);
 }
 .navHeading {
-  padding: 12px 9px 4px;
+  padding: 14px 11px 6px;
   color: var(--muted);
   font-size: var(--text-sm);
 }
 .navList {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -267,12 +275,12 @@ html:has(.root[data-theme="dark"]) body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 5px 0 9px;
-  border-radius: 9px;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 8px 0 11px;
+  border-radius: 10px;
   color: var(--ink);
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
   font-weight: 500;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -292,6 +300,10 @@ html:has(.root[data-theme="dark"]) body {
 .tab svg {
   flex: none;
   color: var(--muted);
+}
+.navLink svg {
+  width: 20px;
+  height: 20px;
 }
 .navLabel {
   flex: 1;
@@ -313,14 +325,12 @@ html:has(.root[data-theme="dark"]) body {
 }
 .navBadge {
   flex: none;
-  /* Leaves room for the longest label next to "99+". */
-  margin-left: -6px;
-  padding: 0 4px;
+  padding: 0 6px;
   border-radius: 99px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 500;
-  line-height: 19px;
+  line-height: 21px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -337,7 +347,7 @@ html:has(.root[data-theme="dark"]) body {
   .root[data-collapsed="true"] .sidebar .brand {
     flex: none;
     justify-content: center;
-    width: 44px;
+    width: 48px;
     padding: 0;
   }
   .root[data-collapsed="true"] .sidebar .brand > svg {
@@ -345,7 +355,7 @@ html:has(.root[data-theme="dark"]) body {
   }
   .root[data-collapsed="true"] .sidebar .navLink {
     justify-content: center;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0;
   }
   .root[data-collapsed="true"] .sidebar .navGroup + .navGroup {
@@ -919,7 +929,7 @@ html:has(.root[data-theme="dark"]) body {
 }
 .drawerClose {
   position: absolute;
-  top: 12px;
+  top: 19px;
   right: 10px;
   z-index: 1;
 }
