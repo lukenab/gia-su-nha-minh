@@ -119,6 +119,18 @@ const vi = {
     reviewLocked: "Chỉ ghi nhận được khi hồ sơ ở trạng thái “Đang xem xét”.",
     reviewsMissing: "Cần ghi nhận đủ ba bước xác minh trước khi duyệt hồ sơ.",
     duplicate: "Gia sư này đã được ghi nhận cho yêu cầu.",
+    introduceFirst: "Cần ghi nhận “Đã giới thiệu” trước khi ghi nhận đồng ý.",
+    alreadyAgreed: "Bên này đã được ghi nhận đồng ý.",
+    tutorUnavailable: "Gia sư cần có hồ sơ đã duyệt và đang nhận người học.",
+    agreeFirst: "Cần ghi nhận đồng ý của cả hai bên trước.",
+    reverseFirst:
+      "Kết nối đã thu phí. Cần đối soát và hủy ghi nhận thu phí trước khi kết thúc.",
+    paymentState: "Tình trạng phí vừa thay đổi. Vui lòng kiểm tra lại.",
+    paymentDate:
+      "Thời điểm nhận phải sau khi hai bên đồng ý và không nằm trong tương lai.",
+    paymentReference: "Vui lòng nhập mã giao dịch hoặc nội dung chuyển khoản.",
+    feeChanged:
+      "Phí kết nối vừa được thay đổi. Vui lòng kiểm tra số tiền rồi ghi nhận lại.",
     generic: "Không thể lưu thay đổi. Vui lòng thử lại.",
   },
 };
@@ -244,6 +256,19 @@ const en: typeof vi = {
     reviewsMissing:
       "Record all three review steps before approving the profile.",
     duplicate: "This tutor is already recorded for this request.",
+    introduceFirst:
+      "Confirmations can only be recorded after the tutor is introduced.",
+    alreadyAgreed: "This side's confirmation is already recorded.",
+    tutorUnavailable: "The tutor must be approved and taking learners.",
+    agreeFirst: "Both sides' agreement must be recorded first.",
+    reverseFirst:
+      "Reconcile and reverse the payment before closing a paid connection.",
+    paymentState: "The payment status does not allow this.",
+    paymentDate:
+      "The payment date must be between the connection's confirmation and now.",
+    paymentReference: "Enter the bank transfer reference or description.",
+    feeChanged:
+      "The connection fee has changed. Check the amount, then record the payment again.",
     generic: "Could not save the changes. Please try again.",
   },
 };

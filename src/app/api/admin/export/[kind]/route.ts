@@ -106,6 +106,7 @@ export async function GET(
         auth.actor,
         parseConnectionListParams(params),
         10000,
+        ids,
       );
       total = data.total;
       rows = [

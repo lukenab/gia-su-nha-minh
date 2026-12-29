@@ -14,6 +14,7 @@ const CONVERTED_PAGES: readonly [RegExp, AdminPageKey][] = [
   [/^\/admin\/settings$/, "settings"],
   [/^\/admin\/requests(\/[^/]+(\/match)?)?$/, "requests"],
   [/^\/admin\/tutors(\/[^/]+)?$/, "tutors"],
+  [/^\/admin\/connections(\/[^/]+)?$/, "connections"],
 ];
 
 /** The page's key when its content is translated, otherwise null. */

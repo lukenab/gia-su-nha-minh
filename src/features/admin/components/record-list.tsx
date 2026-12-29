@@ -43,7 +43,13 @@ export type ListColumn<Column extends string> = {
   label: string;
   icon: ComponentType<IconProps>;
 };
-export type ListRow = { id: string; name: string; code: string };
+export type ListRow = {
+  id: string;
+  name: string;
+  code: string;
+  /** Names the row's checkbox when several rows can share `name`. */
+  label?: string;
+};
 
 export const dash = <span className={styles.muted}>—</span>;
 
@@ -74,7 +80,7 @@ export function RecordList<Row extends ListRow, Column extends string>({
   empty,
 }: {
   /** Name of the list in its CSV address. */
-  kind: "requests" | "tutors";
+  kind: "requests" | "tutors" | "connections";
   rows: Row[];
   view: string;
   views: ListView[];
@@ -386,7 +392,7 @@ export function RecordList<Row extends ListRow, Column extends string>({
                       <input
                         type="checkbox"
                         checked={picked.has(row.id)}
-                        aria-label={t.selectRow(row.name)}
+                        aria-label={t.selectRow(row.label ?? row.name)}
                         disabled={busy}
                         onChange={() => toggleRow(row.id)}
                       />

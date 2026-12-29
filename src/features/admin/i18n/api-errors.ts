@@ -19,6 +19,20 @@ const KNOWN: Record<string, ErrorKey> = {
   "Reviews can only be recorded while the profile is “In review”.":
     "reviewLocked",
   "This tutor is already recorded for this request.": "duplicate",
+  "Confirmations can only be recorded after the tutor is introduced.":
+    "introduceFirst",
+  "This side's confirmation is already recorded.": "alreadyAgreed",
+  "The tutor profile must be approved.": "tutorUnavailable",
+  "The tutor profile is no longer approved.": "tutorUnavailable",
+  "Both sides must confirm before lessons can be recorded as started.":
+    "agreeFirst",
+  "Reconcile and reverse the payment before closing a paid connection.":
+    "reverseFirst",
+  "The fee is only due after both sides agree to start lessons.": "agreeFirst",
+  "The payment status does not allow this.": "paymentState",
+  "The payment date must be between the connection's confirmation and now.":
+    "paymentDate",
+  "Enter the bank transfer reference or description.": "paymentReference",
 };
 
 function errorKey(result: { status: number; error: string }): ErrorKey {
@@ -26,6 +40,7 @@ function errorKey(result: { status: number; error: string }): ErrorKey {
   if (known) return known;
   if (result.error.startsWith("Cannot add a connection"))
     return "notConnectable";
+  if (result.error.startsWith("The connection fee is now")) return "feeChanged";
   if (/^Record the .* review before approving/.test(result.error))
     return "reviewsMissing";
   switch (result.status) {

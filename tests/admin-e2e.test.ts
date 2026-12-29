@@ -351,6 +351,12 @@ test(
       assert.equal(tutorCsv.trim().split("\r\n").length, 2);
       assert.ok(tutorCsv.includes("Đã duyệt"));
       assert.equal((await picked("x", "tutors")).status, 400);
+      const connectionCsv = await (
+        await picked(connectionId, "connections")
+      ).text();
+      assert.equal(connectionCsv.trim().split("\r\n").length, 2);
+      assert.ok(connectionCsv.includes("Hai bên đồng ý"));
+      assert.equal((await picked("x", "connections")).status, 400);
       const receiptCsv = await (
         await fetch(`${app.base}/api/admin/export/connections?payment=PAID`, {
           headers: { Cookie: cookie },
@@ -370,7 +376,7 @@ test(
         { headers: { Cookie: cookie } },
       );
       assert.equal(detail.status, 200);
-      assert.ok((await detail.text()).includes("Connection fee"));
+      assert.ok((await detail.text()).includes("Đồng ý bắt đầu học"));
 
       // Settings: one page in two languages; each group has its own address.
       const page = async (path: string, language = "") => {
@@ -412,6 +418,12 @@ test(
         ],
         ["tutors", "Học phí mỗi buổi", "Fee per lesson"],
         [`tutors/${tutorId}`, "Xác minh hồ sơ", "Profile review"],
+        ["connections", "Phí kết nối", "Connection fee"],
+        [
+          `connections/${connectionId}`,
+          "Đã thu phí 50.000đ",
+          "Received 50,000 VND",
+        ],
       ] as const) {
         const inVietnamese = await page(`/admin/${path}`);
         const inEnglish = await page(`/admin/${path}`, english);

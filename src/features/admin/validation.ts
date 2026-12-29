@@ -153,18 +153,31 @@ export function parseTutorListParams(params: Params) {
   };
 }
 
+export const PAYMENT_STATUSES = ["NOT_DUE", "UNPAID", "PAID"] as const;
+
+/** List views by the work they need: a status, or a fee to collect. */
+export const CONNECTION_STAGES = {
+  introduce: { status: "REVIEWING" },
+  waiting: { status: "INTRODUCED" },
+  due: { paymentStatus: "UNPAID" },
+  paid: { paymentStatus: "PAID" },
+  ended: { status: "DECLINED" },
+} as const;
+export type ConnectionStage = keyof typeof CONNECTION_STAGES;
+
 export function parseConnectionListParams(params: Params) {
   return {
     page: parsePage(params),
     size: parsePageSize(params),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), connectionStatuses),
+    stage: oneOf(
+      single(params, "stage"),
+      Object.keys(CONNECTION_STAGES) as ConnectionStage[],
+    ),
     confirmed: single(params, "confirmed") === "1",
-    payment: oneOf(single(params, "payment"), [
-      "NOT_DUE",
-      "UNPAID",
-      "PAID",
-    ] as const),
+    payment: oneOf(single(params, "payment"), PAYMENT_STATUSES),
+    sort: oneOf(single(params, "sort"), ["oldest"] as const),
   };
 }
 

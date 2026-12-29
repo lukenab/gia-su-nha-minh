@@ -1,5 +1,6 @@
 import type { AdminLocale } from "../locale.ts";
 
+import { connections } from "./connections.ts";
 import { records } from "./records.ts";
 import { requests } from "./requests.ts";
 import { settings } from "./settings.ts";
@@ -13,6 +14,7 @@ export type AdminMessages = {
   records: typeof records.vi;
   requests: typeof requests.vi;
   tutors: typeof tutors.vi;
+  connections: typeof connections.vi;
 };
 
 export const adminMessages: Record<AdminLocale, AdminMessages> = {
@@ -22,6 +24,7 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     records: records.vi,
     requests: requests.vi,
     tutors: tutors.vi,
+    connections: connections.vi,
   },
   en: {
     shell: shell.en,
@@ -29,5 +32,6 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     records: records.en,
     requests: requests.en,
     tutors: tutors.en,
+    connections: connections.en,
   },
 };

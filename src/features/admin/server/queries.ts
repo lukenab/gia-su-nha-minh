@@ -35,10 +35,12 @@ import {
   type AdminSettings,
 } from "../settings.ts";
 import {
+  CONNECTION_STAGES,
   REQUEST_STAGES,
   TUTOR_STAGES,
   UNASSIGNED,
   escapeRegex,
+  type PAYMENT_STATUSES,
   type parseConnectionListParams,
   type parseMatchParams,
   type parseRequestListParams,
@@ -106,21 +108,32 @@ function tutorFilter(params: ReturnType<typeof parseTutorListParams>) {
   return filter;
 }
 
-function connectionFilter(
-  params: ReturnType<typeof parseConnectionListParams>,
-) {
-  const filter: Filter = {};
-  if (params.q)
-    Object.assign(filter, search(params.q, ["requestCode", "tutorCode"]));
-  if (params.status) filter.status = params.status;
-  if (params.confirmed) filter.confirmedAt = { $ne: null };
-  return filter;
-}
-
-const paymentFilter = (payment: "NOT_DUE" | "UNPAID" | "PAID") =>
+const paymentFilter = (payment: (typeof PAYMENT_STATUSES)[number]) =>
   payment === "NOT_DUE"
     ? { paymentStatus: { $in: ["NOT_DUE", null] } }
     : { paymentStatus: payment };
+
+/** Connections store codes only, so names are looked up in their records. */
+async function connectionFilter(
+  params: ReturnType<typeof parseConnectionListParams>,
+) {
+  const filter: Filter = {};
+  if (params.q) {
+    const byName = search(params.q, ["fullName"]);
+    const [requests, tutors] = await Promise.all([
+      LearnerRequest.find(byName).select("_id").lean(),
+      TutorApplication.find(byName).select("_id").lean(),
+    ]);
+    filter.$or = [
+      ...search(params.q, ["requestCode", "tutorCode"]).$or,
+      { request: { $in: requests.map((doc) => doc._id) } },
+      { tutor: { $in: tutors.map((doc) => doc._id) } },
+    ];
+  }
+  if (params.confirmed) filter.confirmedAt = { $ne: null };
+  if (params.payment) Object.assign(filter, paymentFilter(params.payment));
+  return filter;
+}
 
 async function countBy(
   model: typeof LearnerRequest,
@@ -203,25 +216,25 @@ export async function countTutorTabs(
   return counts;
 }
 
+/** Counts for the views; a connection can be in more than one or in none. */
 export async function countConnectionTabs(
   actor: AdminActor,
   params: ReturnType<typeof parseConnectionListParams>,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const rows = await countBy(
-    Connection as unknown as typeof LearnerRequest,
-    connectionFilter(params),
-    "paymentStatus",
-  );
-  const counts: Record<string, number> = { all: 0, NOT_DUE: 0 };
-  for (const row of rows) {
-    const key =
-      row._id === "UNPAID" || row._id === "PAID" ? row._id : "NOT_DUE";
-    counts[key] = (counts[key] ?? 0) + row.count;
-    counts.all! += row.count;
-  }
-  return counts;
+  const base = await connectionFilter(params);
+  const count = (stage: Filter = {}) =>
+    Connection.countDocuments({ $and: [base, stage] });
+  const [all, introduce, waiting, due, paid, ended] = await Promise.all([
+    count(),
+    count(CONNECTION_STAGES.introduce),
+    count(CONNECTION_STAGES.waiting),
+    count(CONNECTION_STAGES.due),
+    count(CONNECTION_STAGES.paid),
+    count(CONNECTION_STAGES.ended),
+  ]);
+  return { all, introduce, waiting, due, paid, ended };
 }
 
 export async function listRequests(
@@ -280,15 +293,22 @@ export async function listConnections(
   actor: AdminActor,
   params: ReturnType<typeof parseConnectionListParams>,
   size = params.size,
+  /** Only these records, whatever the other filters say. */
+  ids: readonly string[] | null = null,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const filter = connectionFilter(params);
-  if (params.payment) Object.assign(filter, paymentFilter(params.payment));
+  const and: Filter[] = ids
+    ? [{ _id: { $in: ids } }]
+    : [await connectionFilter(params)];
+  if (!ids && params.stage) and.push(CONNECTION_STAGES[params.stage]);
+  if (!ids && params.status) and.push({ status: params.status });
+  const filter: Filter = { $and: and };
+  const order = params.sort === "oldest" ? 1 : -1;
   const total = await Connection.countDocuments(filter);
   const page = clampPage(params.page, total, size);
   const items = (await Connection.find(filter)
-    .sort({ statusUpdatedAt: -1, _id: -1 })
+    .sort({ statusUpdatedAt: order, _id: order })
     .skip((page - 1) * size)
     .limit(size)
     .lean()) as unknown as ConnectionDoc[];
@@ -297,7 +317,7 @@ export async function listConnections(
   const [settings, requests, tutors] = await Promise.all([
     getAdminSettings(actor),
     LearnerRequest.find({ _id: { $in: items.map((item) => item.request) } })
-      .select("fullName")
+      .select("fullName goal")
       .lean(),
     TutorApplication.find({ _id: { $in: items.map((item) => item.tutor) } })
       .select("fullName")
@@ -305,6 +325,9 @@ export async function listConnections(
   ]);
   const learnerNames = new Map(
     requests.map((doc) => [String(doc._id), String(doc.fullName)]),
+  );
+  const goals = new Map(
+    requests.map((doc) => [String(doc._id), String(doc.goal ?? "")]),
   );
   const tutorNames = new Map(
     tutors.map((doc) => [String(doc._id), String(doc.fullName)]),
@@ -314,6 +337,7 @@ export async function listConnections(
       ...item,
       feeAmount: connectionFee(item, settings),
       learnerName: learnerNames.get(String(item.request)) ?? "—",
+      goal: goals.get(String(item.request)) ?? "",
       tutorName: tutorNames.get(String(item.tutor)) ?? "—",
     })),
     total,

@@ -48,6 +48,22 @@ export const TUTOR_VIEW = listView({
 });
 export type TutorColumn = (typeof TUTOR_VIEW.columns)[number];
 
+export const CONNECTION_VIEW = listView({
+  cookie: "gsnm-admin-connections",
+  columns: [
+    "tutor",
+    "goal",
+    "status",
+    "agreement",
+    "payment",
+    "updated",
+    "updatedBy",
+    "recorded",
+  ],
+  defaults: ["tutor", "status", "payment", "updated"],
+});
+export type ConnectionColumn = (typeof CONNECTION_VIEW.columns)[number];
+
 /** Value: `standard.goal.status`. Anything else means the defaults. */
 export function parseListPreferences<Column extends string>(
   view: ListView<Column>,

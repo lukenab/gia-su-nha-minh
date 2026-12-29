@@ -84,9 +84,9 @@ export const statusLabelsVi: StatusLabels = {
     INELIGIBLE: "Chưa đạt yêu cầu",
   },
   connection: {
-    REVIEWING: "Đang xem xét",
+    REVIEWING: "Đã đề xuất",
     INTRODUCED: "Đã giới thiệu",
-    CONFIRMED: "Hai bên đã xác nhận",
+    CONFIRMED: "Hai bên đồng ý",
     DECLINED: "Không tiếp tục",
     STARTED: "Đã bắt đầu học",
   },

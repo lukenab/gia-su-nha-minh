@@ -1,7 +1,7 @@
 /*
- * Building blocks for the admin list pages (requests, tutors, connections):
- * status tabs with counts, the table frame, two-line cells and relative
- * times. Server components; the interactive parts are in list-controls.tsx.
+ * Building blocks for admin tables: the row link, relative times and the
+ * empty state. Server components; the list pages themselves are built on
+ * record-list.tsx.
  */
 import type { ReactNode } from "react";
 
@@ -14,54 +14,6 @@ import { formatDateTime } from "@/shared/lib/format";
 import styles from "./list.module.css";
 
 export { styles as listStyles };
-
-export type ListTab = {
-  key: string;
-  label: string;
-  count: number;
-  href: string;
-  active: boolean;
-};
-
-export function ListTabs({ label, tabs }: { label: string; tabs: ListTab[] }) {
-  return (
-    <nav className={styles.tabs} aria-label={label}>
-      {tabs.map((tab) => (
-        <Link
-          key={tab.key}
-          href={tab.href}
-          aria-current={tab.active ? "page" : undefined}
-          scroll={false}
-        >
-          {tab.label}
-          <span className={styles.tabCount}>{tab.count}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-/** Toolbar, table and footer in one bordered frame. */
-export function ListFrame({
-  toolbar,
-  notice,
-  children,
-  footer,
-}: {
-  toolbar: ReactNode;
-  notice?: ReactNode;
-  children: ReactNode;
-  footer?: ReactNode;
-}) {
-  return (
-    <section className={styles.frame}>
-      {toolbar}
-      {notice}
-      <div className={styles.tableWrap}>{children}</div>
-      {footer}
-    </section>
-  );
-}
 
 /**
  * The first cell of a row: a link that covers the whole row, so a click
@@ -82,15 +34,6 @@ export function PrimaryCell({
         {title}
       </Link>
       {subtitle && <span className={styles.code}>{subtitle}</span>}
-    </span>
-  );
-}
-
-export function TwoLine({ main, sub }: { main: ReactNode; sub?: ReactNode }) {
-  return (
-    <span className={styles.twoLine}>
-      <span>{main}</span>
-      {sub && <span className={styles.sub}>{sub}</span>}
     </span>
   );
 }

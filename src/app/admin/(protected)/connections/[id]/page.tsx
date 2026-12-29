@@ -26,20 +26,22 @@ import {
   adminStyles as styles,
 } from "@/features/admin/components/ui";
 import {
-  formatLabels,
-  goalLabels,
-  labelOf,
-  levelLabels,
-  slotLabels,
-  teachingAreaLabels,
-  tutorFormatLabels,
-} from "@/features/admin/labels";
+  operationNote,
+  operationText,
+} from "@/features/admin/i18n/connection-history";
+import {
+  moneyText,
+  optionLabels,
+  statusLabelSet,
+} from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { getAdminLocale } from "@/features/admin/i18n/server";
+import { labelOf } from "@/features/admin/labels";
 import { compareTutor } from "@/features/admin/matching";
 import {
   connectionsForRequest,
   getConnection,
 } from "@/features/admin/server/queries";
-import { formatVnd } from "@/shared/lib/format";
 import {
   connectionStatuses,
   normalizeStatus,
@@ -51,17 +53,11 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const stateLabel = {
-  match: "Matches",
-  mismatch: "Differs",
-  unknown: "Unclear",
-} as const;
-
-const STEPS: { status: ConnectionStatus; label: string }[] = [
-  { status: "REVIEWING", label: "Proposed" },
-  { status: "INTRODUCED", label: "Introduced" },
-  { status: "CONFIRMED", label: "Agreed" },
-  { status: "STARTED", label: "Learning" },
+const STEPS: ConnectionStatus[] = [
+  "REVIEWING",
+  "INTRODUCED",
+  "CONFIRMED",
+  "STARTED",
 ];
 
 const NEXT: Partial<Record<ConnectionStatus, ConnectionStatus>> = {
@@ -69,13 +65,8 @@ const NEXT: Partial<Record<ConnectionStatus, ConnectionStatus>> = {
   CONFIRMED: "STARTED",
 };
 
-const HELP = {
-  INTRODUCED:
-    "Record this after the team has introduced the tutor to the learner. The system does not send messages or emails to anyone.",
-  STARTED: "Record that lessons have started between the learner and tutor.",
-  DECLINED:
-    "Give the reason the connection is not continuing. Recorded agreements are cleared.",
-};
+const joined = (labels: Record<string, string>, values?: string[]) =>
+  (values ?? []).map((value) => labelOf(labels, value)).join(", ");
 
 const isStatus = (value?: string) =>
   (connectionStatuses as readonly string[]).includes(value ?? "");
@@ -87,6 +78,11 @@ export default async function ConnectionDetailPage({
 }) {
   const actor = await requireAdminPage();
   const { id } = await params;
+  const locale = await getAdminLocale();
+  const { connections: t, records, requests, shell } = adminMessages[locale];
+  const people = t.detail.people;
+  const labels = optionLabels(locale);
+  const statuses = statusLabelSet(locale);
   let data: Awaited<ReturnType<typeof getConnection>>;
   let siblings: Awaited<ReturnType<typeof connectionsForRequest>> = [];
   try {
@@ -97,11 +93,7 @@ export default async function ConnectionDetailPage({
         String(data.connection.request),
       );
   } catch {
-    return (
-      <ErrorNotice>
-        Could not load the connection from MongoDB. Please try again later.
-      </ErrorNotice>
-    );
+    return <ErrorNotice>{t.loadError}</ErrorNotice>;
   }
   if (!data) notFound();
 
@@ -118,6 +110,10 @@ export default async function ConnectionDetailPage({
         siblings.map((item) => String(item.status)),
       )
     : null;
+  const suggestionTexts = requests.detail.suggestion;
+  const suggestionText =
+    suggestion &&
+    suggestionTexts[suggestion.to as keyof typeof suggestionTexts];
   const checks =
     request && tutor
       ? compareTutor(
@@ -129,18 +125,19 @@ export default async function ConnectionDetailPage({
             availabilitySlots: request.availabilitySlots,
           },
           tutor,
+          locale,
         )
       : [];
-  const stepIndex = STEPS.findIndex((step) => step.status === status);
+  const stepIndex = STEPS.indexOf(status);
   const agreed =
     Number(Boolean(connection.learnerConfirmedAt)) +
     Number(Boolean(connection.tutorConfirmedAt));
   const fee =
     connection.paymentStatus === "PAID"
-      ? "Paid"
+      ? t.payment.PAID
       : connection.confirmedAt
-        ? "Due"
-        : "Not due";
+        ? t.payment.UNPAID
+        : t.payment.NOT_DUE;
   const learnerName = request?.fullName ?? connection.requestCode;
   const tutorName = tutor?.fullName ?? connection.tutorCode;
   const iso = (value?: Date | string | null) =>
@@ -151,7 +148,7 @@ export default async function ConnectionDetailPage({
       kind: "created",
       at: connection.createdAt,
       by: connection.createdBy,
-      text: "Connection recorded",
+      text: t.activity.recorded,
     },
     ...(connection.history ?? [])
       .filter((entry) => entry.from)
@@ -159,8 +156,11 @@ export default async function ConnectionDetailPage({
         kind: "status",
         at: entry.at,
         by: entry.by,
-        note: entry.note,
-        text: `Status: ${statusLabel("connection", entry.from)} → ${statusLabel("connection", entry.to)}`,
+        note: operationNote(entry.note, locale),
+        text: records.activity.moved(
+          statusLabel("connection", entry.from, statuses),
+          statusLabel("connection", entry.to, statuses),
+        ),
       })),
     ...(connection.operationsHistory ?? []).map((entry): ActivityItem => ({
       kind:
@@ -169,20 +169,26 @@ export default async function ConnectionDetailPage({
           : "payment",
       at: entry.at,
       by: entry.by,
-      note: entry.note,
-      text: isStatus(entry.to) ? statusLabel("connection", entry.to) : entry.to,
+      note: operationNote(entry.note, locale),
+      text: isStatus(entry.to)
+        ? statusLabel("connection", entry.to, statuses)
+        : operationText(entry.to, locale),
     })),
   ];
 
   return (
     <>
       <DetailHeader
-        back={{ href: "/admin/connections", label: "Connections" }}
+        back={{
+          href: "/admin/connections",
+          label: shell.pages.connections.title,
+        }}
         title={`${learnerName} ↔ ${tutorName}`}
         code={`${connection.requestCode} ↔ ${connection.tutorCode}`}
         meta={
           <>
-            Recorded <Ago value={connection.createdAt} now={now} />
+            {t.detail.recorded}{" "}
+            <Ago value={connection.createdAt} now={now} locale={locale} />
           </>
         }
         actions={
@@ -190,27 +196,32 @@ export default async function ConnectionDetailPage({
             kind="connection"
             endpoint={`/api/admin/connections/${id}/status`}
             current={status}
-            options={statusOptions("connection", status)}
+            options={statusOptions("connection", status, statuses)}
             primary={NEXT[status]}
-            help={HELP}
+            help={{
+              INTRODUCED: t.detail.help.introduced,
+              STARTED: t.detail.help.started,
+              DECLINED: t.detail.help.declined,
+            }}
           />
         }
       />
 
       <DetailLayout
+        locale={locale}
         main={
           <>
-            <Section title="Progress">
+            <Section title={t.detail.progress}>
               {status === "DECLINED" ? (
                 <p className={detail.declined}>
                   <Ban size={15} aria-hidden="true" />
-                  Ended. Reopen it to use this connection again.
+                  {t.detail.declined}
                 </p>
               ) : (
-                <ol className={detail.stepper} aria-label="Connection progress">
+                <ol className={detail.stepper} aria-label={t.detail.progress}>
                   {STEPS.map((step, index) => (
                     <li
-                      key={step.status}
+                      key={step}
                       className={
                         index < stepIndex
                           ? detail.stepDone
@@ -220,14 +231,13 @@ export default async function ConnectionDetailPage({
                       }
                       aria-current={index === stepIndex ? "step" : undefined}
                     >
-                      {step.label}
+                      {statuses.connection[step]}
                     </li>
                   ))}
                 </ol>
               )}
               <div className={detail.blocks}>
                 <AgreementPanel
-                  key={`${connection.operationsRevision || 0}-agreement`}
                   id={id}
                   revision={connection.operationsRevision || 0}
                   learnerAt={iso(connection.learnerConfirmedAt)}
@@ -235,7 +245,6 @@ export default async function ConnectionDetailPage({
                   status={status}
                 />
                 <FeePanel
-                  key={`${connection.operationsRevision || 0}-fee`}
                   id={id}
                   revision={connection.operationsRevision || 0}
                   status={connection.paymentStatus || "NOT_DUE"}
@@ -248,91 +257,87 @@ export default async function ConnectionDetailPage({
               </div>
             </Section>
 
-            <Section
-              title="Learner and tutor"
-              description="Side by side, for reference. This is not a match score and does not decide the connection."
-            >
+            <Section title={people.title} description={people.description}>
               <div className={detail.compare}>
                 <div>
                   <div className={detail.compareHead}>
-                    <h3>Learner</h3>
+                    <h3>{people.learner}</h3>
                     {request && (
                       <Link href={`/admin/requests/${String(request._id)}`}>
-                        Open request →
+                        {people.openRequest} →
                       </Link>
                     )}
                   </div>
                   {request ? (
                     <Fields
                       items={[
-                        { label: "Name", value: request.fullName },
+                        { label: people.name, value: request.fullName },
                         {
-                          label: "Goal",
-                          value: labelOf(goalLabels, request.goal),
+                          label: people.goal,
+                          value: labelOf(labels.goal, request.goal),
                         },
                         {
-                          label: "Level",
-                          value: labelOf(levelLabels, request.currentLevel),
+                          label: people.level,
+                          value: labelOf(labels.level, request.currentLevel),
                         },
                         {
-                          label: "Format",
-                          value: labelOf(formatLabels, request.format),
+                          label: people.learnerFormat,
+                          value: labelOf(labels.format, request.format),
                         },
                         {
-                          label: "Schedule",
+                          label: people.schedule,
                           value: request.availabilitySlots?.length
-                            ? request.availabilitySlots
-                                .map((slot) => labelOf(slotLabels, slot))
-                                .join(", ")
+                            ? joined(labels.slot, request.availabilitySlots)
                             : request.availability,
                         },
                         {
-                          label: "Budget",
-                          value: formatVnd(request.budgetMax) ?? "",
+                          label: people.budget,
+                          value: moneyText(request.budgetMax, locale),
                         },
                       ]}
                     />
                   ) : (
-                    <Muted>The original request was not found.</Muted>
+                    <Muted>{people.noRequest}</Muted>
                   )}
                 </div>
                 <div>
                   <div className={detail.compareHead}>
-                    <h3>Tutor</h3>
+                    <h3>{people.tutor}</h3>
                     {tutor && (
                       <Link href={`/admin/tutors/${String(tutor._id)}`}>
-                        Open profile →
+                        {people.openTutor} →
                       </Link>
                     )}
                   </div>
                   {tutor ? (
                     <Fields
                       items={[
-                        { label: "Name", value: tutor.fullName },
+                        { label: people.name, value: tutor.fullName },
                         {
-                          label: "Teaches",
-                          value: tutor.teachingAreas
-                            .map((area) => labelOf(teachingAreaLabels, area))
-                            .join(", "),
+                          label: people.areas,
+                          value: joined(
+                            labels.teachingArea,
+                            tutor.teachingAreas,
+                          ),
                         },
                         {
-                          label: "Format",
-                          value: labelOf(tutorFormatLabels, tutor.format),
+                          label: people.tutorFormat,
+                          value: labelOf(labels.format, tutor.format),
                         },
                         {
-                          label: "Time slots",
-                          value: tutor.availabilitySlots
-                            .map((slot) => labelOf(slotLabels, slot))
-                            .join(", "),
+                          label: people.slots,
+                          value: joined(labels.slot, tutor.availabilitySlots),
                         },
                         {
-                          label: "Expected fee",
-                          value: formatVnd(tutor.expectedFee) ?? "Negotiable",
+                          label: people.fee,
+                          value:
+                            moneyText(tutor.expectedFee, locale) ??
+                            adminMessages[locale].tutors.negotiable,
                         },
                       ]}
                     />
                   ) : (
-                    <Muted>The tutor profile was not found.</Muted>
+                    <Muted>{people.noTutor}</Muted>
                   )}
                 </div>
               </div>
@@ -345,7 +350,7 @@ export default async function ConnectionDetailPage({
                     >
                       <strong>
                         {check.label}
-                        <span>{stateLabel[check.state]}</span>
+                        <span>{requests.match.states[check.state]}</span>
                       </strong>
                       <small>{check.detail}</small>
                     </li>
@@ -354,44 +359,58 @@ export default async function ConnectionDetailPage({
               )}
             </Section>
 
-            <Activity items={activity} now={now} />
+            <Activity items={activity} now={now} locale={locale} />
           </>
         }
         aside={
           <>
             <Properties
+              locale={locale}
               items={[
                 {
-                  label: "Status",
-                  value: <StatusBadge kind="connection" status={status} />,
+                  label: t.detail.status,
+                  value: (
+                    <StatusBadge
+                      kind="connection"
+                      status={status}
+                      locale={locale}
+                    />
+                  ),
                 },
-                { label: "Agreement", value: `${agreed}/2 confirmed` },
-                { label: "Fee", value: fee },
+                { label: t.detail.agreement, value: t.agreed(agreed) },
+                { label: t.detail.fee, value: fee },
                 {
-                  label: "Updated",
+                  label: t.detail.updated,
                   value: (
                     <>
-                      <Ago value={connection.statusUpdatedAt} now={now} />
+                      <Ago
+                        value={connection.statusUpdatedAt}
+                        now={now}
+                        locale={locale}
+                      />
                       <Muted> · {connection.statusUpdatedBy}</Muted>
                     </>
                   ),
                 },
-                { label: "Recorded by", value: connection.createdBy },
+                { label: t.detail.recordedBy, value: connection.createdBy },
               ]}
             />
             {suggestion && request && (
               <p className={detail.suggestion}>
-                {suggestion.text} You can move the request to “
-                {statusLabel("learner", suggestion.to)}”.
+                {suggestionText}{" "}
+                {t.detail.moveRequest(
+                  statusLabel("learner", suggestion.to, statuses) ?? "",
+                )}{" "}
                 <Link href={`/admin/requests/${String(request._id)}`}>
-                  Open request →
+                  {people.openRequest} →
                 </Link>
               </p>
             )}
             {tutorStatus && tutorStatus !== "ELIGIBLE" && (
               <p className={detail.suggestion}>
-                The tutor profile is now “{statusLabel("tutor", tutorStatus)}”
-                and can no longer be introduced.
+                {t.detail.tutorChanged(
+                  statusLabel("tutor", tutorStatus, statuses) ?? "",
+                )}
               </p>
             )}
           </>
