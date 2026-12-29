@@ -97,7 +97,9 @@ test(
         headers: { Cookie: cookie },
       });
       assert.equal(dashboard.status, 200);
-      assert.ok((await dashboard.text()).includes(referenceCode));
+      const home = await dashboard.text();
+      assert.ok(home.includes(`/admin/requests/${String(saved._id)}`));
+      assert.ok(home.includes("Nguyễn An Bình"));
 
       const photo = await fetch(photoPath, { headers: { Cookie: cookie } });
       assert.equal(photo.status, 200);

@@ -1,16 +1,24 @@
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
-import { ExportButton } from "@/features/admin/components/export-button";
+import {
+  ClockIcon,
+  ExperienceIcon,
+  FormatIcon,
+  GoalIcon,
+  InfoIcon,
+  TutorsIcon,
+} from "@/features/admin/components/icons";
 import {
   ListPager,
   ListToolbar,
 } from "@/features/admin/components/list-controls";
 import {
   Ago,
+  ColumnHead,
   ListEmpty,
   ListFrame,
   ListTabs,
   PrimaryCell,
-  TwoLine,
+  SubjectTags,
   listStyles as list,
   renderTime,
 } from "@/features/admin/components/list-view";
@@ -99,7 +107,6 @@ export default async function TutorsPage({
       <PageHeader
         title={shell.pages.tutors.title}
         description={t.description}
-        actions={<ExportButton kind="tutors" />}
       />
       {!data ? (
         <ErrorNotice>{t.loadListError}</ErrorNotice>
@@ -129,9 +136,10 @@ export default async function TutorsPage({
               <ListToolbar
                 searchLabel={records.list.search.label}
                 placeholder={records.list.search.placeholder}
-                clearKeys={["q", "status", "accepting", "area", "format"]}
-                selects={[
+                filters={[
                   {
+                    // The tabs cover status; links may still pass one.
+                    chipOnly: true,
                     name: "status",
                     label: t.filter.status,
                     allLabel: t.filter.anyStatus,
@@ -185,19 +193,22 @@ export default async function TutorsPage({
               <table className={list.table}>
                 <thead>
                   <tr>
-                    <th scope="col">{t.columns.tutor}</th>
-                    <th scope="col">{t.columns.areas}</th>
-                    <th scope="col">{t.columns.status}</th>
-                    <th scope="col" className={list.end}>
+                    <ColumnHead icon={TutorsIcon}>{t.columns.tutor}</ColumnHead>
+                    <ColumnHead icon={GoalIcon}>{t.columns.areas}</ColumnHead>
+                    <ColumnHead icon={FormatIcon}>
+                      {t.columns.format}
+                    </ColumnHead>
+                    <ColumnHead icon={ExperienceIcon} wideOnly>
+                      {t.columns.experience}
+                    </ColumnHead>
+                    <ColumnHead icon={InfoIcon}>{t.columns.status}</ColumnHead>
+                    <ColumnHead icon={ClockIcon} end>
                       {t.columns.submitted}
-                    </th>
+                    </ColumnHead>
                   </tr>
                 </thead>
                 <tbody>
                   {data.result.items.map((item) => {
-                    const areas = item.teachingAreas.map((area) =>
-                      labelOf(labels.teachingArea, area),
-                    );
                     const status = normalizeStatus("tutor", item.status);
                     // What matters next: availability, or review progress.
                     const detail =
@@ -219,20 +230,20 @@ export default async function TutorsPage({
                       <tr key={String(item._id)}>
                         <td>
                           <PrimaryCell
+                            icon={TutorsIcon}
                             href={`${PATH}/${String(item._id)}`}
                             title={item.fullName}
-                            subtitle={item.referenceCode}
                           />
                         </td>
                         <td>
-                          <TwoLine
-                            main={
-                              areas.length > 2
-                                ? `${areas.slice(0, 2).join(", ")} +${areas.length - 2}`
-                                : areas.join(", ")
-                            }
-                            sub={`${labelOf(labels.format, item.format)} · ${labelOf(labels.experience, item.experience)}`}
+                          <SubjectTags
+                            values={item.teachingAreas}
+                            label={(area) => labelOf(labels.teachingArea, area)}
                           />
+                        </td>
+                        <td>{labelOf(t.formats, item.format)}</td>
+                        <td className={list.wideOnly}>
+                          {labelOf(labels.experience, item.experience)}
                         </td>
                         <td>
                           <span className={adminStyles.statusCell}>

@@ -157,7 +157,7 @@ function queueTabs(data: Overview, locale: AdminLocale): QueueTab[] {
           id: item.id,
           href: item.href,
           name: item.name,
-          meta: `${item.code} · ${labelOf(goals, item.detail)}`,
+          meta: labelOf(goals, item.detail),
           badge: {
             text: slaText(sla, locale),
             tone: sla.kind === "overdue" ? "danger" : "attention",
@@ -176,7 +176,7 @@ function queueTabs(data: Overview, locale: AdminLocale): QueueTab[] {
         id: item.id,
         href: item.href,
         name: item.name,
-        meta: `${item.code} · ${t.submitted(relativeTime(item.at, locale))}`,
+        meta: t.submitted(relativeTime(item.at, locale)),
         badge: {
           text: statusLabel("tutor", item.detail, statusLabelSet(locale)),
           tone: "plain",

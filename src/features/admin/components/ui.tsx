@@ -17,46 +17,96 @@ import {
 
 import styles from "./admin.module.css";
 
-const tones: Record<WorkflowKind, Record<string, string>> = {
+type StatusStep = "new" | "progress" | "done" | "stopped";
+
+const steps: Record<WorkflowKind, Record<string, StatusStep>> = {
   learner: {
-    NEW: "toneWarn",
-    CONTACTED: "toneInfo",
-    SEARCHING: "toneInfo",
-    INTRODUCED: "toneProgress",
-    STARTED: "toneGood",
-    CLOSED: "toneMuted",
+    NEW: "new",
+    CONTACTED: "progress",
+    SEARCHING: "progress",
+    INTRODUCED: "progress",
+    STARTED: "done",
+    CLOSED: "stopped",
   },
   tutor: {
-    NEW: "toneWarn",
-    REVIEWING: "toneInfo",
-    ELIGIBLE: "toneGood",
-    INELIGIBLE: "toneMuted",
+    NEW: "new",
+    REVIEWING: "progress",
+    ELIGIBLE: "done",
+    INELIGIBLE: "stopped",
   },
   connection: {
-    REVIEWING: "toneInfo",
-    CONFIRMED: "toneGood",
-    INTRODUCED: "toneProgress",
-    STARTED: "toneGood",
-    DECLINED: "toneMuted",
+    REVIEWING: "new",
+    INTRODUCED: "progress",
+    CONFIRMED: "done",
+    STARTED: "done",
+    DECLINED: "stopped",
   },
 };
+
+const stepClass: Record<StatusStep, string> = {
+  new: "statusNew",
+  progress: "statusProgress",
+  done: "statusDone",
+  stopped: "statusStopped",
+};
+
+/** Quarter, half, tick or cross, so the step does not rely on colour. */
+function StatusIcon({ step }: { step: StatusStep }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={styles[stepClass[step]]}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {step === "new" || step === "progress" ? (
+        <>
+          <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="2" />
+          <path
+            d={
+              step === "new"
+                ? "M10 5a5 5 0 0 1 5 5h-5z"
+                : "M10 5a5 5 0 0 1 0 10z"
+            }
+            fill="currentColor"
+          />
+        </>
+      ) : (
+        <>
+          <circle cx="10" cy="10" r="9" fill="currentColor" />
+          <path
+            d={
+              step === "done"
+                ? "M6.4 10.3l2.4 2.4 4.8-5"
+                : "M7.2 7.2l5.6 5.6M12.8 7.2l-5.6 5.6"
+            }
+            stroke="var(--surface)"
+            strokeWidth="1.9"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
 
 export function StatusBadge({
   kind,
   status,
-  large,
   locale = "en",
 }: {
   kind: WorkflowKind;
   status: unknown;
-  large?: boolean;
   locale?: AdminLocale;
 }) {
   const value = normalizeStatus(kind, status);
   return (
-    <span
-      className={`${styles.badge} ${styles[tones[kind][value] ?? "toneMuted"]} ${large ? styles.badgeLarge : ""}`}
-    >
+    <span className={styles.status}>
+      <StatusIcon step={steps[kind][value] ?? "stopped"} />
       {statusLabel(kind, value, statusLabelSet(locale))}
     </span>
   );
@@ -112,7 +162,7 @@ export function RequestStatus({
     <span className={styles.statusCell}>
       <StatusBadge kind="learner" status={value} locale={locale} />
       {sla.kind === "overdue" ? (
-        <span className={`${styles.badge} ${styles.toneDanger}`}>
+        <span className={`${styles.slaText} ${styles.slaOverdue}`}>
           {slaText(sla, locale)}
         </span>
       ) : sla.kind === "waiting" ? (

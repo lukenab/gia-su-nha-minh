@@ -102,9 +102,9 @@
 }
 .filter {
   min-width: 0;
-  height: 36px;
-  max-width: 200px;
-  padding: 0 28px 0 10px;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
@@ -116,20 +116,105 @@
 .filter:hover {
   border-color: color-mix(in srgb, var(--primary) 35%, var(--line));
 }
-.filterActive {
-  border-color: color-mix(in srgb, var(--primary) 55%, var(--line));
-  background: var(--primary-soft);
-}
-.clear {
+.filterButton {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
   border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  cursor: pointer;
+}
+.filterButton svg {
+  color: var(--muted);
+}
+.filterButton:hover,
+.filterButton[aria-expanded="true"] {
+  background: var(--neutral-soft);
+}
+.filterCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.filterPanel:popover-open {
+  display: grid;
+  gap: 12px;
+  width: 300px;
+  padding: 14px;
+  overflow-y: auto;
+}
+.filterPanel label {
+  display: grid;
+  gap: 5px;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 500;
+}
+.filterPanel select {
+  font-size: var(--text-md);
+  font-weight: 400;
+}
+
+/* Filters in use, each one removable. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--neutral-soft);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.filterChip strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.filterChip svg {
+  flex: none;
+}
+.filterChip:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.clear {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
 }
 .clear:hover {
   background: var(--neutral-soft);
@@ -138,17 +223,20 @@
 @media (pointer: coarse) {
   .search,
   .filter,
-  .clear {
+  .filterButton {
     height: 44px;
+  }
+  .filterChip,
+  .clear {
+    min-height: 44px;
   }
 }
 @media (max-width: 639px) {
-  .search {
-    flex-basis: 100%;
-    max-width: none;
+  .toolbar {
+    flex-wrap: nowrap;
   }
-  .filter {
-    flex: 1 1 140px;
+  .search {
+    flex-basis: 0;
     max-width: none;
   }
 }
@@ -173,6 +261,8 @@
 
 .tableWrap {
   overflow-x: auto;
+  /* The table adapts to its own width, which depends on the sidebar. */
+  container-type: inline-size;
 }
 .table {
   width: 100%;
@@ -185,17 +275,24 @@
   min-width: 0;
 }
 .table th {
-  padding: 10px 14px;
+  padding: 13px 14px;
   border-bottom: 1px solid var(--line);
-  background: var(--neutral-soft);
   color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 500;
+  font-size: var(--text-md);
+  font-weight: 400;
   text-align: left;
   white-space: nowrap;
 }
+.columnHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.columnHead svg {
+  flex: none;
+}
 .table td {
-  padding: 11px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
   vertical-align: middle;
@@ -206,11 +303,9 @@
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
-.table tbody tr:hover {
-  background: color-mix(in srgb, var(--primary-soft) 55%, transparent);
-}
+.table tbody tr:hover,
 .table tbody tr:focus-within {
-  background: color-mix(in srgb, var(--primary-soft) 55%, transparent);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .table .end {
   text-align: right;
@@ -218,11 +313,6 @@
 }
 .overdueRow td:first-child {
   box-shadow: inset 3px 0 0 var(--danger);
-}
-.primary {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
 }
 .rowLink {
   color: var(--ink);
@@ -240,20 +330,6 @@
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-.code {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.twoLine {
-  display: grid;
-  gap: 1px;
-}
-.sub {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
 .empty {
   color: var(--muted);
 }
@@ -261,39 +337,116 @@
   color: var(--muted);
   white-space: nowrap;
 }
-.person {
+.withTile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* Most full names fit on one line; longer ones still wrap. */
+.withTile .rowLink {
+  min-width: 140px;
+}
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--neutral-soft);
+  color: var(--muted);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 7px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tagBlue {
+  background: var(--tag-blue-soft);
+  color: var(--tag-blue);
+}
+.tagPurple {
+  background: var(--tag-purple-soft);
+  color: var(--tag-purple);
+}
+.tagTeal {
+  background: var(--tag-teal-soft);
+  color: var(--tag-teal);
+}
+.tagPink {
+  background: var(--tag-pink-soft);
+  color: var(--tag-pink);
+}
+.tagGreen {
+  background: var(--tag-green-soft);
+  color: var(--tag-green);
+}
+.tagOlive {
+  background: var(--tag-olive-soft);
+  color: var(--tag-olive);
+}
+.tagNeutral {
+  background: var(--neutral-soft);
+  color: var(--muted);
+}
+/* Only for a fee that still has to be collected. */
+.tagAttention {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  white-space: nowrap;
+  padding: 3px 10px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-weight: 500;
 }
-.initials {
-  display: inline-grid;
+.chip > span {
+  display: grid;
   flex: none;
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary-strong);
-  font-size: 10px;
-  font-weight: 700;
+  border-radius: 6px;
 }
-.dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+@container (max-width: 920px) {
+  .wideOnly {
+    display: none;
+  }
+  .table th,
+  .table td {
+    padding-inline: 9px;
+  }
 }
-.dot::before {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--muted);
-  content: "";
-}
-.dotGood::before {
-  background: var(--good);
+@container (max-width: 800px) {
+  .table:not(.compact) {
+    min-width: 640px;
+  }
+  .table th,
+  .table td {
+    padding-inline: 7px;
+  }
+  .tag {
+    white-space: normal;
+  }
+  .tile {
+    display: none;
+  }
+  .withTile .rowLink {
+    min-width: 0;
+  }
 }
 .listEmpty {
   display: grid;

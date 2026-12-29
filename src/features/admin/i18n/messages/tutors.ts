@@ -8,8 +8,8 @@ const vi = {
     "Hồ sơ do gia sư tự khai. Chỉ những hồ sơ đã được nhóm xem xét và duyệt mới có thể giới thiệu.",
   tabs: "Giai đoạn xét duyệt",
   availabilityNote: {
-    yes: "Đang nhận người học",
-    no: "Tạm dừng nhận người học",
+    yes: "Đang nhận",
+    no: "Tạm dừng",
     unknown: "Chưa xác nhận nhận người học",
   },
   loadListError:
@@ -40,10 +40,16 @@ const vi = {
     status: "Trạng thái",
     accepting: "Nhận người học",
     fee: "Học phí mỗi buổi",
-    format: "Hình thức dạy",
+    format: "Hình thức",
     experience: "Kinh nghiệm",
     slots: "Khung giờ dạy",
     submitted: "Ngày gửi",
+  },
+  /** Short forms for the list; the profile shows the full label. */
+  formats: {
+    online: "Trực tuyến",
+    in_person: "Trực tiếp",
+    either: "Cả hai",
   },
   selectAll: "Chọn tất cả hồ sơ trên trang này",
   reviewed: (count: number) => `${count}/3 đã xác minh`,
@@ -158,7 +164,7 @@ const en: typeof vi = {
     "Tutors fill in these profiles themselves. Only profiles the team has reviewed and approved can be introduced.",
   tabs: "Profile stage",
   availabilityNote: {
-    yes: "Taking learners",
+    yes: "Available",
     no: "Paused",
     unknown: "Availability not confirmed",
   },
@@ -195,6 +201,7 @@ const en: typeof vi = {
     slots: "Schedule",
     submitted: "Submitted",
   },
+  formats: { online: "Online", in_person: "In person", either: "Either" },
   selectAll: "Select every profile on this page",
   reviewed: (count) => `${count}/3 verified`,
   steps: (count) => `${count}/3 steps`,

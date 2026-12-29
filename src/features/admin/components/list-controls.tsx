@@ -3,11 +3,13 @@
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition, type FormEvent } from "react";
+import { useRef, useTransition, type FormEvent } from "react";
 
 import { usePageT } from "@/features/admin/i18n/client";
 
+import { FilterIcon } from "./icons";
 import styles from "./list.module.css";
+import { Popover } from "./popover";
 
 /** The current URL with some parameters changed; any change resets the page. */
 function useHrefWith() {
@@ -25,38 +27,39 @@ function useHrefWith() {
   };
 }
 
-export type ToolbarSelect = {
+export type ToolbarFilter = {
   name: string;
   label: string;
   /** Shown when nothing is chosen, e.g. "All goals". */
   allLabel: string;
   options: { value: string; label: string }[];
+  /** Left out of the panel, but still shown and removable when a link sets it. */
+  chipOnly?: boolean;
 };
 
 /**
- * Search and filters for an admin list. Filters apply as soon as they
- * change; the search applies on Enter. Everything lives in the URL, so a
- * filtered list can be shared and the Back button works.
+ * Search, a Filters button and the filters in use. Filters apply as soon as
+ * they change; the search applies on Enter, or at once when emptied.
+ * Everything lives in the URL, so a filtered list can be shared and the Back
+ * button works.
  */
 export function ListToolbar({
   searchLabel,
   placeholder,
-  selects,
-  clearKeys,
+  filters,
 }: {
   searchLabel: string;
   placeholder: string;
-  selects: ToolbarSelect[];
-  /** Parameters the Clear link removes (the status tab and page size stay). */
-  clearKeys: string[];
+  filters: ToolbarFilter[];
 }) {
   const router = useRouter();
   const params = useSearchParams();
   const hrefWith = useHrefWith();
+  const toolbar = useRef<HTMLDivElement>(null);
   const [pending, startTransition] = useTransition();
   const query = params.get("q") ?? "";
-  const clearLabel = usePageT().records.list.filter.clear;
-  const active = clearKeys.some((key) => params.get(key));
+  const t = usePageT().records.list.filter;
+  const active = filters.filter((filter) => params.get(filter.name));
 
   function go(href: string) {
     startTransition(() => router.push(href, { scroll: false }));
@@ -68,51 +71,103 @@ export function ListToolbar({
     go(hrefWith({ q: typeof value === "string" ? value.trim() : null }));
   }
 
+  /** The control just used disappears, so the focus goes to the button. */
+  function remove(removed: ToolbarFilter[]) {
+    go(hrefWith(Object.fromEntries(removed.map(({ name }) => [name, null]))));
+    toolbar.current
+      ?.querySelector<HTMLButtonElement>("button[popovertarget]")
+      ?.focus();
+  }
+
   return (
-    <div className={styles.toolbar} data-pending={pending || undefined}>
-      <form role="search" className={styles.search} onSubmit={submit}>
-        <Search size={15} aria-hidden="true" />
-        <input
-          key={query}
-          type="search"
-          name="q"
-          defaultValue={query}
-          maxLength={60}
-          aria-label={searchLabel}
-          placeholder={placeholder}
-        />
-      </form>
-      {selects.map((select) => (
-        <select
-          key={select.name}
-          className={`${styles.filter} ${params.get(select.name) ? styles.filterActive : ""}`}
-          aria-label={select.label}
-          value={params.get(select.name) ?? ""}
-          onChange={(event) =>
-            go(hrefWith({ [select.name]: event.target.value || null }))
+    <>
+      <div
+        ref={toolbar}
+        className={styles.toolbar}
+        data-pending={pending || undefined}
+      >
+        <form role="search" className={styles.search} onSubmit={submit}>
+          <Search size={15} aria-hidden="true" />
+          <input
+            key={query}
+            type="search"
+            name="q"
+            defaultValue={query}
+            maxLength={60}
+            aria-label={searchLabel}
+            placeholder={placeholder}
+            onChange={(event) => {
+              if (query && !event.target.value) go(hrefWith({ q: null }));
+            }}
+          />
+        </form>
+        <Popover
+          label={t.title}
+          triggerClassName={styles.filterButton ?? ""}
+          className={styles.filterPanel}
+          trigger={
+            <>
+              <FilterIcon size={17} />
+              {t.title}
+              {active.length > 0 && (
+                <span className={styles.filterCount}>{active.length}</span>
+              )}
+            </>
           }
         >
-          <option value="">{select.allLabel}</option>
-          {select.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      ))}
-      {active && (
-        <Link
-          className={styles.clear}
-          href={hrefWith(
-            Object.fromEntries(clearKeys.map((key) => [key, null])),
-          )}
-          scroll={false}
-        >
-          <X size={14} aria-hidden="true" />
-          {clearLabel}
-        </Link>
+          {filters
+            .filter((filter) => !filter.chipOnly)
+            .map((filter) => (
+              <label key={filter.name}>
+                {filter.label}
+                <select
+                  className={styles.filter}
+                  value={params.get(filter.name) ?? ""}
+                  onChange={(event) =>
+                    go(hrefWith({ [filter.name]: event.target.value || null }))
+                  }
+                >
+                  <option value="">{filter.allLabel}</option>
+                  {filter.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+        </Popover>
+      </div>
+      {active.length > 0 && (
+        <div className={styles.chips}>
+          {active.map((filter) => {
+            const value = params.get(filter.name) ?? "";
+            const text =
+              filter.options.find((option) => option.value === value)?.label ??
+              value;
+            return (
+              <button
+                key={filter.name}
+                type="button"
+                className={styles.filterChip}
+                aria-label={t.remove(`${filter.label}: ${text}`)}
+                onClick={() => remove([filter])}
+              >
+                {filter.label}: <strong>{text}</strong>
+                <X size={14} aria-hidden="true" />
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className={styles.clear}
+            onClick={() => remove(active)}
+          >
+            {t.clear}
+          </button>
+        </div>
       )}
-    </div>
+    </>
   );
 }
 

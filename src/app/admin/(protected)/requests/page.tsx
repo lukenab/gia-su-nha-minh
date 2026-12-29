@@ -1,19 +1,27 @@
 import Link from "next/link";
 
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
-import { ExportButton } from "@/features/admin/components/export-button";
+import {
+  ClockIcon,
+  GoalIcon,
+  InfoIcon,
+  TutorsIcon,
+  UserIcon,
+} from "@/features/admin/components/icons";
 import {
   ListPager,
   ListToolbar,
 } from "@/features/admin/components/list-controls";
 import {
   Ago,
+  ColumnHead,
   Empty,
-  Initials,
   ListEmpty,
   ListFrame,
   ListTabs,
+  PersonChip,
   PrimaryCell,
+  SubjectTags,
   listStyles as list,
   renderTime,
 } from "@/features/admin/components/list-view";
@@ -109,7 +117,6 @@ export default async function RequestsPage({
       <PageHeader
         title={shell.pages.requests.title}
         description={t.description}
-        actions={<ExportButton kind="requests" />}
       />
       {!data ? (
         <ErrorNotice>{t.loadListError}</ErrorNotice>
@@ -139,9 +146,10 @@ export default async function RequestsPage({
               <ListToolbar
                 searchLabel={records.list.search.label}
                 placeholder={records.list.search.placeholder}
-                clearKeys={["q", "status", "assignedTo", "goal", "format"]}
-                selects={[
+                filters={[
                   {
+                    // The tabs cover status; links may still pass one.
+                    chipOnly: true,
                     name: "status",
                     label: t.filter.status,
                     allLabel: t.filter.anyStatus,
@@ -204,13 +212,15 @@ export default async function RequestsPage({
               <table className={list.table}>
                 <thead>
                   <tr>
-                    <th scope="col">{t.columns.learner}</th>
-                    <th scope="col">{t.columns.goal}</th>
-                    <th scope="col">{t.columns.status}</th>
-                    <th scope="col">{t.columns.assignee}</th>
-                    <th scope="col" className={list.end}>
+                    <ColumnHead icon={UserIcon}>{t.columns.learner}</ColumnHead>
+                    <ColumnHead icon={GoalIcon}>{t.columns.goal}</ColumnHead>
+                    <ColumnHead icon={InfoIcon}>{t.columns.status}</ColumnHead>
+                    <ColumnHead icon={TutorsIcon}>
+                      {t.columns.assignee}
+                    </ColumnHead>
+                    <ColumnHead icon={ClockIcon} end>
                       {t.columns.received}
-                    </th>
+                    </ColumnHead>
                   </tr>
                 </thead>
                 <tbody>
@@ -222,12 +232,17 @@ export default async function RequestsPage({
                       <tr key={String(item._id)}>
                         <td>
                           <PrimaryCell
+                            icon={UserIcon}
                             href={`${PATH}/${String(item._id)}`}
                             title={item.fullName}
-                            subtitle={item.referenceCode}
                           />
                         </td>
-                        <td>{labelOf(labels.goal, item.goal)}</td>
+                        <td>
+                          <SubjectTags
+                            values={[item.goal]}
+                            label={(goal) => labelOf(labels.goal, goal)}
+                          />
+                        </td>
                         <td>
                           <RequestStatus
                             status={item.status}
@@ -239,12 +254,9 @@ export default async function RequestsPage({
                         </td>
                         <td>
                           {item.assignedTo ? (
-                            <span className={list.person}>
-                              <Initials
-                                name={assignee?.name ?? item.assignedTo}
-                              />
+                            <PersonChip icon={UserIcon} tone="green">
                               {assignee?.name ?? item.assignedTo}
-                            </span>
+                            </PersonChip>
                           ) : (
                             <Empty>{records.assignee.none}</Empty>
                           )}

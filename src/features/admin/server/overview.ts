@@ -29,7 +29,6 @@ const QUEUE_SIZE = 5;
 export type QueueItem = {
   id: string;
   href: string;
-  code: string;
   name: string;
   /** Requests: the goal. Tutors: the status. Fees: the tutor's name. */
   detail: string;
@@ -91,13 +90,13 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
     LearnerRequest.find({ status: "NEW" })
       .sort({ createdAt: 1 })
       .limit(QUEUE_SIZE)
-      .select("referenceCode fullName goal createdAt")
+      .select("fullName goal createdAt")
       .lean() as Promise<Lean[]>,
     TutorApplication.countDocuments({ status: { $in: ["NEW", "REVIEWING"] } }),
     TutorApplication.find({ status: { $in: ["NEW", "REVIEWING"] } })
       .sort({ createdAt: 1 })
       .limit(QUEUE_SIZE)
-      .select("referenceCode fullName status createdAt")
+      .select("fullName status createdAt")
       .lean() as Promise<Lean[]>,
     Connection.countDocuments({
       paymentStatus: "UNPAID",
@@ -175,7 +174,6 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
         items: contactQueue.map((item): QueueItem => ({
           id: String(item._id),
           href: `/admin/requests/${String(item._id)}`,
-          code: String(item.referenceCode),
           name: String(item.fullName),
           detail: String(item.goal),
           at: iso(item.createdAt),
@@ -189,7 +187,6 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
         items: reviewQueue.map((item): QueueItem => ({
           id: String(item._id),
           href: `/admin/tutors/${String(item._id)}`,
-          code: String(item.referenceCode),
           name: String(item.fullName),
           detail: String(item.status),
           at: iso(item.createdAt),
@@ -200,7 +197,6 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
         items: feeQueue.map((item): QueueItem => ({
           id: String(item._id),
           href: `/admin/connections/${String(item._id)}`,
-          code: `${String(item.requestCode)} ↔ ${String(item.tutorCode)}`,
           name: nameIn(feeLearners, item.request, item.requestCode),
           detail: nameIn(feeTutors, item.tutor, item.tutorCode),
           at: iso(item.confirmedAt ?? now),

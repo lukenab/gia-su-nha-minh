@@ -326,7 +326,6 @@ export default async function RequestDetailPage({
                             <PrimaryCell
                               href={`/admin/connections/${String(connection._id)}`}
                               title={connection.otherName}
-                              subtitle={connection.tutorCode}
                             />
                           </td>
                           <td>

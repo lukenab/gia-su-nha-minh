@@ -1,6 +1,7 @@
 /*
  * Admin icons. Path data from Hugeicons Free 4.5.2
  * (https://hugeicons.com), MIT License, Copyright (c) 2025 Hugeicons.
+ * SidebarToggleIcon and InfoIcon are drawn for this project.
  * Decorative only: the control or link around an icon carries the label.
  */
 import type { ReactNode } from "react";
@@ -9,9 +10,10 @@ export type IconProps = { size?: number; className?: string };
 
 function Icon({
   size = 19,
+  strokeWidth = 1.6,
   className,
   children,
-}: IconProps & { children: ReactNode }) {
+}: IconProps & { strokeWidth?: number; children: ReactNode }) {
   return (
     <svg
       width={size}
@@ -19,7 +21,7 @@ function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
@@ -139,10 +141,18 @@ export function ChevronsIcon(props: IconProps) {
 
 export function SidebarToggleIcon(props: IconProps) {
   return (
+    <Icon size={22} strokeWidth={1.8} {...props}>
+      <rect x="2.25" y="2.25" width="19.5" height="19.5" rx="4.5" />
+      <path d="M6.75 6.75V17.25" />
+    </Icon>
+  );
+}
+
+export function InfoIcon(props: IconProps) {
+  return (
     <Icon {...props}>
-      <path d="M2 12C2 8.31087 2 6.4663 2.81382 5.15877C3.1149 4.67502 3.48891 4.25427 3.91891 3.91554C5.08116 3 6.72077 3 10 3H14C17.2792 3 18.9188 3 20.0811 3.91554C20.5111 4.25427 20.8851 4.67502 21.1862 5.15877C22 6.4663 22 8.31087 22 12C22 15.6891 22 17.5337 21.1862 18.8412C20.8851 19.325 20.5111 19.7457 20.0811 20.0845C18.9188 21 17.2792 21 14 21H10C6.72077 21 5.08116 21 3.91891 20.0845C3.48891 19.7457 3.1149 19.325 2.81382 18.8412C2 17.5337 2 15.6891 2 12Z" />
-      <path d="M9.5 3L9.5 21" />
-      <path d="M5 7H6M5 10H6" />
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16.5V11.5M12 8V7.9" />
     </Icon>
   );
 }
@@ -263,10 +273,28 @@ export function BudgetIcon(props: IconProps) {
   );
 }
 
+export function FormatIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4" width="18" height="12" rx="2.5" />
+      <path d="M8.5 20H15.5M12 16V20" />
+    </Icon>
+  );
+}
+
+export function ExperienceIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="7.5" width="18" height="12.5" rx="2.5" />
+      <path d="M8.5 7.5V6A2.5 2.5 0 0 1 11 3.5H13A2.5 2.5 0 0 1 15.5 6V7.5M3 12.5C8.5 15.1 15.5 15.1 21 12.5" />
+    </Icon>
+  );
+}
+
 export function FilterIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M8.85746 12.5061C6.36901 10.6456 4.59564 8.59915 3.62734 7.44867C3.3276 7.09253 3.22938 6.8319 3.17033 6.3728C2.96811 4.8008 2.86701 4.0148 3.32795 3.5074C3.7889 3 4.60404 3 6.23433 3H17.7657C19.396 3 20.2111 3 20.672 3.5074C21.133 4.0148 21.0319 4.8008 20.8297 6.37281C20.7706 6.83191 20.6724 7.09254 20.3726 7.44867C19.403 8.60062 17.6261 10.6507 15.1326 12.5135C14.907 12.6821 14.7583 12.9567 14.7307 13.2614C14.4837 15.992 14.2559 17.4876 14.1141 18.2442C13.8853 19.4657 12.1532 20.2006 11.226 20.8563C10.6741 21.2466 10.0043 20.782 9.93278 20.1778C9.79643 19.0261 9.53961 16.6864 9.25927 13.2614C9.23409 12.9539 9.08486 12.6761 8.85746 12.5061Z" />
+      <path d="M4 7H20M7 12H17M10 17H14" />
     </Icon>
   );
 }
