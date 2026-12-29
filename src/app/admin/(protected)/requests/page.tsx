@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
-import { ExportButton } from "@/features/admin/components/export-button";
 import {
   ClockIcon,
   GoalIcon,
@@ -118,7 +117,6 @@ export default async function RequestsPage({
       <PageHeader
         title={shell.pages.requests.title}
         description={t.description}
-        actions={<ExportButton kind="requests" />}
       />
       {!data ? (
         <ErrorNotice>{t.loadListError}</ErrorNotice>
@@ -148,9 +146,10 @@ export default async function RequestsPage({
               <ListToolbar
                 searchLabel={records.list.search.label}
                 placeholder={records.list.search.placeholder}
-                clearKeys={["q", "status", "assignedTo", "goal", "format"]}
-                selects={[
+                filters={[
                   {
+                    // The tabs cover status; links may still pass one.
+                    chipOnly: true,
                     name: "status",
                     label: t.filter.status,
                     allLabel: t.filter.anyStatus,
@@ -236,7 +235,6 @@ export default async function RequestsPage({
                             icon={UserIcon}
                             href={`${PATH}/${String(item._id)}`}
                             title={item.fullName}
-                            subtitle={item.referenceCode}
                           />
                         </td>
                         <td>

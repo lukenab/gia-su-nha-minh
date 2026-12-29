@@ -1,5 +1,4 @@
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
-import { ExportButton } from "@/features/admin/components/export-button";
 import {
   BudgetIcon,
   ClockIcon,
@@ -21,7 +20,6 @@ import {
   ListTabs,
   PersonChip,
   PrimaryCell,
-  TwoLine,
   listStyles as list,
   renderTime,
 } from "@/features/admin/components/list-view";
@@ -86,7 +84,6 @@ export default async function ConnectionsPage({
       <PageHeader
         title={shell.pages.connections.title}
         description={t.description}
-        actions={<ExportButton kind="connections" />}
       />
       {!data ? (
         <ErrorNotice>{t.loadListError}</ErrorNotice>
@@ -122,8 +119,7 @@ export default async function ConnectionsPage({
               <ListToolbar
                 searchLabel={records.list.search.label}
                 placeholder={records.list.search.placeholder}
-                clearKeys={["q", "status", "confirmed"]}
-                selects={[
+                filters={[
                   {
                     name: "status",
                     label: t.filter.status,
@@ -178,15 +174,10 @@ export default async function ConnectionsPage({
                           icon={UserIcon}
                           href={`${PATH}/${String(item._id)}`}
                           title={item.learnerName}
-                          subtitle={item.requestCode}
                         />
                       </td>
                       <td>
-                        <PersonChip
-                          icon={TutorsIcon}
-                          tone="blue"
-                          title={item.tutorCode}
-                        >
+                        <PersonChip icon={TutorsIcon} tone="blue">
                           {item.tutorName}
                         </PersonChip>
                       </td>
@@ -213,15 +204,10 @@ export default async function ConnectionsPage({
                         )}
                       </td>
                       <td className={list.end}>
-                        <TwoLine
-                          main={
-                            <Ago
-                              value={item.statusUpdatedAt}
-                              now={now}
-                              locale={locale}
-                            />
-                          }
-                          sub={item.statusUpdatedBy}
+                        <Ago
+                          value={item.statusUpdatedAt}
+                          now={now}
+                          locale={locale}
                         />
                       </td>
                     </tr>

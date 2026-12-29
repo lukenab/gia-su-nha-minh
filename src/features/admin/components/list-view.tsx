@@ -1,7 +1,7 @@
 /*
  * Building blocks for the admin list pages (requests, tutors, connections):
- * status tabs with counts, the table frame, column heads, tags, two-line
- * cells and relative times. Server components; the interactive parts are in list-controls.tsx.
+ * status tabs with counts, the table frame, column heads, tags and
+ * relative times. Server components; the interactive parts are in list-controls.tsx.
  */
 import type { ReactNode } from "react";
 
@@ -70,14 +70,20 @@ type IconType = (props: IconProps) => ReactNode;
 export function ColumnHead({
   icon: Icon,
   end,
+  wideOnly,
   children,
 }: {
   icon: IconType;
   end?: boolean;
+  /** Hidden when the table is narrow; mark the cells too. */
+  wideOnly?: boolean;
   children: ReactNode;
 }) {
   return (
-    <th scope="col" className={end ? styles.end : undefined}>
+    <th
+      scope="col"
+      className={end ? styles.end : wideOnly ? styles.wideOnly : undefined}
+    >
       <span className={styles.columnHead}>
         <Icon size={17} />
         {children}
@@ -93,29 +99,24 @@ export function ColumnHead({
 export function PrimaryCell({
   href,
   title,
-  subtitle,
   icon: Icon,
 }: {
   href: string;
   title: ReactNode;
-  subtitle?: ReactNode;
   icon?: IconType;
 }) {
-  const text = (
-    <span className={styles.primary}>
-      <IntentLink href={href} className={styles.rowLink}>
-        {title}
-      </IntentLink>
-      {subtitle && <span className={styles.code}>{subtitle}</span>}
-    </span>
+  const link = (
+    <IntentLink href={href} className={styles.rowLink}>
+      {title}
+    </IntentLink>
   );
-  if (!Icon) return text;
+  if (!Icon) return link;
   return (
     <span className={styles.withTile}>
       <span className={styles.tile}>
         <Icon size={18} />
       </span>
-      {text}
+      {link}
     </span>
   );
 }
@@ -183,29 +184,18 @@ export function FeeTag({
 export function PersonChip({
   icon: Icon,
   tone,
-  title,
   children,
 }: {
   icon: IconType;
   tone: "blue" | "green";
-  title?: string;
   children: ReactNode;
 }) {
   return (
-    <span className={styles.chip} title={title}>
+    <span className={styles.chip}>
       <span className={tone === "blue" ? styles.tagBlue : styles.tagGreen}>
         <Icon size={15} />
       </span>
       {children}
-    </span>
-  );
-}
-
-export function TwoLine({ main, sub }: { main: ReactNode; sub?: ReactNode }) {
-  return (
-    <span className={styles.twoLine}>
-      <span>{main}</span>
-      {sub && <span className={styles.sub}>{sub}</span>}
     </span>
   );
 }

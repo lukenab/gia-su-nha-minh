@@ -151,7 +151,7 @@ const en: typeof vi = {
     },
     sort: { newest: "Newest first", oldest: "Oldest first" },
     filter: {
-      title: "Filter",
+      title: "Filters",
       remove: (label) => `Remove filter: ${label}`,
       clear: "Clear filters",
     },

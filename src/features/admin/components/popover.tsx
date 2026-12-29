@@ -8,7 +8,8 @@ const MARGIN = 12;
 
 /**
  * A button that opens a small panel of controls under it. The browser's
- * popover closes it on Escape or an outside click and returns the focus.
+ * popover closes it on Escape or an outside click and returns the focus;
+ * opening it moves the focus to its first control.
  */
 export function Popover({
   label,
@@ -72,7 +73,11 @@ export function Popover({
         className={`${styles.dropdownPanel} ${className}`}
         onToggle={(event) => {
           setOpen(event.newState === "open");
-          if (event.newState === "open") position();
+          if (event.newState !== "open") return;
+          position();
+          panelRef.current
+            ?.querySelector<HTMLElement>("select, input, button")
+            ?.focus();
         }}
       >
         {children}

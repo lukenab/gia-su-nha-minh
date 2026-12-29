@@ -1,7 +1,8 @@
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
-import { ExportButton } from "@/features/admin/components/export-button";
 import {
   ClockIcon,
+  ExperienceIcon,
+  FormatIcon,
   GoalIcon,
   InfoIcon,
   TutorsIcon,
@@ -18,7 +19,6 @@ import {
   ListTabs,
   PrimaryCell,
   SubjectTags,
-  TwoLine,
   listStyles as list,
   renderTime,
 } from "@/features/admin/components/list-view";
@@ -107,7 +107,6 @@ export default async function TutorsPage({
       <PageHeader
         title={shell.pages.tutors.title}
         description={t.description}
-        actions={<ExportButton kind="tutors" />}
       />
       {!data ? (
         <ErrorNotice>{t.loadListError}</ErrorNotice>
@@ -137,9 +136,10 @@ export default async function TutorsPage({
               <ListToolbar
                 searchLabel={records.list.search.label}
                 placeholder={records.list.search.placeholder}
-                clearKeys={["q", "status", "accepting", "area", "format"]}
-                selects={[
+                filters={[
                   {
+                    // The tabs cover status; links may still pass one.
+                    chipOnly: true,
                     name: "status",
                     label: t.filter.status,
                     allLabel: t.filter.anyStatus,
@@ -195,6 +195,12 @@ export default async function TutorsPage({
                   <tr>
                     <ColumnHead icon={TutorsIcon}>{t.columns.tutor}</ColumnHead>
                     <ColumnHead icon={GoalIcon}>{t.columns.areas}</ColumnHead>
+                    <ColumnHead icon={FormatIcon}>
+                      {t.columns.format}
+                    </ColumnHead>
+                    <ColumnHead icon={ExperienceIcon} wideOnly>
+                      {t.columns.experience}
+                    </ColumnHead>
                     <ColumnHead icon={InfoIcon}>{t.columns.status}</ColumnHead>
                     <ColumnHead icon={ClockIcon} end>
                       {t.columns.submitted}
@@ -227,21 +233,17 @@ export default async function TutorsPage({
                             icon={TutorsIcon}
                             href={`${PATH}/${String(item._id)}`}
                             title={item.fullName}
-                            subtitle={item.referenceCode}
                           />
                         </td>
                         <td>
-                          <TwoLine
-                            main={
-                              <SubjectTags
-                                values={item.teachingAreas}
-                                label={(area) =>
-                                  labelOf(labels.teachingArea, area)
-                                }
-                              />
-                            }
-                            sub={`${labelOf(labels.format, item.format)} · ${labelOf(labels.experience, item.experience)}`}
+                          <SubjectTags
+                            values={item.teachingAreas}
+                            label={(area) => labelOf(labels.teachingArea, area)}
                           />
+                        </td>
+                        <td>{labelOf(t.formats, item.format)}</td>
+                        <td className={list.wideOnly}>
+                          {labelOf(labels.experience, item.experience)}
                         </td>
                         <td>
                           <span className={adminStyles.statusCell}>
