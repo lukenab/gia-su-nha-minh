@@ -252,7 +252,6 @@ export default async function AdminHomePage({
   return (
     <>
       <PageHeader
-        eyebrow="Intake"
         title="Overview"
         description="What needs the team today, and how matching is going."
         actions={<RangePicker value={range} />}

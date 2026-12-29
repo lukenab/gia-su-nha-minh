@@ -390,6 +390,11 @@ test(
         /\/admin\/login/,
       );
 
+      // The header shows where a record sits, with one h1 per page.
+      const record = await page(`/admin/connections/${connectionId}`);
+      assert.match(record, /aria-label="Đường dẫn"/);
+      assert.match(record, /<a[^>]*href="\/admin\/connections"[^>]*>Kết nối</);
+
       // The new name comes back in a new cookie, which the header then shows.
       const renamed = await patch("/api/admin/account/profile", {
         name: "Trà Nguyễn",

@@ -5,7 +5,7 @@
 const vi = {
   metaTitle: "Quản trị | Gia Sư Nhà Mình",
   skip: "Chuyển đến nội dung chính",
-  brandLink: "Gia Sư Nhà Mình, trang tổng quan quản trị",
+  breadcrumb: "Đường dẫn",
   nav: {
     label: "Điều hướng quản trị",
     workflow: "Quy trình",
@@ -41,6 +41,7 @@ const vi = {
     close: "Đóng menu điều hướng",
   },
   search: {
+    title: "Tìm kiếm",
     open: "Mở ô tìm kiếm",
     label: "Tìm theo mã hoặc tên",
     placeholder: "Tìm kiếm",
@@ -60,9 +61,11 @@ const vi = {
   },
   account: {
     label: "Tài khoản",
-    trigger: (name: string) => `Tài khoản của ${name}`,
+    /** Starts with the visible name of the button. */
+    trigger: (name: string) => `Gia Sư Nhà Mình. Tài khoản của ${name}`,
+    profile: "Tài khoản",
     settings: "Cài đặt",
-    publicSite: "Mở trang công khai",
+    publicSite: "Trang công khai",
     newTab: "(mở trong thẻ mới)",
     signOut: "Đăng xuất",
     signingOut: "Đang đăng xuất...",
@@ -81,7 +84,7 @@ const vi = {
 const en: typeof vi = {
   metaTitle: "Admin | Gia Sư Nhà Mình",
   skip: "Skip to main content",
-  brandLink: "Gia Sư Nhà Mình, admin overview",
+  breadcrumb: "Breadcrumb",
   nav: {
     label: "Admin navigation",
     workflow: "Workflow",
@@ -120,6 +123,7 @@ const en: typeof vi = {
     close: "Close navigation",
   },
   search: {
+    title: "Search",
     open: "Open search",
     label: "Search by code or name",
     placeholder: "Search",
@@ -139,9 +143,10 @@ const en: typeof vi = {
   },
   account: {
     label: "Account",
-    trigger: (name) => `Account options for ${name}`,
+    trigger: (name) => `Gia Sư Nhà Mình. Account options for ${name}`,
+    profile: "Account",
     settings: "Settings",
-    publicSite: "Open public site",
+    publicSite: "Public site",
     newTab: "(opens in a new tab)",
     signOut: "Sign out",
     signingOut: "Signing out...",

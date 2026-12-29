@@ -141,13 +141,11 @@ export function TutorStatus({
 }
 
 export function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
   back,
 }: {
-  eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -161,7 +159,6 @@ export function PageHeader({
             ← {back.label}
           </Link>
         )}
-        {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>

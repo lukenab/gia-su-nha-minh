@@ -105,7 +105,6 @@ export default async function RequestsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Intake"
         title="Learner requests"
         description="Requests sent from the learner form. Open one to contact the learner and find a tutor."
         actions={<ExportButton kind="requests" />}

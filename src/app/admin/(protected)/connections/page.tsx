@@ -77,7 +77,6 @@ export default async function ConnectionsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Matching"
         title="Connections"
         description="Tutors reviewed or introduced for each request. To add one, open a contacted learner request and choose a tutor."
         actions={<ExportButton kind="connections" />}

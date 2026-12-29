@@ -33,6 +33,11 @@
 .back:hover {
   color: var(--ink);
 }
+@media (min-width: 641px) {
+  .back {
+    display: none;
+  }
+}
 .headerRow {
   display: flex;
   flex-wrap: wrap;

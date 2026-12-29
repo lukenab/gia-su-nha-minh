@@ -137,7 +137,7 @@ try {
     .getByRole("button", { name: "Close navigation", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Account options for Thanh Trà", exact: true })
+    .getByRole("button", { name: "Account options for Thanh Trà" })
     .click();
   await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await page.waitForURL(/\/admin\/login\?status=signed_out/);

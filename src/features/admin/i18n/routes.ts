@@ -4,7 +4,7 @@ export type AdminPageKey = keyof AdminMessages["shell"]["pages"];
 
 /**
  * Pages whose content is translated. For these the shell shows the page title
- * as the `h1` in the header and marks <main> with the chosen language; the
+ * as the `h1` in the header breadcrumb and marks <main> with the chosen language; the
  * page itself must not render an `h1`. Every other page is still English and
  * keeps its own `h1`. To convert a page, translate it and add its path here.
  */

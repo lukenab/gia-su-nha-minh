@@ -100,7 +100,6 @@ export default async function TutorsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Intake"
         title="Tutor profiles"
         description="Tutors fill in these profiles themselves. Only profiles the team has reviewed and approved can be introduced."
         actions={<ExportButton kind="tutors" />}

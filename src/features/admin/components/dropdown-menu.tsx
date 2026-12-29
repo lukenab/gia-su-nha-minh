@@ -32,6 +32,7 @@ export function DropdownMenu({
   trigger,
   header,
   groups,
+  align = "end",
   className = "",
 }: {
   label: string;
@@ -40,6 +41,8 @@ export function DropdownMenu({
   trigger: ReactNode;
   header?: ReactNode;
   groups: DropdownItem[][];
+  /** Which edge of the trigger the menu lines up with. */
+  align?: "start" | "end";
   className?: string;
 }) {
   const menuId = `${useId()}-menu`;
@@ -61,7 +64,10 @@ export function DropdownMenu({
         : below;
     const left = Math.max(
       VIEWPORT_MARGIN,
-      Math.min(rect.right - width, window.innerWidth - width - VIEWPORT_MARGIN),
+      Math.min(
+        align === "start" ? rect.left : rect.right - width,
+        window.innerWidth - width - VIEWPORT_MARGIN,
+      ),
     );
     menu.style.top = `${top}px`;
     menu.style.left = `${left}px`;

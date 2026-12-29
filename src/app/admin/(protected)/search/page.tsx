@@ -38,7 +38,7 @@ export default async function SearchPage({
   if (!q) {
     return (
       <>
-        <PageHeader eyebrow="Search" title="Search" />
+        <PageHeader title="Search" />
         <Card>
           <EmptyState title="Type a code or a name">
             Use the search box at the top to find learner requests, tutor
@@ -63,7 +63,7 @@ export default async function SearchPage({
   } catch {
     return (
       <>
-        <PageHeader eyebrow="Search" title={`Results for “${q}”`} />
+        <PageHeader title={`Results for “${q}”`} />
         <ErrorNotice>
           Could not search MongoDB. Please try again later.
         </ErrorNotice>
@@ -77,7 +77,6 @@ export default async function SearchPage({
   return (
     <>
       <PageHeader
-        eyebrow="Search"
         title={`Results for “${q}”`}
         description="Matches by reference code or name. Open a section to see every result with its filters."
       />

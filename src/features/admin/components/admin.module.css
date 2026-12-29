@@ -9,7 +9,6 @@
   --muted: #63666d;
   --line: #e7e7e4;
   --line-strong: #d5d5d1;
-  --frame: #e6e5e2;
   --side: #f7f7f5;
   --bg: #fff;
   --surface: #fff;
@@ -35,12 +34,8 @@
   --neutral-soft: #f3f3f1;
   --body: var(--admin-font), "Segoe UI", Arial, sans-serif;
   --display: var(--body);
-  --sidebar: 224px;
-  /* Space around the desktop frame; 0 where there is no frame. */
-  --frame-gap: 0px;
-  --header-height: 58px;
-  /* From the top of the window to the bottom of the sticky header. */
-  --header: calc(var(--frame-gap) + var(--header-height));
+  --sidebar: 256px;
+  --header: 58px;
   /* Height of the bottom tab bar; 0 where it is not shown. */
   --tab-bar: 0px;
   /* One type scale for the whole admin area. */
@@ -107,9 +102,10 @@
 
 /*
  * The document itself scrolls (sticky elements, anchors and Next's scroll
- * restoration rely on it). On desktop the rounded frame is only drawn: the
- * sidebar is fixed, the header sticks to the frame's top edge, and a fixed
- * overlay (.root::after) paints the border and covers what scrolls past it.
+ * restoration rely on it). On desktop the sidebar is fixed on a grey ground
+ * and the content reaches the right and bottom edges of the window. Its one
+ * rounded corner is drawn by a fixed overlay (.root::after), which also
+ * covers what scrolls past that corner.
  */
 html:has(.root) {
   scroll-padding: 70px 0 16px;
@@ -117,11 +113,6 @@ html:has(.root) {
 @media (max-width: 640px) {
   html:has(.root) {
     scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom));
-  }
-}
-@media (min-width: 960px) {
-  html:has(.root) {
-    scroll-padding: 84px 0 26px;
   }
 }
 /* Page scrollbar and overscroll area follow the admin theme. */
@@ -134,11 +125,10 @@ html:has(.root[data-theme="dark"]) body {
 
 .sidebar {
   position: fixed;
-  inset: var(--frame-gap) auto var(--frame-gap) var(--frame-gap);
+  inset: 0 auto 0 0;
   z-index: 20;
   display: none;
   width: var(--sidebar);
-  border-right: 1px solid var(--line);
   background: var(--side);
 }
 .body {
@@ -158,7 +148,7 @@ html:has(.root[data-theme="dark"]) body {
 }
 @media (max-width: 640px) {
   .root {
-    --header-height: 56px;
+    --header: 56px;
     --tab-bar: calc(61px + env(safe-area-inset-bottom));
   }
   .main {
@@ -168,16 +158,9 @@ html:has(.root[data-theme="dark"]) body {
     display: none !important;
   }
 }
-@media (max-width: 959px) {
-  .sidebarToggle {
-    display: none !important;
-  }
-}
 @media (min-width: 960px) {
   .root {
-    --frame-gap: 14px;
-    padding: var(--frame-gap);
-    background: var(--frame);
+    background: var(--side);
   }
   .root[data-collapsed="true"] {
     --sidebar: 64px;
@@ -185,19 +168,20 @@ html:has(.root[data-theme="dark"]) body {
   .root::after {
     content: "";
     position: fixed;
-    inset: var(--frame-gap);
+    inset: 0 0 0 var(--sidebar);
     z-index: 30;
-    border: 1px solid var(--line-strong);
-    border-radius: 18px;
-    box-shadow: 0 0 0 40px var(--frame);
+    border: solid var(--line-strong);
+    border-width: 1px 0 0 1px;
+    border-radius: 16px 0 0;
+    /* Fills the corner outside the curve; the clip keeps it off the sidebar. */
+    box-shadow: 0 0 0 16px var(--side);
+    clip-path: inset(0);
     pointer-events: none;
   }
   .sidebar {
     display: block;
   }
   .body {
-    min-height: calc(100vh - 2 * var(--frame-gap));
-    min-height: calc(100dvh - 2 * var(--frame-gap));
     margin-left: var(--sidebar);
     padding: 0;
   }
@@ -217,16 +201,38 @@ html:has(.root[data-theme="dark"]) body {
   padding: 12px 10px;
   overflow-y: auto;
 }
-.brand {
+.sidebarHead {
   display: flex;
   align-items: center;
   flex: none;
-  min-height: 44px;
-  padding: 0 8px;
+  gap: 6px;
+}
+/* The brand opens the account menu. */
+.brand,
+.headerBrand {
+  display: flex;
+  align-items: center;
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--card);
+  color: var(--muted);
   box-shadow: var(--shadow);
+  font: inherit;
+  cursor: pointer;
+}
+.brand {
+  flex: 1;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.brand:hover,
+.brand[aria-expanded="true"],
+.headerBrand:hover,
+.headerBrand[aria-expanded="true"] {
+  border-color: var(--line-strong);
+  color: var(--ink);
 }
 /* Sidebar navigation: quiet text, neutral selection, count badges. */
 .nav {
@@ -317,9 +323,17 @@ html:has(.root[data-theme="dark"]) body {
 }
 /* Icons only: names stay available as tooltips and to screen readers. */
 @media (min-width: 960px) {
+  .root[data-collapsed="true"] .sidebarHead {
+    flex-direction: column;
+  }
   .root[data-collapsed="true"] .sidebar .brand {
+    flex: none;
     justify-content: center;
+    width: 44px;
     padding: 0;
+  }
+  .root[data-collapsed="true"] .sidebar .brand > svg {
+    display: none;
   }
   .root[data-collapsed="true"] .sidebar .navLink {
     justify-content: center;
@@ -405,13 +419,13 @@ html:has(.root[data-theme="dark"]) body {
 
 .header {
   position: sticky;
-  top: var(--frame-gap);
+  top: 0;
   z-index: 10;
   display: flex;
   align-items: center;
   flex: none;
   gap: 5px;
-  height: var(--header-height);
+  height: var(--header);
   padding: 0 10px 0 12px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
@@ -429,38 +443,100 @@ html:has(.root[data-theme="dark"]) body {
     gap: 8px;
   }
   .header {
-    padding: 0 18px 0 14px;
+    padding: 0 18px;
   }
 }
-.root .headerTitle {
-  min-width: 0;
-  margin-left: 4px;
-  overflow: hidden;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* Below 960px: only the mark, there is no sidebar to hold the brand. */
 .headerBrand {
-  display: inline-flex;
   flex: none;
+  gap: 3px;
+  min-height: 40px;
+  padding: 0 5px 0 4px;
 }
-/* Phones: full titles may take two lines; the brand is only the mark. */
-@media (max-width: 640px) {
-  .root .headerTitle {
-    margin-left: 0;
-    font-size: 15px;
-    white-space: normal;
-    text-wrap: balance;
-  }
-  .headerBrand > span > span {
-    display: none;
+.headerBrand > span > span {
+  display: none;
+}
+@media (pointer: coarse) {
+  .headerBrand {
+    min-height: 44px;
   }
 }
 @media (min-width: 960px) {
   .headerBrand {
     display: none;
+  }
+}
+.breadcrumb {
+  min-width: 0;
+  margin-left: 4px;
+}
+.breadcrumb ol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-lg);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.breadcrumb li {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  color: var(--muted);
+}
+.breadcrumb svg {
+  flex: none;
+}
+.breadcrumb a {
+  font-weight: 500;
+}
+.breadcrumb a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.root .breadcrumb [aria-current="page"] {
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+.breadcrumb .crumbRecord {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.crumbRecord > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 859px) {
+  .breadcrumb .crumbGroup {
+    display: none;
+  }
+}
+/* Phones: only the page, on two lines if needed; records keep a back link. */
+@media (max-width: 640px) {
+  .breadcrumb ol {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .breadcrumb .crumbRecord {
+    display: none;
+  }
+  .breadcrumb .crumbPage {
+    flex: 0 1 auto;
+  }
+}
+@media (min-width: 960px) {
+  /* In line with the page content below. */
+  .header {
+    padding-left: 32px;
+  }
+  .breadcrumb {
+    margin-left: 0;
   }
 }
 .iconButton {
@@ -536,18 +612,6 @@ html:has(.root[data-theme="dark"]) body {
       transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
-.headerSeparator {
-  flex: none;
-  width: 1px;
-  height: 38px;
-  margin-left: 2px;
-  background: var(--line);
-}
-@media (min-width: 641px) {
-  .headerSeparator {
-    margin-left: 4px;
-  }
-}
 /* Header search (form to /admin/search); collapses to an icon below 960px. */
 .headerSearch {
   display: flex;
@@ -563,7 +627,7 @@ html:has(.root[data-theme="dark"]) body {
   min-height: 38px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: 10px;
   background: var(--card);
   box-shadow: var(--shadow);
   color: var(--muted);
@@ -819,29 +883,6 @@ html:has(.root[data-theme="dark"]) body {
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.accountTrigger {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: 4px;
-  min-height: 40px;
-  padding: 2px 4px 2px 2px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.accountTrigger:hover,
-.accountTrigger[aria-expanded="true"] {
-  background: var(--hover);
-}
-@media (pointer: coarse) {
-  .accountTrigger {
-    min-height: 44px;
-  }
-}
-
 /* mobile drawer (native <dialog>: Escape, focus trap, focus return) */
 .drawer {
   position: fixed;
@@ -858,7 +899,7 @@ html:has(.root[data-theme="dark"]) body {
   color: var(--ink);
   box-shadow: 0 0 60px rgba(10, 12, 16, 0.35);
 }
-.drawer .brand {
+.drawer .sidebarHead {
   margin-right: 50px;
 }
 .drawer::backdrop {
@@ -894,7 +935,7 @@ html:has(.root[data-theme="dark"]) body {
   margin-bottom: 22px;
 }
 .root .pageHeader h1 {
-  margin: 5px 0 4px;
+  margin: 0 0 4px;
   color: var(--ink);
   font-size: var(--text-xl);
   font-weight: 750;
@@ -913,14 +954,6 @@ html:has(.root[data-theme="dark"]) body {
   font-size: var(--text-sm);
   line-height: 1.5;
 }
-.eyebrow {
-  display: block;
-  color: var(--primary);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
 .headerActions {
   display: flex;
   flex-wrap: wrap;
@@ -934,15 +967,11 @@ html:has(.root[data-theme="dark"]) body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "eyebrow ."
     "title action"
     "description .";
   align-items: center;
   column-gap: 24px;
   row-gap: 0;
-}
-.connectionsHeader .eyebrow {
-  grid-area: eyebrow;
 }
 .connectionsHeader h1 {
   grid-area: title;
@@ -959,7 +988,6 @@ html:has(.root[data-theme="dark"]) body {
   .connectionsHeader {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "eyebrow"
       "title"
       "description"
       "action";
@@ -1711,7 +1739,6 @@ a.stat:hover {
   --muted: #a5a9b2;
   --line: #2d3138;
   --line-strong: #434851;
-  --frame: #0c0d0f;
   --side: #141619;
   --bg: #191b1f;
   --surface: #21242a;
@@ -1863,7 +1890,7 @@ a.stat:hover {
   color: color-mix(in srgb, var(--danger) 55%, var(--muted));
 }
 .accountDropdown {
-  width: 236px;
+  width: 272px;
 }
 .accountDropdown .dropdownItem {
   min-height: 40px;

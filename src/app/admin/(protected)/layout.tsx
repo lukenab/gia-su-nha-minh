@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import { requireAdminSession } from "@/features/admin-auth/server/guard";
 import { AdminShell } from "@/features/admin/components/admin-shell";
+import { BreadcrumbProvider } from "@/features/admin/components/breadcrumb";
 import { adminFontVariables } from "@/features/admin/fonts";
 import { AdminLocaleProvider } from "@/features/admin/i18n/client";
 import { adminMessages } from "@/features/admin/i18n/messages";
@@ -32,16 +33,18 @@ export default async function AdminLayout({
   return (
     <div className={adminFontVariables}>
       <AdminLocaleProvider locale={locale}>
-        <AdminShell
-          operator={session.operator}
-          email={
-            session.method === "local"
-              ? adminMessages[locale].shell.account.localSignIn
-              : session.email
-          }
-        >
-          {children}
-        </AdminShell>
+        <BreadcrumbProvider>
+          <AdminShell
+            operator={session.operator}
+            email={
+              session.method === "local"
+                ? adminMessages[locale].shell.account.localSignIn
+                : session.email
+            }
+          >
+            {children}
+          </AdminShell>
+        </BreadcrumbProvider>
       </AdminLocaleProvider>
     </div>
   );

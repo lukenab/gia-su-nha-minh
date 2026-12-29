@@ -20,6 +20,7 @@ import Link from "next/link";
 
 import { formatDateTime } from "@/shared/lib/format";
 
+import { RecordCrumbs } from "./breadcrumb";
 import { CopyButton } from "./detail-controls";
 import styles from "./detail.module.css";
 import { Ago } from "./list-view";
@@ -34,13 +35,15 @@ export function DetailHeader({
   actions,
 }: {
   back: { href: string; label: string };
-  title: ReactNode;
+  title: string;
   code: string;
   meta?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <header className={styles.header}>
+      <RecordCrumbs parent={back} label={title} />
+      {/* Phones: the header has no room for the full breadcrumb. */}
       <Link className={styles.back} href={back.href}>
         <ArrowLeft size={14} aria-hidden="true" />
         {back.label}

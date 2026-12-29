@@ -14,9 +14,11 @@ import {
 
 import { useAdminLocale, useT } from "@/features/admin/i18n/client";
 import { convertedPage, type AdminPageKey } from "@/features/admin/i18n/routes";
+import { settingsTabHref } from "@/features/admin/settings-page";
 import { BrandLockup } from "@/shared/brand/brand-lockup";
 
 import styles from "./admin.module.css";
+import { Breadcrumb } from "./breadcrumb";
 import { DropdownMenu } from "./dropdown-menu";
 import { HeaderSearch } from "./header-search";
 import {
@@ -32,6 +34,7 @@ import {
   SidebarToggleIcon,
   SunIcon,
   TutorsIcon,
+  UserIcon,
   type IconProps,
 } from "./icons";
 import { NotificationMenu } from "./notification-menu";
@@ -72,6 +75,8 @@ const GROUPS: { heading?: "workflow" | "system"; items: NavItem[] }[] = [
   { heading: "workflow", items: WORKFLOW },
   { heading: "system", items: SYSTEM },
 ];
+/** Reached from the header search only, so it is not in the navigation. */
+const SEARCH_HREF = "/admin/search";
 /** Bottom bar on phones; settings are in the account menu there. */
 const TABS = [OVERVIEW, ...WORKFLOW];
 
@@ -154,10 +159,14 @@ function NavLink({
 }
 
 function Sidebar({
+  accountMenu,
+  toggle,
   onNavigate,
   counts,
   iconsOnly,
 }: {
+  accountMenu: ReactNode;
+  toggle?: ReactNode;
   onNavigate?: () => void;
   counts: NavCounts | null;
   iconsOnly?: boolean;
@@ -165,15 +174,10 @@ function Sidebar({
   const t = useT().shell;
   return (
     <div className={styles.sidebarInner}>
-      <Link
-        href="/admin"
-        className={styles.brand}
-        aria-label={t.brandLink}
-        title={iconsOnly ? "Gia Sư Nhà Mình" : undefined}
-        onClick={onNavigate}
-      >
-        <BrandLockup />
-      </Link>
+      <div className={styles.sidebarHead}>
+        {accountMenu}
+        {toggle}
+      </div>
       <nav className={styles.nav} aria-label={t.nav.label}>
         {GROUPS.map(({ heading, items }) => (
           <div className={styles.navGroup} key={heading ?? "top"}>
@@ -214,37 +218,38 @@ function initialsOf(name: string) {
   return letters.toUpperCase();
 }
 
+/** Opens from the brand: at the top of the sidebar, and in the header below 960px. */
 function AccountMenu({
+  className,
   operator,
   email,
   signingOut,
   onSignOut,
 }: {
+  className: string;
   operator: string;
   email: string;
   signingOut: boolean;
   onSignOut: () => void;
 }) {
   const t = useT().shell.account;
-  const avatar = (
-    <span className={styles.avatar} aria-hidden="true">
-      {initialsOf(operator)}
-    </span>
-  );
   return (
     <DropdownMenu
       label={t.label}
       triggerLabel={t.trigger(operator)}
-      triggerClassName={styles.accountTrigger}
+      triggerClassName={className}
+      align="start"
       trigger={
         <>
-          {avatar}
+          <BrandLockup />
           <ChevronsIcon size={16} />
         </>
       }
       header={
         <div className={styles.accountSummary}>
-          {avatar}
+          <span className={styles.avatar} aria-hidden="true">
+            {initialsOf(operator)}
+          </span>
           <span className={styles.accountSummaryCopy}>
             <strong>{operator}</strong>
             <span>{email}</span>
@@ -253,6 +258,11 @@ function AccountMenu({
       }
       groups={[
         [
+          {
+            label: t.profile,
+            icon: UserIcon,
+            href: settingsTabHref("account"),
+          },
           { label: t.settings, icon: SettingsIcon, href: "/admin/settings" },
           {
             label: t.publicSite,
@@ -260,9 +270,12 @@ function AccountMenu({
             href: "/",
             newTabHint: t.newTab,
           },
+        ],
+        [
           {
             label: signingOut ? t.signingOut : t.signOut,
             icon: LogOutIcon,
+            tone: "danger",
             onSelect: signingOut ? undefined : onSignOut,
           },
         ],
@@ -291,6 +304,10 @@ export function AdminShell({
   const [signingOut, setSigningOut] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
   const converted = convertedPage(pathname);
+  const openGroup = GROUPS.find(({ items }) =>
+    items.some((item) => isActive(item, pathname)),
+  );
+  const openPage = openGroup?.items.find((item) => isActive(item, pathname));
 
   function closeDrawer() {
     if (drawerRef.current?.open) drawerRef.current.close();
@@ -329,6 +346,17 @@ export function AdminShell({
     }
   }
 
+  const accountMenu = (className: string) => (
+    <AccountMenu
+      key={pathname}
+      className={className}
+      operator={operator}
+      email={email}
+      signingOut={signingOut}
+      onSignOut={signOut}
+    />
+  );
+
   return (
     // The script below may set the theme and sidebar width before hydration.
     <div
@@ -352,7 +380,23 @@ export function AdminShell({
         className={styles.sidebar}
         aria-label={t.sidebar.label}
       >
-        <Sidebar counts={summary.counts} iconsOnly={collapsed} />
+        <Sidebar
+          accountMenu={accountMenu(styles.brand)}
+          toggle={
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={collapsed ? t.sidebar.expand : t.sidebar.collapse}
+              aria-controls="admin-sidebar"
+              title={collapsed ? t.sidebar.expand : t.sidebar.collapse}
+              onClick={toggleCollapsed}
+            >
+              <SidebarToggleIcon />
+            </button>
+          }
+          counts={summary.counts}
+          iconsOnly={collapsed}
+        />
       </aside>
 
       <dialog
@@ -372,21 +416,15 @@ export function AdminShell({
         >
           <CloseIcon />
         </button>
-        <Sidebar onNavigate={closeDrawer} counts={summary.counts} />
+        <Sidebar
+          accountMenu={accountMenu(styles.brand)}
+          onNavigate={closeDrawer}
+          counts={summary.counts}
+        />
       </dialog>
 
       <div className={styles.body}>
         <header className={styles.header}>
-          <button
-            type="button"
-            className={`${styles.iconButton} ${styles.sidebarToggle}`}
-            aria-label={collapsed ? t.sidebar.expand : t.sidebar.collapse}
-            aria-controls="admin-sidebar"
-            title={collapsed ? t.sidebar.expand : t.sidebar.collapse}
-            onClick={toggleCollapsed}
-          >
-            <SidebarToggleIcon />
-          </button>
           <button
             type="button"
             className={`${styles.iconButton} ${styles.menuButton}`}
@@ -399,17 +437,21 @@ export function AdminShell({
           >
             <Menu size={19} strokeWidth={1.6} aria-hidden="true" />
           </button>
-          {converted ? (
-            <h1 className={styles.headerTitle}>{t.pages[converted].title}</h1>
-          ) : (
-            <Link
-              href="/admin"
-              className={styles.headerBrand}
-              aria-label={t.brandLink}
-            >
-              <BrandLockup />
-            </Link>
-          )}
+          {accountMenu(styles.headerBrand)}
+          <Breadcrumb
+            label={t.breadcrumb}
+            group={openGroup?.heading && t.nav[openGroup.heading]}
+            page={
+              openPage
+                ? {
+                    label: t.pages[openPage.page].title,
+                    href: openPage.href,
+                  }
+                : { label: t.search.title, href: SEARCH_HREF }
+            }
+            isPageOpen={!openPage || pathname === openPage.href}
+            heading={converted !== null}
+          />
           <div className={styles.headerActionsEnd}>
             <Suspense fallback={null}>
               <HeaderSearch />
@@ -426,14 +468,6 @@ export function AdminShell({
                 <MoonIcon className={styles.moon} />
               </span>
             </button>
-            <div className={styles.headerSeparator} aria-hidden="true" />
-            <AccountMenu
-              key={pathname}
-              operator={operator}
-              email={email}
-              signingOut={signingOut}
-              onSignOut={signOut}
-            />
           </div>
         </header>
         {signOutFailed && (
