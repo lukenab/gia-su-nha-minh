@@ -10,12 +10,17 @@ const vi = {
     notifications: "Thông báo",
     account: "Tài khoản",
   },
-  pending: {
-    tag: "Chưa áp dụng",
-    note: "Các lựa chọn ghi Chưa áp dụng sẽ hoạt động khi trang liên quan hoàn thiện.",
+  about: {
+    appearance: "Các lựa chọn được lưu trên trình duyệt này.",
+    workflow: "Áp dụng chung cho cả nhóm sau khi lưu.",
+    notifications:
+      "Các lựa chọn sẽ có hiệu lực khi tính năng thông báo hoàn thiện.",
+    account: "Tên hiển thị, thông tin đăng nhập và mật khẩu.",
   },
+  pending: "Chưa áp dụng",
   appearance: {
-    intro: "Ngôn ngữ và chủ đề được lưu trên trình duyệt này.",
+    display: "Hiển thị",
+    lists: "Danh sách và thống kê",
     language: {
       title: "Ngôn ngữ",
       hint: "Một số trang quản trị hiện chỉ có tiếng Anh.",
@@ -40,7 +45,8 @@ const vi = {
     },
   },
   workflow: {
-    intro: "Áp dụng chung cho cả nhóm sau khi lưu.",
+    rules: "Quy trình kết nối",
+    matching: "Giới thiệu gia sư",
     deadline: {
       title: "Hạn liên hệ người học",
       hint: (hours: number) =>
@@ -76,6 +82,7 @@ const vi = {
     latestLoaded: "Đã tải giá trị mới nhất.",
   },
   notifications: {
+    list: "Thông báo cho quản trị viên",
     requests: {
       title: "Yêu cầu mới của người học",
       hint: "Khi người học gửi yêu cầu.",
@@ -94,6 +101,8 @@ const vi = {
     },
   },
   account: {
+    profile: "Thông tin tài khoản",
+    security: "Đăng nhập và bảo mật",
     loadError: "Không thể tải thông tin tài khoản. Vui lòng thử lại sau.",
     name: {
       title: "Tên hiển thị",
@@ -109,9 +118,9 @@ const vi = {
       title: "Phương thức đăng nhập",
       password: "Email và mật khẩu",
       local: "Đăng nhập cục bộ",
+      last: (time: string) => `Đăng nhập gần nhất: ${time}.`,
     },
     created: "Ngày tạo tài khoản",
-    lastSignIn: "Đăng nhập gần nhất",
     none: "Chưa có dữ liệu",
     password: {
       title: "Mật khẩu",
@@ -159,12 +168,16 @@ const en: typeof vi = {
     notifications: "Notifications",
     account: "Account",
   },
-  pending: {
-    tag: "Not available yet",
-    note: "Options marked Not available yet will work once the related page is finished.",
+  about: {
+    appearance: "These choices are saved in this browser.",
+    workflow: "Shared by the whole team once saved.",
+    notifications: "These choices take effect once notifications are finished.",
+    account: "Display name, sign-in details and password.",
   },
+  pending: "Not available yet",
   appearance: {
-    intro: "Language and theme are saved in this browser.",
+    display: "Display",
+    lists: "Lists and statistics",
     language: {
       title: "Language",
       hint: "Some admin pages are currently in English only.",
@@ -189,7 +202,8 @@ const en: typeof vi = {
     },
   },
   workflow: {
-    intro: "Shared by the whole team once saved.",
+    rules: "Connection workflow",
+    matching: "Introducing tutors",
     deadline: {
       title: "Learner contact deadline",
       hint: (hours) =>
@@ -224,6 +238,7 @@ const en: typeof vi = {
     latestLoaded: "Latest values loaded.",
   },
   notifications: {
+    list: "Notifications for administrators",
     requests: {
       title: "New learner requests",
       hint: "When a learner submits a request.",
@@ -242,6 +257,8 @@ const en: typeof vi = {
     },
   },
   account: {
+    profile: "Account details",
+    security: "Sign-in and security",
     loadError: "Could not load your account. Please try again later.",
     name: {
       title: "Display name",
@@ -257,9 +274,9 @@ const en: typeof vi = {
       title: "Sign-in method",
       password: "Email and password",
       local: "Local sign-in",
+      last: (time) => `Last sign-in: ${time}.`,
     },
     created: "Account created",
-    lastSignIn: "Last sign-in",
     none: "No data yet",
     password: {
       title: "Password",

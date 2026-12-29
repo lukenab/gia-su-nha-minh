@@ -11,17 +11,24 @@ import {
   AppearancePanel,
   NotificationsPanel,
 } from "@/features/admin/components/settings-panels";
-import { SettingRow } from "@/features/admin/components/settings-parts";
+import {
+  SettingRow,
+  SettingsCard,
+} from "@/features/admin/components/settings-parts";
 import { SettingsRail } from "@/features/admin/components/settings-rail";
 import styles from "@/features/admin/components/settings.module.css";
-import { adminStyles } from "@/features/admin/components/ui";
 import { WorkflowForm } from "@/features/admin/components/workflow-form";
 import { getAdminMessages } from "@/features/admin/i18n/server";
+import { getDisplayPreferences } from "@/features/admin/server/preferences";
 import { getAdminSettings } from "@/features/admin/server/settings";
-import { parseSettingsTab } from "@/features/admin/settings-page";
+import { initialsOf, parseSettingsTab } from "@/features/admin/settings-page";
 import { formatDateTime } from "@/shared/lib/format";
 
 export const dynamic = "force-dynamic";
+
+async function DisplayPanel() {
+  return <AppearancePanel {...await getDisplayPreferences()} />;
+}
 
 async function WorkflowPanel() {
   const actor = await requireAdminPage();
@@ -46,49 +53,56 @@ async function AccountPanel() {
         {t.loadError}
       </p>
     );
-  const facts = [
-    {
-      id: "method",
-      title: t.method.title,
-      value:
-        identity.method === "password" ? t.method.password : t.method.local,
-    },
-    {
-      id: "created",
-      title: t.created,
-      value: account.createdAt ? formatDateTime(account.createdAt) : t.none,
-    },
-    {
-      id: "last-sign-in",
-      title: t.lastSignIn,
-      value: account.lastLoginAt ? formatDateTime(account.lastLoginAt) : t.none,
-    },
-  ];
   return (
     <>
-      <DisplayNameForm initial={account.name} />
-      <SettingRow id="email" title={t.email.title} hint={t.email.hint}>
-        <span className={styles.rowValue}>{account.email}</span>
-      </SettingRow>
-      {facts.map(({ id, title, value }) => (
-        <SettingRow key={id} id={id} title={title}>
-          <span className={styles.rowValue}>{value}</span>
+      <SettingsCard title={t.profile}>
+        <div className={styles.person}>
+          <span aria-hidden="true">{initialsOf(account.name)}</span>
+          <div>
+            <strong>{account.name}</strong>
+            <p>{account.email}</p>
+          </div>
+        </div>
+        <DisplayNameForm initial={account.name} />
+        <SettingRow id="email" title={t.email.title} hint={t.email.hint}>
+          <span className={styles.rowValue}>{account.email}</span>
         </SettingRow>
-      ))}
-      <PasswordForm
-        email={account.email}
-        changedAt={
-          account.passwordUpdatedAt
-            ? formatDateTime(account.passwordUpdatedAt)
-            : null
-        }
-      />
+        <SettingRow id="created" title={t.created}>
+          <span className={styles.rowValue}>
+            {account.createdAt ? formatDateTime(account.createdAt) : t.none}
+          </span>
+        </SettingRow>
+      </SettingsCard>
+      <SettingsCard title={t.security}>
+        <SettingRow
+          id="method"
+          title={t.method.title}
+          hint={
+            account.lastLoginAt &&
+            t.method.last(formatDateTime(account.lastLoginAt))
+          }
+        >
+          <span className={styles.rowValue}>
+            {identity.method === "password"
+              ? t.method.password
+              : t.method.local}
+          </span>
+        </SettingRow>
+        <PasswordForm
+          email={account.email}
+          changedAt={
+            account.passwordUpdatedAt
+              ? formatDateTime(account.passwordUpdatedAt)
+              : null
+          }
+        />
+      </SettingsCard>
     </>
   );
 }
 
 const PANELS = {
-  appearance: AppearancePanel,
+  appearance: DisplayPanel,
   workflow: WorkflowPanel,
   notifications: NotificationsPanel,
   account: AccountPanel,
@@ -107,10 +121,8 @@ export default async function SettingsPage({
     <div className={styles.settings}>
       <SettingsRail active={tab} />
       <section className={styles.panel} aria-labelledby="settings-group">
-        {/* The rail already shows the name of the open group. */}
-        <h2 className={adminStyles.srOnly} id="settings-group">
-          {t.groups[tab]}
-        </h2>
+        <h2 id="settings-group">{t.groups[tab]}</h2>
+        <p className={styles.about}>{t.about[tab]}</p>
         <Panel />
       </section>
     </div>
