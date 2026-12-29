@@ -264,8 +264,9 @@ export function describeSla(sla: ResponseSla) {
 export function statusOptions<K extends WorkflowKind>(
   kind: K,
   from: StatusOf[K],
+  labelSet: StatusLabels = statusLabels,
 ) {
-  const labels = statusLabels[kind] as Record<string, string>;
+  const labels = labelSet[kind] as Record<string, string>;
   return nextStatuses(kind, from)
     .filter((value) => kind !== "connection" || value !== "CONFIRMED")
     .map((value) => ({

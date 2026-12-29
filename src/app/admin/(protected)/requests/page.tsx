@@ -1,57 +1,66 @@
-import Link from "next/link";
+import { cookies } from "next/headers";
 
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
-import { ExportButton } from "@/features/admin/components/export-button";
+import { ListPager } from "@/features/admin/components/list-controls";
+import { ListEmpty, renderTime } from "@/features/admin/components/list-view";
 import {
-  ListPager,
-  ListToolbar,
-} from "@/features/admin/components/list-controls";
+  RequestList,
+  type RequestRow,
+} from "@/features/admin/components/request-list";
 import {
-  Ago,
-  Empty,
-  Initials,
-  ListEmpty,
-  ListFrame,
-  ListTabs,
-  PrimaryCell,
-  listStyles as list,
-  renderTime,
-} from "@/features/admin/components/list-view";
+  REQUEST_LIST_COOKIE,
+  parseRequestListPreferences,
+} from "@/features/admin/components/request-preferences";
+import { ErrorNotice } from "@/features/admin/components/ui";
 import {
-  ErrorNotice,
-  PageHeader,
-  RequestStatus,
-  hrefWith,
-} from "@/features/admin/components/ui";
-import { formatLabels, goalLabels, labelOf } from "@/features/admin/labels";
+  moneyText,
+  optionLabels,
+  slaText,
+  statusLabelSet,
+} from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { relativeTime } from "@/features/admin/i18n/relative-time";
+import { getAdminLocale } from "@/features/admin/i18n/server";
+import { labelOf } from "@/features/admin/labels";
 import { listOperators } from "@/features/admin/server/operations";
 import {
+  countOverdueRequests,
   countRequestTabs,
   listRequests,
 } from "@/features/admin/server/queries";
 import { getAdminSettings } from "@/features/admin/server/settings";
 import { responseSlaMs } from "@/features/admin/settings";
 import {
-  PAGE_SIZE,
   PAGE_SIZES,
   REQUEST_STAGES,
+  UNASSIGNED,
   parseRequestListParams,
   type RequestStage,
 } from "@/features/admin/validation";
-import { learnerStatuses, statusLabels } from "@/shared/lib/workflow";
+import { formatDateTime } from "@/shared/lib/format";
+import {
+  learnerStatuses,
+  normalizeStatus,
+  responseSla,
+  type ResponseSla,
+} from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
 
-const PATH = "/admin/requests";
 const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
+const STAGES = Object.keys(REQUEST_STAGES) as RequestStage[];
 
-const STAGE_TABS: { key: RequestStage; label: string }[] = [
-  { key: "new", label: "Needs contact" },
-  { key: "active", label: "In progress" },
-  { key: "learning", label: "Learning" },
-  { key: "closed", label: "Closed" },
-];
+const DEADLINE_TONES: Record<
+  ResponseSla["kind"],
+  RequestRow["deadline"]["tone"]
+> = {
+  waiting: "neutral",
+  overdue: "danger",
+  late: "warn",
+  met: "plain",
+  none: "plain",
+};
 
 export default async function RequestsPage({
   searchParams,
@@ -60,217 +69,131 @@ export default async function RequestsPage({
 }) {
   const actor = await requireAdminPage();
   const params = parseRequestListParams(await searchParams);
-  let data: {
-    result: Awaited<ReturnType<typeof listRequests>>;
-    counts: Record<string, number>;
-    operators: Awaited<ReturnType<typeof listOperators>>;
-    settings: Awaited<ReturnType<typeof getAdminSettings>>;
-  } | null = null;
+  const locale = await getAdminLocale();
+  const { requests: t, records } = adminMessages[locale];
+
+  let data;
   try {
-    const [result, counts, operators, settings] = await Promise.all([
+    const [result, counts, overdue, operators, settings] = await Promise.all([
       listRequests(actor, params),
       countRequestTabs(actor, params),
+      countOverdueRequests(actor, params),
       listOperators(actor),
       getAdminSettings(actor),
     ]);
-    data = { result, counts, operators, settings };
+    data = { result, counts, overdue, operators, settings };
   } catch {
-    data = null;
+    return <ErrorNotice>{t.loadListError}</ErrorNotice>;
   }
+  const { result, counts, operators } = data;
 
-  // Tabs group statuses; switching tab keeps the other filters.
-  const kept = {
-    q: params.q,
-    assignedTo: params.assignedTo,
-    goal: params.goal,
-    format: params.format,
-    size: params.size === PAGE_SIZE ? undefined : params.size,
-  };
-  const exact = params.overdue ? "NEW" : params.status;
-  const activeStage =
-    params.stage ??
-    STAGE_TABS.find((tab) =>
-      (REQUEST_STAGES[tab.key] as readonly string[]).includes(exact ?? ""),
-    )?.key;
-  const filtered = Boolean(
-    params.q || params.assignedTo || params.goal || params.format || exact,
-  );
+  const labels = optionLabels(locale);
+  const statuses = statusLabelSet(locale).learner;
   const now = renderTime();
-  const stageCount = (stage: RequestStage) =>
-    REQUEST_STAGES[stage].reduce(
-      (sum, status) => sum + (data?.counts[status] ?? 0),
-      0,
-    );
+  const slaMs = responseSlaMs(data.settings);
 
+  const stageCount = (stage: RequestStage) =>
+    REQUEST_STAGES[stage].reduce((sum, key) => sum + (counts[key] ?? 0), 0);
+  // An exact status belongs to one of the views, which stays selected.
+  const view = params.overdue
+    ? "overdue"
+    : ((params.status
+        ? STAGES.find((stage) =>
+            (REQUEST_STAGES[stage] as readonly string[]).includes(
+              params.status!,
+            ),
+          )
+        : params.stage) ?? "");
+
+  const rows = result.items.map((item): RequestRow => {
+    const status = normalizeStatus("learner", item.status);
+    const sla = responseSla({
+      status,
+      createdAt: item.createdAt,
+      contactedAt: item.contactedAt,
+      now,
+      slaMs,
+    });
+    const assignedTo = item.assignedTo ?? "";
+    return {
+      id: String(item._id),
+      name: item.fullName,
+      code: item.referenceCode,
+      goal: { key: item.goal, label: labelOf(labels.goal, item.goal) },
+      level: labelOf(labels.level, item.currentLevel),
+      status,
+      deadline: {
+        tone: DEADLINE_TONES[sla.kind],
+        text: sla.kind === "none" ? "" : slaText(sla, locale),
+      },
+      slots: item.availabilitySlots?.length
+        ? item.availabilitySlots
+            .map((slot) => labelOf(labels.slot, slot))
+            .join(", ")
+        : "",
+      budget: moneyText(item.budgetMax, locale) ?? "",
+      assignedTo,
+      assignee:
+        operators.find((o) => o.email === assignedTo)?.name ?? assignedTo,
+      received: {
+        text: relativeTime(new Date(item.createdAt).toISOString(), locale, now),
+        title: formatDateTime(item.createdAt),
+      },
+    };
+  });
+
+  const filtered = Boolean(
+    params.q || params.assignedTo || params.goal || params.format || view,
+  );
   return (
-    <>
-      <PageHeader
-        title="Learner requests"
-        description="Requests sent from the learner form. Open one to contact the learner and find a tutor."
-        actions={<ExportButton kind="requests" />}
-      />
-      {!data ? (
-        <ErrorNotice>
-          Could not load requests from MongoDB. Check the connection and reload
-          the page.
-        </ErrorNotice>
-      ) : (
-        <>
-          <ListTabs
-            label="Request stage"
-            tabs={[
-              {
-                key: "all",
-                label: "All",
-                count: data.counts.all ?? 0,
-                href: hrefWith(PATH, kept),
-                active: !activeStage,
-              },
-              ...STAGE_TABS.map((tab) => ({
-                key: tab.key,
-                label: tab.label,
-                count: stageCount(tab.key),
-                href: hrefWith(PATH, kept, { stage: tab.key }),
-                active: activeStage === tab.key,
-              })),
-            ]}
-          />
-          <ListFrame
-            toolbar={
-              <ListToolbar
-                searchLabel="Search by code or name"
-                placeholder="Search code or name"
-                clearKeys={["q", "status", "assignedTo", "goal", "format"]}
-                selects={[
-                  {
-                    name: "status",
-                    label: "Status",
-                    allLabel: "Any status",
-                    options: learnerStatuses.map((value) => ({
-                      value,
-                      label: statusLabels.learner[value],
-                    })),
-                  },
-                  {
-                    name: "assignedTo",
-                    label: "Assignee",
-                    allLabel: "Any assignee",
-                    options: data.operators.map((o) => ({
-                      value: o.email,
-                      label: o.name,
-                    })),
-                  },
-                  {
-                    name: "goal",
-                    label: "Goal",
-                    allLabel: "Any goal",
-                    options: toOptions(goalLabels),
-                  },
-                  {
-                    name: "format",
-                    label: "Format",
-                    allLabel: "Any format",
-                    options: toOptions(formatLabels),
-                  },
-                ]}
-              />
-            }
-            notice={
-              params.overdue && (
-                <p className={list.notice}>
-                  Showing requests not contacted after more than{" "}
-                  {data.settings.responseHours} hours.
-                  <Link href={hrefWith(PATH, kept, { stage: "new" })}>
-                    Show all that need contact
-                  </Link>
-                </p>
-              )
-            }
-            footer={
-              <ListPager
-                first={data.result.first}
-                last={data.result.last}
-                total={data.result.total}
-                page={data.result.page}
-                pages={data.result.pages}
-                size={params.size}
-                sizes={PAGE_SIZES}
-                noun={["request", "requests"]}
-              />
-            }
-          >
-            {data.result.items.length ? (
-              <table className={list.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Learner</th>
-                    <th scope="col">Goal</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Assignee</th>
-                    <th scope="col" className={list.end}>
-                      Received
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.result.items.map((item) => {
-                    const assignee = data.operators.find(
-                      (o) => o.email === item.assignedTo,
-                    );
-                    return (
-                      <tr key={String(item._id)}>
-                        <td>
-                          <PrimaryCell
-                            href={`${PATH}/${String(item._id)}`}
-                            title={item.fullName}
-                            subtitle={item.referenceCode}
-                          />
-                        </td>
-                        <td>{labelOf(goalLabels, item.goal)}</td>
-                        <td>
-                          <RequestStatus
-                            status={item.status}
-                            createdAt={item.createdAt}
-                            contactedAt={item.contactedAt}
-                            slaMs={responseSlaMs(data.settings)}
-                          />
-                        </td>
-                        <td>
-                          {item.assignedTo ? (
-                            <span className={list.person}>
-                              <Initials
-                                name={assignee?.name ?? item.assignedTo}
-                              />
-                              {assignee?.name ?? item.assignedTo}
-                            </span>
-                          ) : (
-                            <Empty>Unassigned</Empty>
-                          )}
-                        </td>
-                        <td className={list.end}>
-                          <Ago value={item.createdAt} now={now} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            ) : (
-              <ListEmpty
-                title={
-                  filtered || activeStage
-                    ? "No matching requests"
-                    : "No requests yet"
-                }
-              >
-                {filtered || activeStage
-                  ? "Try another search term, tab or filter."
-                  : "Requests appear here when learners send the form."}
-              </ListEmpty>
-            )}
-          </ListFrame>
-        </>
+    <RequestList
+      rows={rows}
+      view={view}
+      views={[
+        { value: "", label: t.views.all, count: counts.all ?? 0 },
+        { value: "new", label: t.views.new, count: stageCount("new") },
+        { value: "overdue", label: t.views.overdue, count: data.overdue },
+        { value: "active", label: t.views.active, count: stageCount("active") },
+        {
+          value: "learning",
+          label: t.views.learning,
+          count: stageCount("learning"),
+        },
+        { value: "closed", label: t.views.closed, count: stageCount("closed") },
+      ]}
+      filters={{
+        status: learnerStatuses.map((value) => ({
+          value,
+          label: statuses[value],
+        })),
+        assignedTo: [
+          ...operators.map((o) => ({ value: o.email, label: o.name })),
+          { value: UNASSIGNED, label: records.assignee.none },
+        ],
+        goal: toOptions(labels.goal),
+        format: toOptions(labels.format),
+      }}
+      operators={operators}
+      initialPreferences={parseRequestListPreferences(
+        (await cookies()).get(REQUEST_LIST_COOKIE)?.value,
       )}
-    </>
+      empty={
+        <ListEmpty title={filtered ? t.empty.filteredTitle : t.empty.title}>
+          {filtered ? t.empty.filteredBody : t.empty.body}
+        </ListEmpty>
+      }
+      footer={
+        <ListPager
+          first={result.first}
+          last={result.last}
+          total={result.total}
+          page={result.page}
+          pages={result.pages}
+          size={params.size}
+          sizes={PAGE_SIZES}
+          noun={[t.noun.one, t.noun.many]}
+        />
+      }
+    />
   );
 }

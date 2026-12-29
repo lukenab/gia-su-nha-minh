@@ -25,6 +25,11 @@ test(
         ["PATCH", `/api/admin/requests/${ID}/note`, { note: "x" }],
         [
           "PATCH",
+          "/api/admin/requests/assignment",
+          { email: "", items: [{ id: ID, expected: "" }] },
+        ],
+        [
+          "PATCH",
           `/api/admin/tutors/${ID}/status`,
           { from: "NEW", to: "REVIEWING" },
         ],
@@ -238,6 +243,25 @@ test(
         ).status,
         200,
       );
+      const several = {
+        email: "",
+        items: [{ id: requestId, expected: "tra@example.com" }],
+      };
+      const unassigned = await patch("/api/admin/requests/assignment", several);
+      assert.deepEqual(await unassigned.json(), {
+        ok: true,
+        updated: 1,
+        skipped: 0,
+      });
+      assert.equal(
+        (
+          await patch("/api/admin/requests/assignment", {
+            ...several,
+            items: [],
+          })
+        ).status,
+        400,
+      );
       const match = await fetch(
         `${app.base}/admin/requests/${requestId}/match`,
         { headers: { Cookie: cookie } },
@@ -316,6 +340,13 @@ test(
         assert.equal(exported.status, 200);
         assert.match(exported.headers.get("content-type") || "", /text\/csv/);
       }
+      const picked = (ids: string) =>
+        fetch(`${app.base}/api/admin/export/requests?ids=${ids}`, {
+          headers: { Cookie: cookie },
+        });
+      const pickedCsv = await (await picked(requestId)).text();
+      assert.equal(pickedCsv.trim().split("\r\n").length, 2);
+      assert.equal((await picked("x")).status, 400);
       const receiptCsv = await (
         await fetch(`${app.base}/api/admin/export/connections?payment=PAID`, {
           headers: { Cookie: cookie },
@@ -366,6 +397,19 @@ test(
       const workflow = await page("/admin/settings?tab=workflow");
       assert.ok(workflow.includes('value="60.000"'));
       assert.ok(workflow.includes("Thay đổi gần nhất: Thanh Trà"));
+
+      for (const [path, vi, en] of [
+        ["", "Thời hạn liên hệ", "Contact deadline"],
+        [`/${requestId}`, "Nhu cầu học", "Learning needs"],
+        [`/${requestId}/match`, "Nhu cầu của người học", "Learner needs"],
+      ] as const) {
+        const inVietnamese = await page(`/admin/requests${path}`);
+        const inEnglish = await page(`/admin/requests${path}`, english);
+        assert.ok(inVietnamese.includes(vi) && !inVietnamese.includes(en), vi);
+        assert.ok(inEnglish.includes(en) && !inEnglish.includes(vi), en);
+        for (const html of [inVietnamese, inEnglish])
+          assert.equal(html.match(/<h1/g)?.length, 1, path);
+      }
 
       // Settings that cannot be read only break their own group.
       await mongoose.connection

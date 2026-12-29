@@ -1,12 +1,14 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import { adminFontVariables } from "@/features/admin/fonts";
-import { useAdminLocale, useT } from "@/features/admin/i18n/client";
-import { convertedPage } from "@/features/admin/i18n/routes";
+import {
+  useAdminLocale,
+  usePageLocale,
+  useT,
+} from "@/features/admin/i18n/client";
 
 import styles from "./toast.module.css";
 
@@ -25,7 +27,7 @@ export function Toast({
 }) {
   const locale = useAdminLocale();
   const t = useT().shell.toast;
-  const pageLang = convertedPage(usePathname()) ? locale : "en";
+  const pageLang = usePageLocale();
   const panelRef = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onDismiss, onRestoreFocus });
   const closing = useRef<Animation | null>(null);

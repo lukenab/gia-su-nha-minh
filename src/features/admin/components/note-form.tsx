@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 
+import { apiErrorText } from "@/features/admin/i18n/api-errors";
+import { usePageLocale, usePageT } from "@/features/admin/i18n/client";
+
 import styles from "./admin.module.css";
 import { sendAdminJson } from "./api-client";
 import detail from "./detail.module.css";
@@ -21,6 +24,8 @@ export function NoteForm({
 }) {
   const router = useRouter();
   const id = useId();
+  const locale = usePageLocale();
+  const t = usePageT().records.note;
   const [note, setNote] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,10 +41,10 @@ export function NoteForm({
     setDone("");
     const result = await sendAdminJson(endpoint, "PATCH", { note });
     if (result.ok) {
-      setDone("Note saved.");
+      setDone(t.saved);
       router.refresh();
     } else {
-      setError(result.error);
+      setError(apiErrorText(result, locale));
     }
     submitting.current = false;
     setBusy(false);
@@ -51,7 +56,7 @@ export function NoteForm({
         htmlFor={`${id}-note`}
         className={hideLabel ? styles.srOnly : detail.noteLabel}
       >
-        Internal note
+        {t.title}
       </label>
       <textarea
         id={`${id}-note`}
@@ -59,12 +64,14 @@ export function NoteForm({
         value={note}
         rows={3}
         maxLength={2000}
-        placeholder="Add a note for the team"
+        placeholder={t.placeholder}
         onChange={(event) => setNote(event.target.value)}
         disabled={busy}
       />
       <div className={detail.noteFoot}>
-        <small>Only the team can see this. {meta ?? ""}</small>
+        <small>
+          {t.hint} {meta ?? ""}
+        </small>
         {/* Save appears only once there is something to save. */}
         {(busy || note.trim() !== initial.trim()) && (
           <button
@@ -72,7 +79,7 @@ export function NoteForm({
             className={`${detail.action} ${detail.actionPrimary}`}
             disabled={busy}
           >
-            {busy ? "Saving..." : "Save"}
+            {busy ? t.saving : t.save}
           </button>
         )}
       </div>

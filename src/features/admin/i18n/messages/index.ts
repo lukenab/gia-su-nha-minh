@@ -1,5 +1,7 @@
 import type { AdminLocale } from "../locale.ts";
 
+import { records } from "./records.ts";
+import { requests } from "./requests.ts";
 import { settings } from "./settings.ts";
 import { shell } from "./shell.ts";
 
@@ -7,9 +9,21 @@ import { shell } from "./shell.ts";
 export type AdminMessages = {
   shell: typeof shell.vi;
   settings: typeof settings.vi;
+  records: typeof records.vi;
+  requests: typeof requests.vi;
 };
 
 export const adminMessages: Record<AdminLocale, AdminMessages> = {
-  vi: { shell: shell.vi, settings: settings.vi },
-  en: { shell: shell.en, settings: settings.en },
+  vi: {
+    shell: shell.vi,
+    settings: settings.vi,
+    records: records.vi,
+    requests: requests.vi,
+  },
+  en: {
+    shell: shell.en,
+    settings: settings.en,
+    records: records.en,
+    requests: requests.en,
+  },
 };

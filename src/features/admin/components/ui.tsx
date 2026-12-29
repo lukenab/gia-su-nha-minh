@@ -3,12 +3,11 @@ import type { ReactNode } from "react";
 import { FileSearch, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
+import type { AdminLocale } from "@/features/admin/i18n/locale";
 import type { Paged } from "@/features/admin/types";
 
+import { slaText, statusLabelSet } from "@/features/admin/i18n/format";
 import {
-  describeSla,
-  formatDuration,
-  responseSla,
   normalizeStatus,
   statusLabel,
   type ResponseSla,
@@ -45,23 +44,31 @@ export function StatusBadge({
   kind,
   status,
   large,
+  locale = "en",
 }: {
   kind: WorkflowKind;
   status: unknown;
   large?: boolean;
+  locale?: AdminLocale;
 }) {
   const value = normalizeStatus(kind, status);
   return (
     <span
       className={`${styles.badge} ${styles[tones[kind][value] ?? "toneMuted"]} ${large ? styles.badgeLarge : ""}`}
     >
-      {statusLabel(kind, value)}
+      {statusLabel(kind, value, statusLabelSet(locale))}
     </span>
   );
 }
 
 /** The contact deadline: a red pill only while a request is overdue. */
-export function SlaBadge({ sla }: { sla: ResponseSla }) {
+export function SlaBadge({
+  sla,
+  locale = "en",
+}: {
+  sla: ResponseSla;
+  locale?: AdminLocale;
+}) {
   const tone =
     sla.kind === "overdue"
       ? "toneDanger"
@@ -74,39 +81,7 @@ export function SlaBadge({ sla }: { sla: ResponseSla }) {
             : "toneMuted";
   return (
     <span className={`${styles.badge} ${styles[tone]}`}>
-      {describeSla(sla)}
-    </span>
-  );
-}
-
-/**
- * A request's status in one cell. The contact deadline only matters while
- * the request is still New, so it is shown then and nowhere else.
- */
-export function RequestStatus({
-  status,
-  createdAt,
-  contactedAt,
-  slaMs,
-}: {
-  status: unknown;
-  createdAt: Date | string;
-  contactedAt?: Date | string | null;
-  slaMs: number;
-}) {
-  const value = normalizeStatus("learner", status);
-  if (value !== "NEW") return <StatusBadge kind="learner" status={value} />;
-  const sla = responseSla({ status: value, createdAt, contactedAt, slaMs });
-  return (
-    <span className={styles.statusCell}>
-      <StatusBadge kind="learner" status={value} />
-      {sla.kind === "overdue" ? (
-        <span className={`${styles.badge} ${styles.toneDanger}`}>
-          Overdue {formatDuration(sla.ms)}
-        </span>
-      ) : sla.kind === "waiting" ? (
-        <span className={styles.slaText}>{formatDuration(sla.ms)} left</span>
-      ) : null}
+      {slaText(sla, locale)}
     </span>
   );
 }

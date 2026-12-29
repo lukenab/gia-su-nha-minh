@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, use, useCallback, type ReactNode } from "react";
 
 import {
@@ -9,6 +9,7 @@ import {
   type AdminLocale,
 } from "./locale";
 import { adminMessages } from "./messages";
+import { pageLocale } from "./routes";
 
 const LocaleContext = createContext<AdminLocale>(DEFAULT_ADMIN_LOCALE);
 
@@ -30,6 +31,16 @@ export function useAdminLocale() {
 /** Text in the current language: `const t = useT(); t.shell.skip`. */
 export function useT() {
   return adminMessages[useAdminLocale()];
+}
+
+/** Language of the open page's content: English until it is converted. */
+export function usePageLocale() {
+  return pageLocale(usePathname(), useAdminLocale());
+}
+
+/** Like `useT`, for components also used on pages that are still English. */
+export function usePageT() {
+  return adminMessages[usePageLocale()];
 }
 
 /**

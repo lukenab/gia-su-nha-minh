@@ -3,7 +3,11 @@
  * qualified tutors and show how a profile compares with a request. They do
  * not score, rank or pick anyone: the team decides.
  */
-import { labelOf, slotLabels } from "./labels.ts";
+import type { AdminLocale } from "./i18n/locale.ts";
+
+import { moneyText, optionLabels } from "./i18n/format.ts";
+import { adminMessages } from "./i18n/messages/index.ts";
+import { labelOf } from "./labels.ts";
 
 export type MatchRequest = {
   goal: string;
@@ -87,121 +91,85 @@ export type MatchCheck = {
   detail: string;
 };
 
-const money = (value: number) => `${value.toLocaleString("en-US")} VND`;
-
+/** Labels and details are for the person choosing, in the page's language. */
 export function compareTutor(
   request: MatchRequest,
   tutor: MatchTutor,
+  locale: AdminLocale = "en",
 ): MatchCheck[] {
-  const checks: MatchCheck[] = [];
+  const t = adminMessages[locale].requests.match.checks;
+  const slotLabels = optionLabels(locale).slot;
+  const known = (matches: boolean): CheckState =>
+    matches ? "match" : "mismatch";
 
   const areas = areasForGoal(request.goal);
-  checks.push(
-    areas
-      ? {
-          key: "content",
-          label: "Teaching content",
-          hard: true,
-          state: areas.some((area) => tutor.teachingAreas?.includes(area))
-            ? "match"
-            : "mismatch",
-          detail: "The tutor teaches the content the learner needs.",
-        }
-      : {
-          key: "content",
-          label: "Teaching content",
-          hard: true,
-          state: "unknown",
-          detail: "The learner has no specific goal yet. Discuss it with them.",
-        },
-  );
-
   const formats = tutorFormatsFor(request.format);
-  checks.push(
-    formats
-      ? {
-          key: "format",
-          label: "Lesson format",
-          hard: true,
-          state: formats.includes(tutor.format) ? "match" : "mismatch",
-          detail:
-            "The tutor's format compared with the format the learner chose.",
-        }
-      : {
-          key: "format",
-          label: "Lesson format",
-          hard: true,
-          state: "unknown",
-          detail: "The learner has not decided, or accepts either format.",
-        },
+  const levelKnown = request.currentLevel !== "unsure";
+  const wanted = request.availabilitySlots ?? [];
+  const shared = wanted.filter((slot) =>
+    tutor.availabilitySlots?.includes(slot),
   );
+  const budget = request.budgetMax;
+  const fee = tutor.expectedFee;
 
-  checks.push(
-    request.currentLevel === "unsure"
-      ? {
-          key: "level",
-          label: "Supported level",
-          hard: false,
-          state: "unknown",
-          detail: "The learner is not sure of their level.",
-        }
-      : {
-          key: "level",
-          label: "Supported level",
-          hard: false,
-          state: tutor.learnerLevels?.includes(request.currentLevel)
-            ? "match"
-            : "mismatch",
-          detail: "The tutor teaches the learner's current level.",
-        },
-  );
-
-  if (request.availabilitySlots?.length) {
-    const shared = request.availabilitySlots.filter((slot) =>
-      tutor.availabilitySlots?.includes(slot),
-    );
-    checks.push({
-      key: "slots",
-      label: "Schedule",
+  return [
+    {
+      key: "content",
+      label: t.content,
+      hard: true,
+      state: areas
+        ? known(areas.some((area) => tutor.teachingAreas?.includes(area)))
+        : "unknown",
+      detail: areas ? t.contentKnown : t.contentUnknown,
+    },
+    {
+      key: "format",
+      label: t.format,
+      hard: true,
+      state: formats ? known(formats.includes(tutor.format)) : "unknown",
+      detail: formats ? t.formatKnown : t.formatUnknown,
+    },
+    {
+      key: "level",
+      label: t.level,
       hard: false,
-      state: shared.length ? "match" : "mismatch",
+      state: levelKnown
+        ? known(Boolean(tutor.learnerLevels?.includes(request.currentLevel)))
+        : "unknown",
+      detail: levelKnown ? t.levelKnown : t.levelUnknown,
+    },
+    {
+      key: "slots",
+      label: t.slots,
+      hard: false,
+      state: wanted.length ? known(shared.length > 0) : "unknown",
       detail: shared.length
-        ? `Overlap: ${shared.map((slot) => labelOf(slotLabels, slot)).join(", ")}`
-        : "No overlapping time slots yet.",
-    });
-  } else {
-    checks.push({
-      key: "slots",
-      label: "Schedule",
-      hard: false,
-      state: "unknown",
-      detail:
-        "Older requests only describe the schedule as text. Compare it manually.",
-    });
-  }
-
-  if (request.budgetMax == null || tutor.expectedFee == null) {
-    checks.push({
-      key: "fee",
-      label: "Fee",
-      hard: false,
-      state: "unknown",
-      detail:
-        request.budgetMax == null
-          ? "The learner has not given a budget."
-          : "The tutor's fee is negotiable.",
-    });
-  } else {
-    checks.push({
-      key: "fee",
-      label: "Fee",
-      hard: false,
-      state: tutor.expectedFee <= request.budgetMax ? "match" : "mismatch",
-      detail: `Tutor ${money(tutor.expectedFee)} / lesson, budget ${money(request.budgetMax)}.`,
-    });
-  }
-
-  return checks;
+        ? t.slotsShared(
+            shared.map((slot) => labelOf(slotLabels, slot)).join(", "),
+          )
+        : wanted.length
+          ? t.slotsNone
+          : t.slotsUnknown,
+    },
+    budget == null || fee == null
+      ? {
+          key: "fee",
+          label: t.fee,
+          hard: false,
+          state: "unknown",
+          detail: budget == null ? t.feeNoBudget : t.feeNegotiable,
+        }
+      : {
+          key: "fee",
+          label: t.fee,
+          hard: false,
+          state: known(fee <= budget),
+          detail: t.feeCompared(
+            moneyText(fee, locale)!,
+            moneyText(budget, locale)!,
+          ),
+        },
+  ];
 }
 
 /** True when no hard criterion is a mismatch. */

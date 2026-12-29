@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition, type FormEvent } from "react";
 
+import { usePageT } from "@/features/admin/i18n/client";
+
 import styles from "./list.module.css";
 
 /** The current URL with some parameters changed; any change resets the page. */
@@ -136,14 +138,15 @@ export function ListPager({
   const router = useRouter();
   const hrefWith = useHrefWith();
   const [, startTransition] = useTransition();
+  const t = usePageT().records.pager;
   const word = total === 1 ? noun[0] : noun[1];
 
   return (
     <div className={styles.pager}>
-      <p>{total ? `${first}–${last} of ${total} ${word}` : `0 ${noun[1]}`}</p>
+      <p>{total ? t.range(first, last, total, word) : `0 ${noun[1]}`}</p>
       {sizes.length > 1 && (
         <label className={styles.pageSize}>
-          Rows per page
+          {t.size}
           <select
             value={size}
             onChange={(event) =>
@@ -168,14 +171,12 @@ export function ListPager({
           </select>
         </label>
       )}
-      <nav className={styles.pageNav} aria-label="Pagination">
-        <span>
-          Page {page} of {pages}
-        </span>
+      <nav className={styles.pageNav} aria-label={t.label}>
+        <span>{t.page(page, pages)}</span>
         {page > 1 ? (
           <Link
             href={hrefWith({ page: String(page - 1) }, true)}
-            aria-label="Previous page"
+            aria-label={t.previous}
             rel="prev"
           >
             <ChevronLeft size={16} aria-hidden="true" />
@@ -188,7 +189,7 @@ export function ListPager({
         {page < pages ? (
           <Link
             href={hrefWith({ page: String(page + 1) }, true)}
-            aria-label="Next page"
+            aria-label={t.next}
             rel="next"
           >
             <ChevronRight size={16} aria-hidden="true" />

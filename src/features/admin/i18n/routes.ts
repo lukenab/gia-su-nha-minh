@@ -1,18 +1,26 @@
+import type { AdminLocale } from "./locale.ts";
 import type { AdminMessages } from "./messages/index.ts";
 
 export type AdminPageKey = keyof AdminMessages["shell"]["pages"];
 
 /**
- * Pages whose content is translated. For these the shell shows the page title
- * as the `h1` in the header breadcrumb and marks <main> with the chosen language; the
- * page itself must not render an `h1`. Every other page is still English and
- * keeps its own `h1`. To convert a page, translate it and add its path here.
+ * Pages whose content is translated. For these the shell marks <main> with
+ * the chosen language, and shows a list page's title as the `h1` in the
+ * header breadcrumb, so that page must not render its own. Record pages keep
+ * an `h1` with the record's name. Every other page is still English and keeps
+ * its own `h1`. To convert a page, translate it and add its path here.
  */
-const CONVERTED_PAGES: ReadonlyMap<string, AdminPageKey> = new Map([
-  ["/admin/settings", "settings"],
-]);
+const CONVERTED_PAGES: readonly [RegExp, AdminPageKey][] = [
+  [/^\/admin\/settings$/, "settings"],
+  [/^\/admin\/requests(\/[^/]+(\/match)?)?$/, "requests"],
+];
 
 /** The page's key when its content is translated, otherwise null. */
 export function convertedPage(pathname: string): AdminPageKey | null {
-  return CONVERTED_PAGES.get(pathname) ?? null;
+  return CONVERTED_PAGES.find(([path]) => path.test(pathname))?.[1] ?? null;
+}
+
+/** Language of the page content: English until the page is converted. */
+export function pageLocale(pathname: string, locale: AdminLocale) {
+  return convertedPage(pathname) ? locale : "en";
 }

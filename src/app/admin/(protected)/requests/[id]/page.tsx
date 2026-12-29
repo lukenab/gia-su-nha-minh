@@ -34,15 +34,13 @@ import {
   StatusBadge,
 } from "@/features/admin/components/ui";
 import {
-  channelLabels,
-  concernLabels,
-  formatLabels,
-  goalLabels,
-  labelOf,
-  levelLabels,
-  slotLabels,
-  startLabels,
-} from "@/features/admin/labels";
+  moneyText,
+  optionLabels,
+  statusLabelSet,
+} from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { getAdminLocale } from "@/features/admin/i18n/server";
+import { labelOf } from "@/features/admin/labels";
 import { listOperators } from "@/features/admin/server/operations";
 import {
   connectionsForRequest,
@@ -51,7 +49,7 @@ import {
 import { CONNECTABLE_REQUEST_STATUSES } from "@/features/admin/server/service";
 import { getAdminSettings } from "@/features/admin/server/settings";
 import { responseSlaMs } from "@/features/admin/settings";
-import { formatDateTime, formatVnd } from "@/shared/lib/format";
+import { formatDateTime } from "@/shared/lib/format";
 import {
   normalizeStatus,
   responseSla,
@@ -69,12 +67,6 @@ const NEXT: Partial<Record<LearnerStatus, LearnerStatus>> = {
   INTRODUCED: "STARTED",
 };
 
-const helpFor = (responseHours: number) => ({
-  CONTACTED: `Record this only after you have actually contacted the learner. The ${responseHours}-hour mark is measured at this moment.`,
-  CLOSED:
-    "Closing ends the request. Give the reason, for example the learner found a tutor elsewhere.",
-});
-
 export default async function RequestDetailPage({
   params,
 }: {
@@ -82,6 +74,11 @@ export default async function RequestDetailPage({
 }) {
   const actor = await requireAdminPage();
   const { id } = await params;
+  const locale = await getAdminLocale();
+  const { requests, records, shell } = adminMessages[locale];
+  const t = requests.detail;
+  const labels = optionLabels(locale);
+  const statuses = statusLabelSet(locale);
   let item: Awaited<ReturnType<typeof getRequest>>;
   let connections: Awaited<ReturnType<typeof connectionsForRequest>> = [];
   let operators: Awaited<ReturnType<typeof listOperators>> = [];
@@ -94,11 +91,7 @@ export default async function RequestDetailPage({
     ]);
     if (item) connections = await connectionsForRequest(actor, id);
   } catch {
-    return (
-      <ErrorNotice>
-        Could not load the request from MongoDB. Please try again later.
-      </ErrorNotice>
-    );
+    return <ErrorNotice>{requests.loadError}</ErrorNotice>;
   }
   if (!item) notFound();
 
@@ -115,24 +108,31 @@ export default async function RequestDetailPage({
     status,
     connections.map((connection) => String(connection.status)),
   );
-  const options = statusOptions("learner", status);
+  const suggestionText =
+    suggestion && t.suggestion[suggestion.to as keyof typeof t.suggestion];
+  const options = statusOptions("learner", status, statuses);
   const primary = suggestion?.to ?? NEXT[status];
   const slots = item.availabilitySlots?.length
-    ? item.availabilitySlots.map((slot) => labelOf(slotLabels, slot)).join(", ")
+    ? item.availabilitySlots
+        .map((slot) => labelOf(labels.slot, slot))
+        .join(", ")
     : null;
 
   const nameOf = (email: string) =>
     operators.find((o) => o.email === email)?.name ?? email;
   const activity: ActivityItem[] = [
-    { kind: "created", at: item.createdAt, text: "Request received" },
+    { kind: "created", at: item.createdAt, text: t.activity.received },
     ...(item.statusHistory ?? []).map((entry): ActivityItem => ({
       kind: "status",
       at: entry.at,
       by: entry.by,
       note: entry.note,
       text: entry.from
-        ? `Status: ${statusLabel("learner", entry.from)} → ${statusLabel("learner", entry.to)}`
-        : `Status set to ${statusLabel("learner", entry.to)}`,
+        ? t.activity.moved(
+            statusLabel("learner", entry.from, statuses),
+            statusLabel("learner", entry.to, statuses),
+          )
+        : t.activity.set(statusLabel("learner", entry.to, statuses)),
     })),
     ...(item.assignmentHistory ?? []).map((entry): ActivityItem => ({
       kind: "assignment",
@@ -140,8 +140,8 @@ export default async function RequestDetailPage({
       by: entry.by,
       text:
         !entry.to || entry.to === "Unassigned"
-          ? "Unassigned"
-          : `Assigned to ${nameOf(entry.to)}`,
+          ? t.activity.unassigned
+          : t.activity.assigned(nameOf(entry.to)),
     })),
     ...(item.internalNoteUpdatedAt
       ? [
@@ -149,7 +149,7 @@ export default async function RequestDetailPage({
             kind: "note" as const,
             at: item.internalNoteUpdatedAt,
             by: item.internalNoteUpdatedBy,
-            text: "Internal note updated",
+            text: t.activity.note,
           },
         ]
       : []),
@@ -158,12 +158,13 @@ export default async function RequestDetailPage({
   return (
     <>
       <DetailHeader
-        back={{ href: "/admin/requests", label: "Learner requests" }}
+        back={{ href: "/admin/requests", label: shell.pages.requests.title }}
         title={item.fullName}
         code={item.referenceCode}
         meta={
           <>
-            Received <Ago value={item.createdAt} now={now} />
+            {t.received}{" "}
+            <Ago value={item.createdAt} now={now} locale={locale} />
           </>
         }
         actions={
@@ -173,7 +174,7 @@ export default async function RequestDetailPage({
                 className={`${detail.action} ${primary ? "" : detail.actionPrimary}`}
                 href={`/admin/requests/${id}/match`}
               >
-                Choose a tutor
+                {t.chooseTutor}
               </Link>
             )}
             <StatusActions
@@ -182,110 +183,128 @@ export default async function RequestDetailPage({
               current={status}
               options={options}
               primary={primary}
-              help={helpFor(settings.responseHours)}
+              help={{
+                CONTACTED: t.help.contacted(settings.responseHours),
+                CLOSED: t.help.closed,
+              }}
             />
           </>
         }
       />
 
       <DetailLayout
+        locale={locale}
         main={
           <>
-            <Section title="Learning needs">
+            <Section title={t.needs.title}>
               <Fields
                 items={[
-                  { label: "Goal", value: labelOf(goalLabels, item.goal) },
                   {
-                    label: "Level",
-                    value: labelOf(levelLabels, item.currentLevel),
+                    label: t.needs.goal,
+                    value: labelOf(labels.goal, item.goal),
                   },
                   {
-                    label: "Format",
-                    value: labelOf(formatLabels, item.format),
+                    label: t.needs.level,
+                    value: labelOf(labels.level, item.currentLevel),
                   },
                   {
-                    label: "Budget / lesson",
-                    value: formatVnd(item.budgetMax) ?? "",
+                    label: t.needs.format,
+                    value: labelOf(labels.format, item.format),
                   },
-                  { label: "Schedule", value: slots ?? item.availability },
+                  {
+                    label: t.needs.budget,
+                    value: moneyText(item.budgetMax, locale) ?? "",
+                  },
+                  {
+                    label: t.needs.schedule,
+                    value: slots ?? item.availability,
+                  },
                 ]}
               />
-              <MoreDetails>
+              <MoreDetails locale={locale}>
                 <Fields
                   items={[
                     {
-                      label: "Wants to start",
+                      label: t.needs.start,
                       value: item.startTime
-                        ? labelOf(startLabels, item.startTime)
+                        ? labelOf(labels.start, item.startTime)
                         : "",
                     },
                     {
-                      label: "Concerns",
+                      label: t.needs.concerns,
                       value: (item.concerns ?? [])
-                        .map((value) => labelOf(concernLabels, value))
+                        .map((value) => labelOf(labels.concern, value))
                         .join(", "),
                     },
                     ...(slots && item.availability !== slots
-                      ? [{ label: "Schedule note", value: item.availability }]
+                      ? [
+                          {
+                            label: t.needs.scheduleNote,
+                            value: item.availability,
+                          },
+                        ]
                       : []),
-                    { label: "Area", value: item.location ?? "" },
-                    { label: "Learner's notes", value: item.notes ?? "" },
+                    { label: t.needs.area, value: item.location ?? "" },
+                    { label: t.needs.notes, value: item.notes ?? "" },
                   ]}
                 />
               </MoreDetails>
             </Section>
 
-            <Section title="Contact">
+            <Section title={t.contact.title}>
               <Fields
                 items={[
                   {
-                    label: "Email",
+                    label: t.contact.email,
                     value: item.email ? (
                       <span className={detail.inlineValue}>
                         {item.email}
-                        <CopyButton value={item.email} label="Copy email" />
+                        <CopyButton
+                          value={item.email}
+                          label={t.contact.copyEmail}
+                        />
                       </span>
                     ) : (
                       ""
                     ),
                   },
                   {
-                    label: "Phone",
+                    label: t.contact.phone,
                     value: item.phone ? (
                       <span className={detail.inlineValue}>
                         {item.phone}
-                        <CopyButton value={item.phone} label="Copy phone" />
+                        <CopyButton
+                          value={item.phone}
+                          label={t.contact.copyPhone}
+                        />
                       </span>
                     ) : (
                       ""
                     ),
                   },
                   {
-                    label: "Preferred channel",
+                    label: t.contact.channel,
                     value: item.preferredChannel
-                      ? labelOf(channelLabels, item.preferredChannel)
+                      ? labelOf(labels.channel, item.preferredChannel)
                       : "",
                   },
                   {
-                    label: "Data consent",
+                    label: t.contact.consent,
                     value: formatDateTime(item.consentAt),
                   },
                 ]}
               />
-              <p className={detail.note}>
-                Use this only to handle the request. Do not share it outside the
-                team or send it to a tutor without proper consent.
-              </p>
+              <p className={detail.note}>{t.contact.privacy}</p>
             </Section>
 
             <Section
-              title="Tutor connections"
+              title={t.connections.title}
               description={
                 canConnect
-                  ? "Tutors reviewed or introduced for this request."
+                  ? t.connections.open
                   : status === "NEW"
-                    ? "Contact the learner and record “Contacted” before choosing a tutor."
-                    : "Requests with this status do not take new connections."
+                    ? t.connections.contactFirst
+                    : t.connections.closed
               }
             >
               {connections.length ? (
@@ -293,10 +312,10 @@ export default async function RequestDetailPage({
                   <table className={`${list.table} ${list.compact}`}>
                     <thead>
                       <tr>
-                        <th scope="col">Tutor</th>
-                        <th scope="col">Status</th>
+                        <th scope="col">{t.connections.tutor}</th>
+                        <th scope="col">{t.connections.status}</th>
                         <th scope="col" className={list.end}>
-                          Updated
+                          {t.connections.updated}
                         </th>
                       </tr>
                     </thead>
@@ -313,11 +332,16 @@ export default async function RequestDetailPage({
                           <td>
                             <StatusBadge
                               kind="connection"
+                              locale={locale}
                               status={connection.status}
                             />
                           </td>
                           <td className={list.end}>
-                            <Ago value={connection.statusUpdatedAt} now={now} />
+                            <Ago
+                              value={connection.statusUpdatedAt}
+                              now={now}
+                              locale={locale}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -325,30 +349,36 @@ export default async function RequestDetailPage({
                   </table>
                 </div>
               ) : (
-                <ListEmpty title="No tutors recorded yet">
-                  The team contacts and introduces people outside this system;
-                  it only keeps a record.
+                <ListEmpty title={t.connections.emptyTitle}>
+                  {t.connections.emptyBody}
                 </ListEmpty>
               )}
             </Section>
 
-            <Activity items={activity} now={now} />
+            <Activity items={activity} now={now} locale={locale} />
           </>
         }
         aside={
           <>
             <Properties
+              locale={locale}
               items={[
                 {
-                  label: "Status",
-                  value: <StatusBadge kind="learner" status={status} />,
+                  label: t.status,
+                  value: (
+                    <StatusBadge
+                      kind="learner"
+                      status={status}
+                      locale={locale}
+                    />
+                  ),
                 },
                 {
-                  label: `${settings.responseHours}-hour mark`,
-                  value: <SlaBadge sla={sla} />,
+                  label: t.deadline(settings.responseHours),
+                  value: <SlaBadge sla={sla} locale={locale} />,
                 },
                 {
-                  label: "Assignee",
+                  label: records.assignee.label,
                   value: (
                     <AssigneeSelect
                       key={item.assignedTo || "none"}
@@ -359,19 +389,19 @@ export default async function RequestDetailPage({
                   ),
                 },
                 {
-                  label: "Contacted",
+                  label: t.contacted,
                   value: item.contactedAt ? (
                     formatDateTime(item.contactedAt)
                   ) : (
-                    <Muted>Not recorded</Muted>
+                    <Muted>{t.notRecorded}</Muted>
                   ),
                 },
               ]}
             />
             {suggestion && (
-              <p className={detail.suggestion}>{suggestion.text}</p>
+              <p className={detail.suggestion}>{suggestionText}</p>
             )}
-            <Panel title="Internal note">
+            <Panel title={records.note.title}>
               <NoteForm
                 key={`${item.internalNoteUpdatedAt ?? "none"}`}
                 endpoint={`/api/admin/requests/${id}/note`}
@@ -379,7 +409,10 @@ export default async function RequestDetailPage({
                 hideLabel
                 meta={
                   item.internalNoteUpdatedAt
-                    ? `Updated ${formatDateTime(item.internalNoteUpdatedAt)} by ${item.internalNoteUpdatedBy}.`
+                    ? t.noteUpdated(
+                        formatDateTime(item.internalNoteUpdatedAt),
+                        item.internalNoteUpdatedBy ?? "",
+                      )
                     : undefined
                 }
               />

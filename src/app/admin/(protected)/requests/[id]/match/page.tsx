@@ -24,14 +24,13 @@ import {
 } from "@/features/admin/components/list-view";
 import { ErrorNotice, StatusBadge } from "@/features/admin/components/ui";
 import {
-  experienceLabels,
-  formatLabels,
-  goalLabels,
-  labelOf,
-  levelLabels,
-  slotLabels,
-  teachingAreaLabels,
-} from "@/features/admin/labels";
+  moneyText,
+  optionLabels,
+  statusLabelSet,
+} from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { getAdminLocale } from "@/features/admin/i18n/server";
+import { labelOf } from "@/features/admin/labels";
 import { compareTutor } from "@/features/admin/matching";
 import {
   findTutorCandidates,
@@ -39,19 +38,14 @@ import {
 } from "@/features/admin/server/queries";
 import { CONNECTABLE_REQUEST_STATUSES } from "@/features/admin/server/service";
 import { parseMatchParams } from "@/features/admin/validation";
-import { formatVnd } from "@/shared/lib/format";
 import { normalizeStatus, statusLabel } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
 
 const CHECK = {
-  match: { label: "Matches", icon: CircleCheck, className: detail.fitMatch },
-  mismatch: {
-    label: "Differs",
-    icon: CircleMinus,
-    className: detail.fitMismatch,
-  },
-  unknown: { label: "Unclear", icon: CircleHelp, className: detail.fitUnknown },
+  match: { icon: CircleCheck, className: detail.fitMatch },
+  mismatch: { icon: CircleMinus, className: detail.fitMismatch },
+  unknown: { icon: CircleHelp, className: detail.fitUnknown },
 } as const;
 
 export default async function MatchPage({
@@ -63,6 +57,11 @@ export default async function MatchPage({
 }) {
   const actor = await requireAdminPage();
   const { id } = await params;
+  const locale = await getAdminLocale();
+  const { requests } = adminMessages[locale];
+  const t = requests.match;
+  const labels = optionLabels(locale);
+  const statuses = statusLabelSet(locale);
   const options = parseMatchParams(await searchParams);
 
   let request: Awaited<ReturnType<typeof getRequest>>;
@@ -71,28 +70,24 @@ export default async function MatchPage({
     request = await getRequest(actor, id);
     if (request) result = await findTutorCandidates(actor, request, options);
   } catch {
-    return (
-      <ErrorNotice>
-        Could not load data from MongoDB. Please try again later.
-      </ErrorNotice>
-    );
+    return <ErrorNotice>{requests.loadError}</ErrorNotice>;
   }
   if (!request || !result) notFound();
 
   const status = normalizeStatus("learner", request.status);
   const canConnect = CONNECTABLE_REQUEST_STATUSES.includes(status);
   const needs = [
-    labelOf(goalLabels, request.goal),
-    labelOf(levelLabels, request.currentLevel),
-    labelOf(formatLabels, request.format),
+    labelOf(labels.goal, request.goal),
+    labelOf(labels.level, request.currentLevel),
+    labelOf(labels.format, request.format),
     request.availabilitySlots?.length
       ? request.availabilitySlots
-          .map((slot) => labelOf(slotLabels, slot))
+          .map((slot) => labelOf(labels.slot, slot))
           .join(", ")
       : request.availability,
     request.budgetMax != null
-      ? `Up to ${formatVnd(request.budgetMax)} / lesson`
-      : "No budget given",
+      ? t.budget(moneyText(request.budgetMax, locale)!)
+      : t.noBudget,
     request.location,
   ].filter(Boolean);
 
@@ -100,13 +95,13 @@ export default async function MatchPage({
     <>
       <DetailHeader
         back={{ href: `/admin/requests/${id}`, label: request.fullName }}
-        title="Choose a tutor"
+        title={t.title}
         code={request.referenceCode}
-        meta={<StatusBadge kind="learner" status={status} />}
+        meta={<StatusBadge kind="learner" status={status} locale={locale} />}
       />
 
-      <section className={detail.needs} aria-label="Learner needs">
-        <span className={detail.needsLabel}>Learner needs</span>
+      <section className={detail.needs} aria-label={t.needs}>
+        <span className={detail.needsLabel}>{t.needs}</span>
         <ul>
           {needs.map((need) => (
             <li key={need}>{need}</li>
@@ -116,9 +111,8 @@ export default async function MatchPage({
 
       {!canConnect && (
         <p className={detail.suggestion}>
-          The request is “{statusLabel("learner", status)}”, so no tutor can be
-          proposed yet.{" "}
-          <Link href={`/admin/requests/${id}`}>Back to the request</Link>
+          {t.blocked(statusLabel("learner", status, statuses))}{" "}
+          <Link href={`/admin/requests/${id}`}>{t.back}</Link>
         </p>
       )}
 
@@ -128,14 +122,10 @@ export default async function MatchPage({
             <MatchFilters />
           </Suspense>
           <p className={detail.matchCount} aria-live="polite">
-            {result.total} of {result.eligibleTotal} approved tutors taking
-            learners
+            {t.count(result.total, result.eligibleTotal)}
           </p>
         </div>
-        <p className={detail.matchNote}>
-          Always applied: approved, taking learners, right content and format.
-          The filters only narrow the list; the team decides who to propose.
-        </p>
+        <p className={detail.matchNote}>{t.rules}</p>
         {result.items.length ? (
           <ul className={detail.candidates}>
             {result.items.map((tutor) => {
@@ -148,6 +138,7 @@ export default async function MatchPage({
                   availabilitySlots: request.availabilitySlots,
                 },
                 tutor,
+                locale,
               );
               const existing = result.existing.get(String(tutor._id));
               return (
@@ -160,18 +151,16 @@ export default async function MatchPage({
                     >
                       {tutor.fullName}
                       <ExternalLink size={13} aria-hidden="true" />
-                      <span className={detail.srOnly}>
-                        (opens in a new tab)
-                      </span>
+                      <span className={detail.srOnly}>{t.newTab}</span>
                     </Link>
                     <p className={detail.candidateMeta}>
                       {tutor.referenceCode} ·{" "}
-                      {labelOf(experienceLabels, tutor.experience)} ·{" "}
+                      {labelOf(labels.experience, tutor.experience)} ·{" "}
                       {tutor.teachingAreas
-                        .map((area) => labelOf(teachingAreaLabels, area))
+                        .map((area) => labelOf(labels.teachingArea, area))
                         .join(", ")}
                     </p>
-                    <ul className={detail.fits} aria-label="Criteria">
+                    <ul className={detail.fits} aria-label={t.criteria}>
                       {checks.map((check) => {
                         const state = CHECK[check.state];
                         const Icon = state.icon;
@@ -184,7 +173,7 @@ export default async function MatchPage({
                             <Icon size={14} aria-hidden="true" />
                             {check.label}
                             <span className={detail.srOnly}>
-                              : {state.label}. {check.detail}
+                              : {t.states[check.state]}. {check.detail}
                             </span>
                           </li>
                         );
@@ -197,7 +186,9 @@ export default async function MatchPage({
                         className={detail.action}
                         href={`/admin/connections/${String(existing._id)}`}
                       >
-                        {statusLabel("connection", existing.status)} · Open
+                        {t.openConnection(
+                          statusLabel("connection", existing.status, statuses),
+                        )}
                       </Link>
                     ) : canConnect ? (
                       <ConnectForm
@@ -213,15 +204,9 @@ export default async function MatchPage({
           </ul>
         ) : (
           <ListEmpty
-            title={
-              result.eligibleTotal
-                ? "No tutors match these filters"
-                : "No approved tutors taking learners yet"
-            }
+            title={result.eligibleTotal ? t.emptyFilteredTitle : t.emptyTitle}
           >
-            {result.eligibleTotal
-              ? "Turn off some optional criteria, or include mismatches."
-              : "Review tutor profiles and approve them before proposing one."}
+            {result.eligibleTotal ? t.emptyFilteredBody : t.emptyBody}
           </ListEmpty>
         )}
         <ListPager
@@ -232,7 +217,7 @@ export default async function MatchPage({
           pages={result.pages}
           size={10}
           sizes={[10]}
-          noun={["tutor", "tutors"]}
+          noun={[t.noun.one, t.noun.many]}
         />
       </section>
     </>

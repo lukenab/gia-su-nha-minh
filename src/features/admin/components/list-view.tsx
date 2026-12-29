@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
+import type { AdminLocale } from "@/features/admin/i18n/locale";
+
 import { formatDateTime } from "@/shared/lib/format";
 
 import styles from "./list.module.css";
@@ -97,8 +99,6 @@ export function Empty({ children = "—" }: { children?: ReactNode }) {
   return <span className={styles.empty}>{children}</span>;
 }
 
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
 /** The time a list page is rendered, shared by every row on it. */
 export function renderTime() {
   return Date.now();
@@ -108,11 +108,14 @@ export function renderTime() {
 export function Ago({
   value,
   now,
+  locale = "en",
 }: {
   value: Date | string | null | undefined;
   now: number;
+  locale?: AdminLocale;
 }) {
   if (!value) return <Empty />;
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   const date = new Date(value);
   const minutes = Math.round((date.getTime() - now) / 60_000);
   let text: string;
