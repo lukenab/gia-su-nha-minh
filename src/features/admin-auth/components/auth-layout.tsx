@@ -27,7 +27,7 @@ export function AuthLayout({
           <Link
             className={styles.illustration}
             href="/"
-            aria-label="Nexus Workspace, home page"
+            aria-label="Gia Sư Nhà Mình, home page"
           >
             <BrandLockup symbolOnly />
           </Link>

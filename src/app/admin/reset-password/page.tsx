@@ -11,7 +11,7 @@ import { ResetPasswordForm } from "@/features/admin-auth/components/reset-form";
 import { inspectResetToken } from "@/features/admin-auth/server/auth";
 
 export const metadata: Metadata = {
-  title: "Set password | Nexus Workspace",
+  title: "Set password | Gia Sư Nhà Mình Admin",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
