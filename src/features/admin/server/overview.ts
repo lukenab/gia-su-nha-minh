@@ -44,13 +44,14 @@ const iso = (value: unknown) => new Date(value as Date).toISOString();
 export async function getOverview(actor: AdminActor, range: RangeKey) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const settings = await getAdminSettings(actor);
-  const slaMs = responseSlaMs(settings);
+  // The deadline is needed only for the overdue count, so the other reads do
+  // not wait for it.
+  const settingsRead = getAdminSettings(actor);
   const now = new Date();
   const { current, previous } = windowsFor(range, now);
-  const overdueBefore = new Date(now.getTime() - slaMs);
 
   const [
+    settings,
     waiting,
     overdue,
     recent,
@@ -65,11 +66,14 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
     openGoals,
     tutors,
   ] = await Promise.all([
+    settingsRead,
     LearnerRequest.countDocuments({ status: "NEW" }),
-    LearnerRequest.countDocuments({
-      status: "NEW",
-      createdAt: { $lt: overdueBefore },
-    }),
+    settingsRead.then((saved) =>
+      LearnerRequest.countDocuments({
+        status: "NEW",
+        createdAt: { $lt: new Date(now.getTime() - responseSlaMs(saved)) },
+      }),
+    ),
     // Requests received in the range: the reply chart and the funnel.
     LearnerRequest.find({ createdAt: { $gte: current.start } })
       .select("createdAt contactedAt status")
@@ -115,14 +119,13 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
       .lean() as Promise<Lean[]>,
   ]);
 
-  const funnelConnections = recent.length
-    ? ((await Connection.find({ request: { $in: recent.map((r) => r._id) } })
-        .select("request introducedAt confirmedAt paymentStatus")
-        .lean()) as Lean[])
-    : [];
+  const slaMs = responseSlaMs(settings);
 
-  // Names only for the connections shown in the fee queue.
-  const [feeLearners, feeTutors] = await Promise.all([
+  // Names are read only for the connections shown in the fee queue.
+  const [funnelConnections, feeLearners, feeTutors] = await Promise.all([
+    Connection.find({ request: { $in: recent.map((r) => r._id) } })
+      .select("request introducedAt confirmedAt paymentStatus")
+      .lean() as Promise<Lean[]>,
     LearnerRequest.find({ _id: { $in: feeQueue.map((c) => c.request) } })
       .select("fullName")
       .lean() as Promise<Lean[]>,

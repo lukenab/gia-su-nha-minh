@@ -80,16 +80,16 @@ export default async function RequestDetailPage({
   const labels = optionLabels(locale);
   const statuses = statusLabelSet(locale);
   let item: Awaited<ReturnType<typeof getRequest>>;
-  let connections: Awaited<ReturnType<typeof connectionsForRequest>> = [];
-  let operators: Awaited<ReturnType<typeof listOperators>> = [];
+  let connections: Awaited<ReturnType<typeof connectionsForRequest>>;
+  let operators: Awaited<ReturnType<typeof listOperators>>;
   let settings: Awaited<ReturnType<typeof getAdminSettings>>;
   try {
-    [item, operators, settings] = await Promise.all([
+    [item, operators, settings, connections] = await Promise.all([
       getRequest(actor, id),
       listOperators(actor),
       getAdminSettings(actor),
+      connectionsForRequest(actor, id),
     ]);
-    if (item) connections = await connectionsForRequest(actor, id);
   } catch {
     return <ErrorNotice>{requests.loadError}</ErrorNotice>;
   }

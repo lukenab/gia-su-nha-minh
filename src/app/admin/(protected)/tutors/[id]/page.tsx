@@ -75,10 +75,12 @@ export default async function TutorApplicationDetailPage({
   const labels = optionLabels(locale);
   const statuses = statusLabelSet(locale);
   let item: Awaited<ReturnType<typeof getTutor>>;
-  let connections: Awaited<ReturnType<typeof connectionsForTutor>> = [];
+  let connections: Awaited<ReturnType<typeof connectionsForTutor>>;
   try {
-    item = await getTutor(actor, id);
-    if (item) connections = await connectionsForTutor(actor, id);
+    [item, connections] = await Promise.all([
+      getTutor(actor, id),
+      connectionsForTutor(actor, id),
+    ]);
   } catch {
     return <ErrorNotice>{t.loadError}</ErrorNotice>;
   }

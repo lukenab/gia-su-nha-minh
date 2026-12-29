@@ -72,6 +72,22 @@ function clampPage(page: number, total: number, size: number) {
   return Math.min(page, Math.max(1, Math.ceil(total / size)));
 }
 
+/**
+ * Counts and reads the requested page at the same time; only a page number
+ * past the end (an old link, or records that moved) needs a second read.
+ */
+async function readPage<T>(
+  count: PromiseLike<number>,
+  read: (page: number) => PromiseLike<unknown>,
+  requested: number,
+  size: number,
+) {
+  const [total, first] = await Promise.all([count, read(requested)]);
+  const page = clampPage(requested, total, size);
+  const items = (page === requested ? first : await read(page)) as T[];
+  return { items, total, page };
+}
+
 function search(q: string, fields: string[]) {
   const pattern = new RegExp(escapeRegex(q), "i");
   return { $or: fields.map((field) => ({ [field]: pattern })) };
@@ -255,13 +271,17 @@ export async function listRequests(
     if (params.overdue) Object.assign(filter, await overdueFilter(actor));
   }
   const order = params.sort === "oldest" ? 1 : -1;
-  const total = await LearnerRequest.countDocuments(filter);
-  const page = clampPage(params.page, total, size);
-  const items = (await LearnerRequest.find(filter)
-    .sort({ createdAt: order, _id: order })
-    .skip((page - 1) * size)
-    .limit(size)
-    .lean()) as unknown as RequestDoc[];
+  const { items, total, page } = await readPage<RequestDoc>(
+    LearnerRequest.countDocuments(filter),
+    (page) =>
+      LearnerRequest.find(filter)
+        .sort({ createdAt: order, _id: order })
+        .skip((page - 1) * size)
+        .limit(size)
+        .lean(),
+    params.page,
+    size,
+  );
   return paged(items, total, page, size);
 }
 
@@ -281,13 +301,17 @@ export async function listTutors(
     if (params.status) filter.status = params.status;
   }
   const order = params.sort === "oldest" ? 1 : -1;
-  const total = await TutorApplication.countDocuments(filter);
-  const page = clampPage(params.page, total, size);
-  const items = (await TutorApplication.find(filter)
-    .sort({ createdAt: order, _id: order })
-    .skip((page - 1) * size)
-    .limit(size)
-    .lean()) as unknown as TutorDoc[];
+  const { items, total, page } = await readPage<TutorDoc>(
+    TutorApplication.countDocuments(filter),
+    (page) =>
+      TutorApplication.find(filter)
+        .sort({ createdAt: order, _id: order })
+        .skip((page - 1) * size)
+        .limit(size)
+        .lean(),
+    params.page,
+    size,
+  );
   return paged(items, total, page, size);
 }
 
@@ -307,13 +331,17 @@ export async function listConnections(
   if (!ids && params.status) and.push({ status: params.status });
   const filter: Filter = { $and: and };
   const order = params.sort === "oldest" ? 1 : -1;
-  const total = await Connection.countDocuments(filter);
-  const page = clampPage(params.page, total, size);
-  const items = (await Connection.find(filter)
-    .sort({ statusUpdatedAt: order, _id: order })
-    .skip((page - 1) * size)
-    .limit(size)
-    .lean()) as unknown as ConnectionDoc[];
+  const { items, total, page } = await readPage<ConnectionDoc>(
+    Connection.countDocuments(filter),
+    (page) =>
+      Connection.find(filter)
+        .sort({ statusUpdatedAt: order, _id: order })
+        .skip((page - 1) * size)
+        .limit(size)
+        .lean(),
+    params.page,
+    size,
+  );
 
   // Names are looked up only for the rows on this page.
   const [settings, requests, tutors] = await Promise.all([
@@ -396,6 +424,7 @@ export async function connectionsForRequest(
   requestId: string,
 ) {
   assertAdminActor(actor);
+  if (!id(requestId)) return [];
   await connectToDatabase();
   const items = (await Connection.find({ request: requestId })
     .sort({ createdAt: -1 })
@@ -416,6 +445,7 @@ export async function connectionsForRequest(
 
 export async function connectionsForTutor(actor: AdminActor, tutorId: string) {
   assertAdminActor(actor);
+  if (!id(tutorId)) return [];
   await connectToDatabase();
   const items = (await Connection.find({ tutor: tutorId })
     .sort({ createdAt: -1 })
@@ -459,13 +489,23 @@ export async function findTutorCandidates(
       );
   // Only profiles the team marked as eligible can ever be introduced.
   const filter = { ...base, status: "ELIGIBLE", acceptingStudents: true };
-  const total = await TutorApplication.countDocuments(filter);
-  const page = clampPage(options.page, total, MATCH_PAGE_SIZE);
-  const items = (await TutorApplication.find(filter)
-    .sort({ createdAt: 1, _id: 1 })
-    .skip((page - 1) * MATCH_PAGE_SIZE)
-    .limit(MATCH_PAGE_SIZE)
-    .lean()) as unknown as TutorDoc[];
+  const [{ items, total, page }, eligibleTotal] = await Promise.all([
+    readPage<TutorDoc>(
+      TutorApplication.countDocuments(filter),
+      (page) =>
+        TutorApplication.find(filter)
+          .sort({ createdAt: 1, _id: 1 })
+          .skip((page - 1) * MATCH_PAGE_SIZE)
+          .limit(MATCH_PAGE_SIZE)
+          .lean(),
+      options.page,
+      MATCH_PAGE_SIZE,
+    ),
+    TutorApplication.countDocuments({
+      status: "ELIGIBLE",
+      acceptingStudents: true,
+    }),
+  ]);
 
   const existing = (await Connection.find({
     request: request._id,
@@ -474,10 +514,6 @@ export async function findTutorCandidates(
     .select("tutor status")
     .lean()) as unknown as Pick<ConnectionDoc, "_id" | "tutor" | "status">[];
   const byTutor = new Map(existing.map((item) => [String(item.tutor), item]));
-  const eligibleTotal = await TutorApplication.countDocuments({
-    status: "ELIGIBLE",
-    acceptingStudents: true,
-  });
   return {
     ...paged(items, total, page, MATCH_PAGE_SIZE),
     eligibleTotal,
