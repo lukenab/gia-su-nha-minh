@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Chính sách bảo mật" updated="02/11/2026">
+    <LegalPage title="Chính sách bảo mật" updated="29/12/2026">
       <p>
         Chính sách này giải thích cách Gia Sư Nhà Mình tiếp nhận, sử dụng và bảo
         vệ thông tin bạn cung cấp khi gửi yêu cầu tìm gia sư hoặc đăng ký làm
@@ -38,6 +38,14 @@ export default function PrivacyPage() {
         bạn đồng ý xử lý dữ liệu, xác nhận thông tin chính xác và đồng ý để đội
         ngũ xác minh hồ sơ.
       </p>
+      <p>
+        Khi được cấp tài khoản, bạn kích hoạt bằng mật khẩu hoặc tài khoản
+        Google có cùng email. Hệ thống lưu email, họ và tên, mật khẩu ở dạng đã
+        mã hóa một chiều (nếu bạn đặt mật khẩu), thời điểm kích hoạt, thời điểm
+        đồng ý điều khoản, lần đăng nhập gần nhất và cách đăng nhập. Khi bạn
+        chọn Google, chúng tôi chỉ dùng email đã được Google xác minh để đối
+        chiếu tài khoản; chúng tôi không nhận mật khẩu Google của bạn.
+      </p>
 
       <h2>2. Mục đích sử dụng</h2>
       <p>
@@ -45,14 +53,20 @@ export default function PrivacyPage() {
         sư và hỗ trợ kết nối giữa hai bên. Ảnh chân dung của gia sư được dùng để
         xác minh danh tính và giới thiệu gia sư với người học phù hợp. Gia Sư
         Nhà Mình chỉ xử lý dữ liệu trong phạm vi cần thiết cho các mục đích này.
+        Tài khoản được dùng để người học theo dõi kết nối của mình và để gia sư
+        xem người học đã đồng ý kết nối, cập nhật khung giờ dạy và việc nhận
+        người học.
       </p>
 
       <h2>3. Nơi lưu trữ</h2>
       <p>
         Yêu cầu gửi từ website được lưu trong cơ sở dữ liệu của Gia Sư Nhà Mình.
-        Chỉ thành viên đội ngũ được phân quyền mới có thể truy cập, thông qua
-        khu vực quản lý có bảo vệ bằng mật khẩu. Tin nhắn gửi qua Facebook đồng
-        thời chịu sự điều chỉnh của chính sách bảo mật của Meta.
+        Thành viên đội ngũ được phân quyền truy cập dữ liệu qua khu vực quản lý
+        yêu cầu đăng nhập. Người học và gia sư có tài khoản chỉ xem được thông
+        tin thuộc về mình và phần thông tin của bên kia nêu ở mục 4. Khi bạn
+        đăng nhập, website lưu một cookie cần thiết để duy trì phiên trong tối
+        đa 7 ngày. Tin nhắn gửi qua Facebook đồng thời chịu sự điều chỉnh của
+        chính sách bảo mật của Meta.
       </p>
 
       <h2>4. Chia sẻ và thời gian lưu trữ</h2>
@@ -64,6 +78,13 @@ export default function PrivacyPage() {
         cần thiết để xử lý yêu cầu và sẽ được rà soát, xóa khi không còn phục vụ
         mục đích đã nêu.
       </p>
+      <p>
+        Sau khi cả hai bên đồng ý kết nối, người học thấy được họ và tên, số
+        điện thoại, email, kênh liên hệ ưu tiên và thông tin giảng dạy của gia
+        sư; gia sư thấy được họ và tên, mục tiêu học, số điện thoại, email và
+        kênh liên hệ ưu tiên của người học. Những thông tin này không còn hiển
+        thị trong tài khoản của bên kia khi kết nối kết thúc.
+      </p>
 
       <h2>5. Quyền của bạn</h2>
       <p>
@@ -72,7 +93,8 @@ export default function PrivacyPage() {
         <a href={site.facebookUrl} target="_blank" rel="noopener noreferrer">
           Facebook chính thức của Gia Sư Nhà Mình
         </a>
-        . Vui lòng kèm mã yêu cầu (nếu có) để chúng tôi hỗ trợ nhanh hơn.
+        . Vui lòng kèm mã yêu cầu (nếu có) để chúng tôi hỗ trợ nhanh hơn. Bạn
+        cũng có thể yêu cầu đóng tài khoản bằng cách liên hệ như trên.
       </p>
 
       <h2>6. Thay đổi chính sách</h2>
