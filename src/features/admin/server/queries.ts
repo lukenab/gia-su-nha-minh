@@ -169,6 +169,20 @@ export async function countOverdueRequests(
   });
 }
 
+/** Approved and taking learners: the ones the team can introduce now. */
+const READY_TUTOR: Filter = { status: "ELIGIBLE", acceptingStudents: true };
+
+export async function countReadyTutors(
+  actor: AdminActor,
+  params: ReturnType<typeof parseTutorListParams>,
+) {
+  assertAdminActor(actor);
+  await connectToDatabase();
+  return TutorApplication.countDocuments({
+    $and: [tutorFilter(params), READY_TUTOR],
+  });
+}
+
 export async function countTutorTabs(
   actor: AdminActor,
   params: ReturnType<typeof parseTutorListParams>,
@@ -240,16 +254,22 @@ export async function listTutors(
   actor: AdminActor,
   params: ReturnType<typeof parseTutorListParams>,
   size = params.size,
+  /** Only these records, whatever the other filters say. */
+  ids: readonly string[] | null = null,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const filter = tutorFilter(params);
-  if (params.stage) filter.status = { $in: TUTOR_STAGES[params.stage] };
-  if (params.status) filter.status = params.status;
+  const filter: Filter = ids ? { _id: { $in: ids } } : tutorFilter(params);
+  if (!ids) {
+    if (params.stage === "ready") filter.$and = [READY_TUTOR];
+    else if (params.stage) filter.status = { $in: TUTOR_STAGES[params.stage] };
+    if (params.status) filter.status = params.status;
+  }
+  const order = params.sort === "oldest" ? 1 : -1;
   const total = await TutorApplication.countDocuments(filter);
   const page = clampPage(params.page, total, size);
   const items = (await TutorApplication.find(filter)
-    .sort({ createdAt: -1, _id: -1 })
+    .sort({ createdAt: order, _id: order })
     .skip((page - 1) * size)
     .limit(size)
     .lean()) as unknown as TutorDoc[];

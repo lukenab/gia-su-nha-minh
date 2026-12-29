@@ -22,16 +22,16 @@ export async function GET(
   const { kind } = await context.params;
   const params = Object.fromEntries(new URL(request.url).searchParams);
   params.page = "1";
+  const ids = parseSelectedIds(params);
+  if (ids?.length === 0)
+    return Response.json(
+      { error: "No valid records were selected." },
+      { status: 400 },
+    );
   let rows: unknown[][];
   let total: number;
   try {
     if (kind === "requests") {
-      const ids = parseSelectedIds(params);
-      if (ids?.length === 0)
-        return Response.json(
-          { error: "No valid records were selected." },
-          { status: 400 },
-        );
       const data = await listRequests(
         auth.actor,
         parseRequestListParams(params),
@@ -72,6 +72,7 @@ export async function GET(
         auth.actor,
         parseTutorListParams(params),
         10000,
+        ids,
       );
       total = data.total;
       rows = [

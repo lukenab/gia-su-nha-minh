@@ -67,7 +67,7 @@ export const statusLabels: StatusLabels = {
   },
 };
 
-/** Vietnamese labels, kept for the CSV export the team opens in Excel. */
+/** Vietnamese labels: the admin area in Vietnamese and every CSV export. */
 export const statusLabelsVi: StatusLabels = {
   learner: {
     NEW: "Mới nhận",
@@ -80,8 +80,8 @@ export const statusLabelsVi: StatusLabels = {
   tutor: {
     NEW: "Mới nhận",
     REVIEWING: "Đang xem xét",
-    ELIGIBLE: "Đủ điều kiện giới thiệu",
-    INELIGIBLE: "Không đủ điều kiện",
+    ELIGIBLE: "Đã duyệt",
+    INELIGIBLE: "Chưa đạt yêu cầu",
   },
   connection: {
     REVIEWING: "Đang xem xét",

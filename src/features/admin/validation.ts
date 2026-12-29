@@ -138,10 +138,10 @@ export function parseTutorListParams(params: Params) {
     size: parsePageSize(params),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), tutorStatuses),
-    stage: oneOf(
-      single(params, "stage"),
-      Object.keys(TUTOR_STAGES) as TutorStage[],
-    ),
+    stage: oneOf(single(params, "stage"), [
+      ...(Object.keys(TUTOR_STAGES) as TutorStage[]),
+      "ready",
+    ] as const),
     accepting: oneOf(single(params, "accepting"), ["yes", "no"] as const),
     area: oneOf(single(params, "area"), keysOf(teachingAreaLabels)),
     format: oneOf(single(params, "format"), [
@@ -149,6 +149,7 @@ export function parseTutorListParams(params: Params) {
       "in_person",
       "either",
     ] as const),
+    sort: oneOf(single(params, "sort"), ["oldest"] as const),
   };
 }
 

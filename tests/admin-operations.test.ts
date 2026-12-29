@@ -16,12 +16,19 @@ import {
   getOperationMetrics,
   setAvailability,
 } from "../src/features/admin/server/operations.ts";
-import { listRequests } from "../src/features/admin/server/queries.ts";
+import {
+  countReadyTutors,
+  listRequests,
+  listTutors,
+} from "../src/features/admin/server/queries.ts";
 import {
   changeConnectionStatus,
   createConnection,
 } from "../src/features/admin/server/service.ts";
-import { parseRequestListParams } from "../src/features/admin/validation.ts";
+import {
+  parseRequestListParams,
+  parseTutorListParams,
+} from "../src/features/admin/validation.ts";
 import { LearnerRequest } from "../src/features/learner-requests/server/model.ts";
 import { TutorApplication } from "../src/features/tutor-applications/server/model.ts";
 
@@ -98,8 +105,7 @@ test("confirmations, assignments and receipts enforce business rules and reject 
       resetAccount?.passwordHash &&
         (await verifyPassword(resetPassword, resetAccount.passwordHash)),
     );
-    const tutor = await TutorApplication.create({
-      referenceCode: "T-1",
+    const profile = {
       fullName: "Gia sư",
       phone: "0901234567",
       preferredChannel: "zalo",
@@ -112,6 +118,10 @@ test("confirmations, assignments and receipts enforce business rules and reject 
       consentAt: new Date(),
       status: "ELIGIBLE",
       acceptingStudents: true,
+    };
+    const tutor = await TutorApplication.create({
+      ...profile,
+      referenceCode: "T-1",
     });
     const request = await LearnerRequest.create({
       referenceCode: "R-1",
@@ -125,6 +135,27 @@ test("confirmations, assignments and receipts enforce business rules and reject 
     });
     const requestId = String(request._id),
       tutorId = String(tutor._id);
+    // "Ready to introduce" means approved and taking learners, nothing less.
+    const copies = await TutorApplication.insertMany([
+      { ...profile, referenceCode: "T-2", acceptingStudents: false },
+      { ...profile, referenceCode: "T-3", status: "REVIEWING" },
+    ]);
+    const tutorCodes = (params: Record<string, string>, ids?: string[]) =>
+      listTutors(who, parseTutorListParams(params), 25, ids).then((page) =>
+        page.items.map((item) => item.referenceCode),
+      );
+    assert.deepEqual(await tutorCodes({ stage: "ready" }), ["T-1"]);
+    assert.deepEqual(await tutorCodes({ stage: "ready", accepting: "no" }), []);
+    assert.equal(await countReadyTutors(who, parseTutorListParams({})), 1);
+    assert.deepEqual(
+      await tutorCodes({ stage: "ready" }, [String(copies[1]!._id)]),
+      ["T-3"],
+    );
+    assert.deepEqual(
+      (await tutorCodes({ sort: "oldest" })).toReversed(),
+      await tutorCodes({}),
+    );
+    await TutorApplication.deleteMany({ _id: { $in: copies } });
     assert.equal(
       (
         await assignRequest(

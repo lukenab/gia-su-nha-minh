@@ -440,6 +440,7 @@ test("lists are paged from the database and searchable", async () => {
           accepting: undefined,
           area: undefined,
           format: undefined,
+          sort: undefined,
         })
       ).total,
       0,
