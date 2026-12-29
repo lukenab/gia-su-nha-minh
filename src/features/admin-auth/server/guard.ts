@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 
+import { isSameOrigin } from "@/shared/server/api";
+
 import { ADMIN_PATH_HEADER } from "../admin-path";
 import { createAdminActor, type AdminActor } from "./actor.ts";
 import { getAdminSession } from "./session";
@@ -44,23 +46,13 @@ export async function requireAdminApi(
     };
   }
   // Defence in depth on top of SameSite=Strict for state-changing calls.
-  const origin = request?.headers.get("origin");
-  const host = request?.headers.get("host");
-  if (origin && host) {
-    let originHost = "";
-    try {
-      originHost = new URL(origin).host;
-    } catch {
-      /* treated as a mismatch below */
-    }
-    if (originHost !== host) {
-      return {
-        response: NextResponse.json(
-          { error: "The request is not valid." },
-          { status: 403 },
-        ),
-      };
-    }
+  if (request && !isSameOrigin(request)) {
+    return {
+      response: NextResponse.json(
+        { error: "The request is not valid." },
+        { status: 403 },
+      ),
+    };
   }
   return { actor: createAdminActor(session.operator), identity: session };
 }
