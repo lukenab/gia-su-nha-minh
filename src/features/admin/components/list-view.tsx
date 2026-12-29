@@ -5,12 +5,11 @@
  */
 import type { ReactNode } from "react";
 
-import Link from "next/link";
-
 import type { AdminLocale } from "@/features/admin/i18n/locale";
 
 import { formatDateTime } from "@/shared/lib/format";
 
+import { IntentLink } from "./intent-link";
 import styles from "./list.module.css";
 
 export { styles as listStyles };
@@ -27,7 +26,7 @@ export function ListTabs({ label, tabs }: { label: string; tabs: ListTab[] }) {
   return (
     <nav className={styles.tabs} aria-label={label}>
       {tabs.map((tab) => (
-        <Link
+        <IntentLink
           key={tab.key}
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
@@ -35,7 +34,7 @@ export function ListTabs({ label, tabs }: { label: string; tabs: ListTab[] }) {
         >
           {tab.label}
           <span className={styles.tabCount}>{tab.count}</span>
-        </Link>
+        </IntentLink>
       ))}
     </nav>
   );
@@ -78,9 +77,9 @@ export function PrimaryCell({
 }) {
   return (
     <span className={styles.primary}>
-      <Link href={href} className={styles.rowLink}>
+      <IntentLink href={href} className={styles.rowLink}>
         {title}
-      </Link>
+      </IntentLink>
       {subtitle && <span className={styles.code}>{subtitle}</span>}
     </span>
   );

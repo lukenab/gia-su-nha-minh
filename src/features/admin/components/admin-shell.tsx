@@ -1,7 +1,6 @@
 "use client";
 
 import { Menu } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Suspense,
@@ -37,6 +36,7 @@ import {
   UserIcon,
   type IconProps,
 } from "./icons";
+import { IntentLink } from "./intent-link";
 import { NotificationMenu } from "./notification-menu";
 import { SHELL_INIT_SCRIPT } from "./shell-preferences";
 import { useAdminSummary, type NavCounts } from "./use-admin-summary";
@@ -144,7 +144,7 @@ function NavLink({
   const Icon = item.icon;
   const text = names[variant];
   return (
-    <Link
+    <IntentLink
       href={item.href}
       className={variant === "tab" ? styles.tab : styles.navLink}
       aria-current={isActive(item, pathname) ? "page" : undefined}
@@ -154,7 +154,7 @@ function NavLink({
       <Icon />
       <NavLabel text={text} title={names.title} />
       {item.badge && <NavBadge kind={item.badge} counts={counts} />}
-    </Link>
+    </IntentLink>
   );
 }
 

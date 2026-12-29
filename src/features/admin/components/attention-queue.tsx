@@ -1,9 +1,9 @@
 "use client";
 
 import { ChevronRight, CircleCheck } from "lucide-react";
-import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 
+import { IntentLink } from "./intent-link";
 import styles from "./overview.module.css";
 import { adminStyles } from "./ui";
 
@@ -98,7 +98,7 @@ export function AttentionQueue({
             <ul className={styles.queueList}>
               {current.rows.map((row) => (
                 <li key={row.id}>
-                  <Link href={row.href} className={styles.queueRow}>
+                  <IntentLink href={row.href} className={styles.queueRow}>
                     <span className={styles.queueMain}>
                       <strong>{row.name}</strong>
                       <span>{row.meta}</span>
@@ -113,14 +113,14 @@ export function AttentionQueue({
                       aria-hidden="true"
                       className={styles.queueArrow}
                     />
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
-            <Link className={styles.queueMore} href={current.viewAll}>
+            <IntentLink className={styles.queueMore} href={current.viewAll}>
               {current.viewAllLabel}
               <ChevronRight size={14} aria-hidden="true" />
-            </Link>
+            </IntentLink>
           </>
         ) : (
           <p className={styles.queueEmpty}>

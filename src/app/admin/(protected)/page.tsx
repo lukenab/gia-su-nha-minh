@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import type { AdminLocale } from "@/features/admin/i18n/locale";
 
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
@@ -7,6 +5,7 @@ import {
   AttentionQueue,
   type QueueTab,
 } from "@/features/admin/components/attention-queue";
+import { IntentLink } from "@/features/admin/components/intent-link";
 import {
   DemandChart,
   FunnelChart,
@@ -47,14 +46,14 @@ function RangePicker({
   return (
     <nav className={styles.range} aria-label={t.label}>
       {(Object.keys(RANGES) as RangeKey[]).map((key) => (
-        <Link
+        <IntentLink
           key={key}
           href={key === DEFAULT_RANGE ? "/admin" : `/admin?range=${key}`}
           aria-current={key === value ? "true" : undefined}
           scroll={false}
         >
           {t.days(RANGES[key])}
-        </Link>
+        </IntentLink>
       ))}
     </nav>
   );
@@ -91,7 +90,7 @@ function Kpis({ data, locale }: { data: Overview; locale: AdminLocale }) {
   const previousRate = kpis.replies.previous.rate;
   return (
     <section className={styles.kpis} aria-label={t.label}>
-      <Link href="/admin/requests?stage=new" className={styles.kpi}>
+      <IntentLink href="/admin/requests?stage=new" className={styles.kpi}>
         <span>{t.waiting}</span>
         <strong>{kpis.waiting}</strong>
         {kpis.overdue ? (
@@ -99,7 +98,7 @@ function Kpis({ data, locale }: { data: Overview; locale: AdminLocale }) {
         ) : (
           <span>{t.noneOverdue}</span>
         )}
-      </Link>
+      </IntentLink>
       <div className={styles.kpi}>
         <span>{t.onTime}</span>
         <strong>{rate === null ? "—" : `${Math.round(rate * 100)}%`}</strong>
@@ -117,7 +116,7 @@ function Kpis({ data, locale }: { data: Overview; locale: AdminLocale }) {
           />
         )}
       </div>
-      <Link href="/admin/connections?confirmed=1" className={styles.kpi}>
+      <IntentLink href="/admin/connections?confirmed=1" className={styles.kpi}>
         <span>{t.agreed}</span>
         <strong>{kpis.confirmed.current}</strong>
         <Delta
@@ -125,8 +124,8 @@ function Kpis({ data, locale }: { data: Overview; locale: AdminLocale }) {
           text={String}
           locale={locale}
         />
-      </Link>
-      <Link href="/admin/connections?payment=PAID" className={styles.kpi}>
+      </IntentLink>
+      <IntentLink href="/admin/connections?payment=PAID" className={styles.kpi}>
         <span>{t.fees}</span>
         <strong>{moneyText(kpis.revenue.current, locale)}</strong>
         <Delta
@@ -134,7 +133,7 @@ function Kpis({ data, locale }: { data: Overview; locale: AdminLocale }) {
           text={(amount) => moneyText(amount, locale)!}
           locale={locale}
         />
-      </Link>
+      </IntentLink>
     </section>
   );
 }
