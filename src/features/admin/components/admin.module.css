@@ -32,6 +32,24 @@
   --danger: #b4261d;
   --danger-soft: #fdeae8;
   --neutral-soft: #f3f3f1;
+  /* Status icons: new, in progress, done, stopped. */
+  --status-new: #c47600;
+  --status-progress: #2d6fd2;
+  --status-done: #0f8a5f;
+  --status-stopped: #85888f;
+  /* Subject tags: text, then background. */
+  --tag-blue: #2058b0;
+  --tag-blue-soft: #e9f1fd;
+  --tag-purple: #5d43b8;
+  --tag-purple-soft: #f0ecfd;
+  --tag-teal: #0d6670;
+  --tag-teal-soft: #e1f4f5;
+  --tag-pink: #9a2c74;
+  --tag-pink-soft: #fcebf5;
+  --tag-green: #12704a;
+  --tag-green-soft: #e5f5ec;
+  --tag-olive: #575c12;
+  --tag-olive-soft: #f3f4da;
   --body: var(--admin-font), "Segoe UI", Arial, sans-serif;
   --display: var(--body);
   --sidebar: 272px;
@@ -1295,19 +1313,35 @@ html:has(.root[data-theme="dark"]) body {
   border-radius: 50%;
   background: var(--dot);
 }
-/* Status badges are a coloured dot with neutral text; only something that
-   needs action now (overdue, fee due) gets a filled pill. */
-.badgeLarge {
-  font-size: var(--text-md);
+/* A record's status: a drawn icon with neutral text. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: middle;
 }
+.status svg {
+  flex: none;
+}
+.statusNew {
+  color: var(--status-new);
+}
+.statusProgress {
+  color: var(--status-progress);
+}
+.statusDone {
+  color: var(--status-done);
+}
+.statusStopped {
+  color: var(--status-stopped);
+}
+/* Badges are a coloured dot with neutral text; only something that needs
+   action now (overdue, fee due) gets a filled pill. */
 .toneWarn {
   --dot: #f59e0b;
-}
-.toneInfo {
-  --dot: var(--primary);
-}
-.toneProgress {
-  --dot: #8b5cf6;
 }
 .toneGood {
   --dot: #16a34a;
@@ -1334,14 +1368,19 @@ html:has(.root[data-theme="dark"]) body {
 }
 .slaText {
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   white-space: nowrap;
+}
+.slaOverdue {
+  color: var(--danger);
+  font-weight: 500;
 }
 .statusCell {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
+  vertical-align: middle;
 }
 
 /* ------------------------------ stats ------------------------------ */
@@ -1791,6 +1830,22 @@ a.stat:hover {
   --danger: #ffa8a0;
   --danger-soft: #47201d;
   --neutral-soft: #1b1e22;
+  --status-new: #f0a53a;
+  --status-progress: #5b95ea;
+  --status-done: #2fa879;
+  --status-stopped: #8b8f98;
+  --tag-blue: #a5c6fb;
+  --tag-blue-soft: #1d2f4b;
+  --tag-purple: #c7b8fb;
+  --tag-purple-soft: #2e2650;
+  --tag-teal: #8ad8e0;
+  --tag-teal-soft: #143439;
+  --tag-pink: #f4b0d8;
+  --tag-pink-soft: #45203a;
+  --tag-green: #83d9ae;
+  --tag-green-soft: #173527;
+  --tag-olive: #d5d98a;
+  --tag-olive-soft: #33351a;
 }
 .root[data-theme="dark"] .input,
 .root[data-theme="dark"] .select,
