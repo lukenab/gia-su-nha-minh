@@ -168,6 +168,7 @@ test("confirmations, assignments and receipts enforce business rules and reject 
       reference: "TX-001",
       paidOn: new Date().toISOString(),
       note: "Đã đối soát ngân hàng",
+      amount: 50000,
     } as const;
     assert.equal((await recordPayment(id, payment, who)).ok, false);
     assert.equal(

@@ -243,7 +243,7 @@ export default async function ConnectionDetailPage({
                   paidAt={iso(connection.paidAt)}
                   method={connection.paymentMethod || ""}
                   reference={connection.paymentReference || ""}
-                  amount={connection.feeAmount ?? 50000}
+                  amount={connection.feeAmount}
                 />
               </div>
             </Section>

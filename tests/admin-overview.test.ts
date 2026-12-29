@@ -48,6 +48,33 @@ test("reply rate counts contacts recorded in the window", () => {
   assert.equal(replyRate(records, previous).rate, null);
 });
 
+test("reply rate and buckets use the configured deadline", () => {
+  const { current } = windowsFor("7d", now);
+  const created = new Date(now.getTime() - 3 * 24 * HOUR);
+  const records = [12, 24, 48].map((hours) => ({
+    createdAt: created,
+    contactedAt: new Date(created.getTime() + hours * HOUR),
+  }));
+  for (const [hours, onTime] of [
+    [12, 1],
+    [24, 2],
+    [48, 3],
+  ] as const) {
+    assert.equal(replyRate(records, current, hours * HOUR).onTime, onTime);
+    const bucket = replyBuckets(records, "7d", now, hours * HOUR).at(-4)!;
+    assert.deepEqual([bucket.onTime, bucket.late], [onTime, 3 - onTime]);
+  }
+  // A millisecond past the deadline is late.
+  const late = [
+    {
+      createdAt: created,
+      contactedAt: new Date(created.getTime() + 12 * HOUR + 1),
+    },
+  ];
+  assert.equal(replyRate(late, current, 12 * HOUR).onTime, 0);
+  assert.equal(replyBuckets(late, "7d", now, 12 * HOUR).at(-4)?.late, 1);
+});
+
 test("revenue sums only payments inside the window", () => {
   const { current } = windowsFor("7d", now);
   assert.equal(

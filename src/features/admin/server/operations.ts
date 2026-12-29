@@ -10,13 +10,16 @@ import type {
 } from "../operations-validation.ts";
 import type { ServiceResult } from "./service.ts";
 
+import { formatVnd } from "../../../shared/lib/format.ts";
 import { connectToDatabase } from "../../../shared/server/mongodb.ts";
 import { assertAdminActor } from "../../admin-auth/server/actor.ts";
 import { allowedEmails } from "../../admin-auth/server/token.ts";
 import { AdminUser } from "../../admin-auth/server/user-model.ts";
 import { LearnerRequest } from "../../learner-requests/server/model.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
+import { connectionFee, paymentHistoryText } from "../settings.ts";
 import { Connection } from "./connection-model.ts";
+import { getAdminSettings } from "./settings.ts";
 
 const fail = (status: number, error: string): ServiceResult => ({
   ok: false,
@@ -161,7 +164,6 @@ export async function confirmParty(
   if (both) {
     Object.assign(set, {
       confirmedAt: now,
-      feeAmount: 50000,
       paymentStatus: "UNPAID",
       statusUpdatedAt: now,
       statusUpdatedBy: actor.operator,
@@ -222,6 +224,15 @@ export async function recordPayment(
     );
   if (receive && input.method === "transfer" && input.reference.length < 3)
     return fail(422, "Enter the bank transfer reference or description.");
+  const settings = await getAdminSettings(actor);
+  // Nobody records an amount they did not see: the fee may have changed
+  // while the form was open.
+  if (receive && input.amount !== settings.feeAmount)
+    return fail(
+      409,
+      `The connection fee is now ${formatVnd(settings.feeAmount)}. Check the amount, then record the payment again.`,
+    );
+  const amount = connectionFee(current, settings);
   const now = new Date();
   const result = await Connection.updateOne(
     {
@@ -233,7 +244,7 @@ export async function recordPayment(
     {
       $set: {
         paymentStatus: receive ? "PAID" : "UNPAID",
-        feeAmount: 50000,
+        feeAmount: receive ? amount : null,
         paidAt: receive ? paidAt : null,
         paymentMethod: receive ? input.method : "",
         paymentReference: receive ? input.reference : "",
@@ -242,7 +253,9 @@ export async function recordPayment(
       $push: {
         operationsHistory: {
           from: current.paymentStatus,
-          to: receive ? "Received 50,000 VND" : "Payment reversed",
+          to: receive
+            ? paymentHistoryText.received(amount)
+            : paymentHistoryText.reversed(amount),
           at: now,
           by: actor.operator,
           note: `${input.note} | ${receive ? input.method : current.paymentMethod} | ${receive ? input.reference : current.paymentReference} | ${receive ? paidAt.toISOString() : current.paidAt}`,

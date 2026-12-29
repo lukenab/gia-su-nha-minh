@@ -16,7 +16,6 @@ import type {
 } from "../types.ts";
 
 import {
-  RESPONSE_SLA_MS,
   connectionStatuses,
   learnerStatuses,
   normalizeStatus,
@@ -31,6 +30,11 @@ import { LearnerRequest } from "../../learner-requests/server/model.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
 import { buildTutorFilter } from "../matching.ts";
 import {
+  connectionFee,
+  responseSlaMs,
+  type AdminSettings,
+} from "../settings.ts";
+import {
   REQUEST_STAGES,
   TUTOR_STAGES,
   escapeRegex,
@@ -40,6 +44,7 @@ import {
   type parseTutorListParams,
 } from "../validation.ts";
 import { Connection } from "./connection-model.ts";
+import { getAdminSettings } from "./settings.ts";
 
 function paged<T>(
   items: T[],
@@ -197,7 +202,8 @@ export async function listRequests(
   if (params.status) filter.status = params.status;
   if (params.overdue) {
     filter.status = "NEW";
-    filter.createdAt = { $lt: new Date(Date.now() - RESPONSE_SLA_MS) };
+    const slaMs = responseSlaMs(await getAdminSettings(actor));
+    filter.createdAt = { $lt: new Date(Date.now() - slaMs) };
   }
   const total = await LearnerRequest.countDocuments(filter);
   const page = clampPage(params.page, total, size);
@@ -247,7 +253,8 @@ export async function listConnections(
     .lean()) as unknown as ConnectionDoc[];
 
   // Names are looked up only for the rows on this page.
-  const [requests, tutors] = await Promise.all([
+  const [settings, requests, tutors] = await Promise.all([
+    getAdminSettings(actor),
     LearnerRequest.find({ _id: { $in: items.map((item) => item.request) } })
       .select("fullName")
       .lean(),
@@ -264,6 +271,7 @@ export async function listConnections(
   return paged(
     items.map((item) => ({
       ...item,
+      feeAmount: connectionFee(item, settings),
       learnerName: learnerNames.get(String(item.request)) ?? "—",
       tutorName: tutorNames.get(String(item.tutor)) ?? "—",
     })),
@@ -301,12 +309,16 @@ export async function getConnection(actor: AdminActor, value: string) {
     value,
   ).lean()) as unknown as ConnectionDoc | null;
   if (!connection) return null;
-  const [request, tutor] = await Promise.all([
+  const [settings, request, tutor] = await Promise.all([
+    getAdminSettings(actor),
     LearnerRequest.findById(connection.request).lean(),
     TutorApplication.findById(connection.tutor).lean(),
   ]);
   return {
-    connection,
+    connection: {
+      ...connection,
+      feeAmount: connectionFee(connection, settings),
+    },
     request: request as unknown as RequestDoc | null,
     tutor: tutor as unknown as TutorDoc | null,
   };
@@ -429,7 +441,8 @@ async function countByStatus(
 export async function getDashboard(actor: AdminActor) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const overdueBefore = new Date(Date.now() - RESPONSE_SLA_MS);
+  const slaMs = responseSlaMs(await getAdminSettings(actor));
+  const overdueBefore = new Date(Date.now() - slaMs);
   const [learners, tutors, connections, overdue, contact, waiting] =
     await Promise.all([
       countByStatus(LearnerRequest, learnerStatuses),
@@ -457,7 +470,7 @@ export async function getDashboard(actor: AdminActor) {
                   {
                     $lte: [
                       { $subtract: ["$contactedAt", "$createdAt"] },
-                      RESPONSE_SLA_MS,
+                      slaMs,
                     ],
                   },
                   1,
@@ -468,7 +481,7 @@ export async function getDashboard(actor: AdminActor) {
           },
         },
       ]) as Promise<{ total: number; onTime: number }[]>,
-      // Oldest first: the request closest to (or past) its 24-hour mark.
+      // Oldest first: the request closest to (or past) its deadline.
       LearnerRequest.find({ status: "NEW" })
         .sort({ createdAt: 1 })
         .limit(8)
@@ -508,10 +521,11 @@ const NOTIFICATION_LIMIT = 6;
  */
 export async function getNotifications(
   actor: AdminActor,
+  settings: AdminSettings,
 ): Promise<AdminNotification[]> {
   assertAdminActor(actor);
   await connectToDatabase();
-  const overdueBefore = Date.now() - RESPONSE_SLA_MS;
+  const overdueBefore = Date.now() - responseSlaMs(settings);
   const [requests, tutors, unpaid] = await Promise.all([
     LearnerRequest.find({ status: "NEW" })
       .sort({ createdAt: -1 })
@@ -539,7 +553,7 @@ export async function getNotifications(
         id: `request-${String(doc._id)}`,
         title:
           at.getTime() < overdueBefore
-            ? "Learner request past 24 hours"
+            ? `Learner request past ${settings.responseHours} hours`
             : "New learner request",
         message: `${doc.fullName} is waiting to be contacted.`,
         context: String(doc.referenceCode),
@@ -569,17 +583,25 @@ export async function getNotifications(
     .slice(0, NOTIFICATION_LIMIT * 2);
 }
 
-/** Counts shown as badges beside the sidebar links. */
-export async function getNavCounts(actor: AdminActor) {
+/**
+ * Counts shown as badges beside the sidebar links, with the deadline (in
+ * hours) that "overdue" was counted against.
+ */
+export async function getNavCounts(actor: AdminActor, settings: AdminSettings) {
   assertAdminActor(actor);
   await connectToDatabase();
   const [requests, overdue, tutors] = await Promise.all([
     LearnerRequest.countDocuments({ status: "NEW" }),
     LearnerRequest.countDocuments({
       status: "NEW",
-      createdAt: { $lt: new Date(Date.now() - RESPONSE_SLA_MS) },
+      createdAt: { $lt: new Date(Date.now() - responseSlaMs(settings)) },
     }),
     TutorApplication.countDocuments({ status: "NEW" }),
   ]);
-  return { requests, overdue, tutors };
+  return {
+    requests,
+    overdue,
+    tutors,
+    responseHours: settings.responseHours,
+  };
 }

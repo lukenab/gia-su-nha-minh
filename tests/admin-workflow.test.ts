@@ -8,6 +8,12 @@ import {
 } from "../src/features/admin/matching.ts";
 import { missingReviews } from "../src/features/admin/server/service.ts";
 import {
+  RESPONSE_HOURS,
+  connectionFee,
+  responseSlaMs,
+  updateAdminSettingsSchema,
+} from "../src/features/admin/settings.ts";
+import {
   PAGE_SIZE,
   createConnectionSchema,
   escapeRegex,
@@ -154,6 +160,66 @@ test("receiving the form is not a contact; only contactedAt stops the clock", ()
   assert.equal(
     responseSla({ status: "CLOSED", createdAt: created, now }).kind,
     "none",
+  );
+});
+
+test("the deadline follows the hours it is given, to the exact boundary", () => {
+  const created = new Date("2026-10-20T01:00:00Z").getTime();
+  for (const hours of RESPONSE_HOURS) {
+    const slaMs = responseSlaMs({ responseHours: hours });
+    assert.equal(slaMs, hours * 3_600_000);
+    const waitingAt = (elapsed: number) =>
+      responseSla({
+        status: "NEW",
+        createdAt: created,
+        now: created + elapsed,
+        slaMs,
+      });
+    const contactedAt = (elapsed: number) =>
+      responseSla({
+        status: "CONTACTED",
+        createdAt: created,
+        contactedAt: created + elapsed,
+        slaMs,
+      });
+    assert.deepEqual(waitingAt(slaMs), { kind: "waiting", ms: 0 });
+    assert.deepEqual(waitingAt(slaMs + 1), { kind: "overdue", ms: 1 });
+    assert.equal(contactedAt(slaMs).kind, "met");
+    assert.equal(contactedAt(slaMs + 1).kind, "late");
+  }
+});
+
+test("settings accept only the offered deadlines and a whole fee within limits", () => {
+  const accepts = (input: Record<string, unknown>) =>
+    updateAdminSettingsSchema.safeParse({
+      responseHours: 24,
+      feeAmount: 50000,
+      revision: 0,
+      ...input,
+    }).success;
+  assert.ok(accepts({}));
+  for (const responseHours of RESPONSE_HOURS)
+    assert.ok(accepts({ responseHours }));
+  for (const responseHours of [0, 36, "24", null])
+    assert.ok(!accepts({ responseHours }));
+  for (const feeAmount of [0, 1_000_000]) assert.ok(accepts({ feeAmount }));
+  for (const feeAmount of [-1, 1_000_001, 50000.5, "50000", null])
+    assert.ok(!accepts({ feeAmount }));
+  for (const revision of [-1, 1.5, undefined])
+    assert.ok(!accepts({ revision }));
+});
+
+test("only a paid connection keeps its own fee", () => {
+  const settings = { feeAmount: 80000 };
+  const fee = (paymentStatus?: string) =>
+    connectionFee({ paymentStatus, feeAmount: 50000 }, settings);
+  assert.equal(fee("PAID"), 50000);
+  assert.equal(fee("UNPAID"), 80000);
+  assert.equal(fee("NOT_DUE"), 80000);
+  assert.equal(fee(undefined), 80000);
+  assert.equal(
+    connectionFee({ paymentStatus: "PAID", feeAmount: 0 }, settings),
+    0,
   );
 });
 

@@ -3,7 +3,7 @@
  * AdminActor from the guards, and it returns plain values only.
  */
 import "server-only";
-import { RESPONSE_SLA_MS } from "../../../shared/lib/workflow.ts";
+import { formatVnd } from "../../../shared/lib/format.ts";
 import { connectToDatabase } from "../../../shared/server/mongodb.ts";
 import {
   assertAdminActor,
@@ -21,7 +21,9 @@ import {
   windowsFor,
   type RangeKey,
 } from "../overview.ts";
+import { responseSlaMs } from "../settings.ts";
 import { Connection } from "./connection-model.ts";
+import { getAdminSettings } from "./settings.ts";
 
 const QUEUE_SIZE = 5;
 
@@ -32,7 +34,7 @@ export type QueueItem = {
   name: string;
   detail: string;
   at: string;
-  /** Only for requests: when the 24-hour mark passes. */
+  /** Only for requests: when the contact deadline passes. */
   dueAt?: string;
 };
 
@@ -42,9 +44,11 @@ const iso = (value: unknown) => new Date(value as Date).toISOString();
 export async function getOverview(actor: AdminActor, range: RangeKey) {
   assertAdminActor(actor);
   await connectToDatabase();
+  const settings = await getAdminSettings(actor);
+  const slaMs = responseSlaMs(settings);
   const now = new Date();
   const { current, previous } = windowsFor(range, now);
-  const overdueBefore = new Date(now.getTime() - RESPONSE_SLA_MS);
+  const overdueBefore = new Date(now.getTime() - slaMs);
 
   const [
     waiting,
@@ -129,12 +133,13 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
 
   return {
     range,
+    responseHours: settings.responseHours,
     kpis: {
       waiting,
       overdue,
       replies: {
-        current: replyRate(replyRecords, current),
-        previous: replyRate(replyRecords, previous),
+        current: replyRate(replyRecords, current, slaMs),
+        previous: replyRate(replyRecords, previous, slaMs),
       },
       confirmed: {
         current: countInside(confirmedAt, current),
@@ -156,7 +161,7 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
           detail: String(item.goal),
           at: iso(item.createdAt),
           dueAt: new Date(
-            new Date(item.createdAt as Date).getTime() + RESPONSE_SLA_MS,
+            new Date(item.createdAt as Date).getTime() + slaMs,
           ).toISOString(),
         })),
       },
@@ -177,7 +182,7 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
           id: String(item._id),
           href: `/admin/connections/${String(item._id)}`,
           code: `${String(item.requestCode)} ↔ ${String(item.tutorCode)}`,
-          name: "50,000 VND due",
+          name: `${formatVnd(settings.feeAmount)} due`,
           detail: "fee",
           at: iso(item.confirmedAt ?? now),
         })),
@@ -190,6 +195,7 @@ export async function getOverview(actor: AdminActor, range: RangeKey) {
       })),
       range,
       now,
+      slaMs,
     ),
     funnel: matchingFunnel(
       recent.map((item) => ({

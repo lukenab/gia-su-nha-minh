@@ -49,6 +49,8 @@ import {
   getRequest,
 } from "@/features/admin/server/queries";
 import { CONNECTABLE_REQUEST_STATUSES } from "@/features/admin/server/service";
+import { getAdminSettings } from "@/features/admin/server/settings";
+import { responseSlaMs } from "@/features/admin/settings";
 import { formatDateTime, formatVnd } from "@/shared/lib/format";
 import {
   normalizeStatus,
@@ -67,12 +69,11 @@ const NEXT: Partial<Record<LearnerStatus, LearnerStatus>> = {
   INTRODUCED: "STARTED",
 };
 
-const HELP = {
-  CONTACTED:
-    "Record this only after you have actually contacted the learner. The 24-hour mark is measured at this moment.",
+const helpFor = (responseHours: number) => ({
+  CONTACTED: `Record this only after you have actually contacted the learner. The ${responseHours}-hour mark is measured at this moment.`,
   CLOSED:
     "Closing ends the request. Give the reason, for example the learner found a tutor elsewhere.",
-};
+});
 
 export default async function RequestDetailPage({
   params,
@@ -84,10 +85,12 @@ export default async function RequestDetailPage({
   let item: Awaited<ReturnType<typeof getRequest>>;
   let connections: Awaited<ReturnType<typeof connectionsForRequest>> = [];
   let operators: Awaited<ReturnType<typeof listOperators>> = [];
+  let settings: Awaited<ReturnType<typeof getAdminSettings>>;
   try {
-    [item, operators] = await Promise.all([
+    [item, operators, settings] = await Promise.all([
       getRequest(actor, id),
       listOperators(actor),
+      getAdminSettings(actor),
     ]);
     if (item) connections = await connectionsForRequest(actor, id);
   } catch {
@@ -105,6 +108,7 @@ export default async function RequestDetailPage({
     status,
     createdAt: item.createdAt,
     contactedAt: item.contactedAt,
+    slaMs: responseSlaMs(settings),
   });
   const canConnect = CONNECTABLE_REQUEST_STATUSES.includes(status);
   const suggestion = suggestRequestStatus(
@@ -178,7 +182,7 @@ export default async function RequestDetailPage({
               current={status}
               options={options}
               primary={primary}
-              help={HELP}
+              help={helpFor(settings.responseHours)}
             />
           </>
         }
@@ -339,7 +343,10 @@ export default async function RequestDetailPage({
                   label: "Status",
                   value: <StatusBadge kind="learner" status={status} />,
                 },
-                { label: "24-hour mark", value: <SlaBadge sla={sla} /> },
+                {
+                  label: `${settings.responseHours}-hour mark`,
+                  value: <SlaBadge sla={sla} />,
+                },
                 {
                   label: "Assignee",
                   value: (

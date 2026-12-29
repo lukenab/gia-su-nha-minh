@@ -253,6 +253,7 @@ export function FeePanel({
             method: payMethod,
             reference: ref,
             paidOn: paidOn ? new Date(paidOn).toISOString() : "",
+            amount,
             note,
           })}
           label={paid ? "Reverse payment" : "Record payment"}

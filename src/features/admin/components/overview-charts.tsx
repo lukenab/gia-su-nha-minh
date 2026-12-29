@@ -70,19 +70,27 @@ function Legend({ items }: { items: { label: string; className: string }[] }) {
 
 /* --------------------------- reply chart --------------------------- */
 
-const SEGMENTS = [
-  { key: "onTime", label: "Contacted within 24h", className: styles.onTime },
-  { key: "late", label: "Contacted later", className: styles.late },
-  { key: "notContacted", label: "Not contacted", className: styles.pending },
-] as const;
+const segmentsFor = (responseHours: number) =>
+  [
+    {
+      key: "onTime",
+      label: `Contacted within ${responseHours}h`,
+      className: styles.onTime,
+    },
+    { key: "late", label: "Contacted later", className: styles.late },
+    { key: "notContacted", label: "Not contacted", className: styles.pending },
+  ] as const;
 
 export function ReplyChart({
   buckets,
   unit,
+  responseHours,
 }: {
   buckets: ReplyBucket[];
   unit: "day" | "week";
+  responseHours: number;
 }) {
+  const segments = segmentsFor(responseHours);
   const totals = buckets.map((b) => b.onTime + b.late + b.notContacted);
   const max = niceMax(Math.max(0, ...totals));
   // Keep about six readable dates under the bars.
@@ -91,7 +99,7 @@ export function ReplyChart({
 
   return (
     <figure className={styles.figure}>
-      <Legend items={[...SEGMENTS]} />
+      <Legend items={[...segments]} />
       <div
         className={styles.columns}
         role="list"
@@ -106,7 +114,7 @@ export function ReplyChart({
           {buckets.map((bucket, index) => {
             const total = totals[index]!;
             const prefix = unit === "week" ? "Week of " : "";
-            const summary = `${prefix}${bucket.label}: ${plural(total, "request")}, ${bucket.onTime} within 24h, ${bucket.late} later, ${bucket.notContacted} not contacted`;
+            const summary = `${prefix}${bucket.label}: ${plural(total, "request")}, ${bucket.onTime} within ${responseHours}h, ${bucket.late} later, ${bucket.notContacted} not contacted`;
             return (
               <div
                 key={bucket.start}
@@ -119,7 +127,7 @@ export function ReplyChart({
                   className={styles.stack}
                   style={{ height: `${(total / max) * 100}%` }}
                 >
-                  {SEGMENTS.map((segment) =>
+                  {segments.map((segment) =>
                     bucket[segment.key] ? (
                       <span
                         key={segment.key}
@@ -134,7 +142,7 @@ export function ReplyChart({
                     {prefix}
                     {bucket.label} · {plural(total, "request")}
                   </strong>
-                  {SEGMENTS.map((segment) => (
+                  {segments.map((segment) => (
                     <span key={segment.key}>
                       <i className={`${styles.swatch} ${segment.className}`} />
                       {segment.label}: {bucket[segment.key]}
@@ -158,7 +166,7 @@ export function ReplyChart({
         caption="Requests received and how fast they were contacted"
         head={[
           unit === "week" ? "Week of" : "Day",
-          ...SEGMENTS.map((s) => s.label),
+          ...segments.map((s) => s.label),
         ]}
         rows={buckets.map((b) => [b.label, b.onTime, b.late, b.notContacted])}
       />

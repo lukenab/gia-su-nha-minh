@@ -60,7 +60,7 @@ export function StatusBadge({
   );
 }
 
-/** The 24-hour mark: a red pill only while a request is overdue. */
+/** The contact deadline: a red pill only while a request is overdue. */
 export function SlaBadge({ sla }: { sla: ResponseSla }) {
   const tone =
     sla.kind === "overdue"
@@ -80,21 +80,23 @@ export function SlaBadge({ sla }: { sla: ResponseSla }) {
 }
 
 /**
- * A request's status in one cell. The 24-hour mark only matters while the
- * request is still New, so it is shown then and nowhere else.
+ * A request's status in one cell. The contact deadline only matters while
+ * the request is still New, so it is shown then and nowhere else.
  */
 export function RequestStatus({
   status,
   createdAt,
   contactedAt,
+  slaMs,
 }: {
   status: unknown;
   createdAt: Date | string;
   contactedAt?: Date | string | null;
+  slaMs: number;
 }) {
   const value = normalizeStatus("learner", status);
   if (value !== "NEW") return <StatusBadge kind="learner" status={value} />;
-  const sla = responseSla({ status: value, createdAt, contactedAt });
+  const sla = responseSla({ status: value, createdAt, contactedAt, slaMs });
   return (
     <span className={styles.statusCell}>
       <StatusBadge kind="learner" status={value} />

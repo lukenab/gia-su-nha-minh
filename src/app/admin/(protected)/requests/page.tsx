@@ -29,6 +29,8 @@ import {
   countRequestTabs,
   listRequests,
 } from "@/features/admin/server/queries";
+import { getAdminSettings } from "@/features/admin/server/settings";
+import { responseSlaMs } from "@/features/admin/settings";
 import {
   PAGE_SIZE,
   PAGE_SIZES,
@@ -62,14 +64,16 @@ export default async function RequestsPage({
     result: Awaited<ReturnType<typeof listRequests>>;
     counts: Record<string, number>;
     operators: Awaited<ReturnType<typeof listOperators>>;
+    settings: Awaited<ReturnType<typeof getAdminSettings>>;
   } | null = null;
   try {
-    const [result, counts, operators] = await Promise.all([
+    const [result, counts, operators, settings] = await Promise.all([
       listRequests(actor, params),
       countRequestTabs(actor, params),
       listOperators(actor),
+      getAdminSettings(actor),
     ]);
-    data = { result, counts, operators };
+    data = { result, counts, operators, settings };
   } catch {
     data = null;
   }
@@ -175,7 +179,8 @@ export default async function RequestsPage({
             notice={
               params.overdue && (
                 <p className={list.notice}>
-                  Showing requests not contacted after more than 24 hours.
+                  Showing requests not contacted after more than{" "}
+                  {data.settings.responseHours} hours.
                   <Link href={hrefWith(PATH, kept, { stage: "new" })}>
                     Show all that need contact
                   </Link>
@@ -228,6 +233,7 @@ export default async function RequestsPage({
                             status={item.status}
                             createdAt={item.createdAt}
                             contactedAt={item.contactedAt}
+                            slaMs={responseSlaMs(data.settings)}
                           />
                         </td>
                         <td>

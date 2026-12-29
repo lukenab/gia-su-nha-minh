@@ -37,7 +37,9 @@ const connectionSchema = new Schema(
     learnerConfirmedAt: { type: Date, default: null },
     tutorConfirmedAt: { type: Date, default: null },
     confirmedAt: { type: Date, default: null },
-    feeAmount: { type: Number, default: 50000 },
+    // The amount received, stored with the payment. Until then the fee is the
+    // team's current setting (see connectionFee), so nothing is stored.
+    feeAmount: { type: Number, default: null },
     paymentStatus: {
       type: String,
       enum: ["NOT_DUE", "UNPAID", "PAID"],

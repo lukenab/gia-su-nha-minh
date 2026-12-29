@@ -21,6 +21,7 @@ import { ErrorNotice, PageHeader } from "@/features/admin/components/ui";
 import { goalLabels, labelOf } from "@/features/admin/labels";
 import { RANGES, parseRange, type RangeKey } from "@/features/admin/overview";
 import { getOverview, type Overview } from "@/features/admin/server/overview";
+import { responseSlaMs } from "@/features/admin/settings";
 import { formatDate, formatVnd } from "@/shared/lib/format";
 import {
   describeSla,
@@ -83,7 +84,7 @@ function Delta({
 }
 
 function Kpis({ data }: { data: Overview }) {
-  const { kpis } = data;
+  const { kpis, responseHours } = data;
   const period = RANGE_LABELS[data.range];
   const rate = kpis.replies.current.rate;
   const previousRate = kpis.replies.previous.rate;
@@ -102,14 +103,18 @@ function Kpis({ data }: { data: Overview }) {
         {kpis.overdue ? (
           <span className={styles.deltaDown}>
             <TriangleAlert size={14} aria-hidden="true" />
-            {kpis.overdue} past 24 hours
+            {kpis.overdue} past {responseHours} hours
           </span>
         ) : (
-          <span className={styles.deltaMuted}>None past 24 hours</span>
+          <span className={styles.deltaMuted}>
+            None past {responseHours} hours
+          </span>
         )}
       </Link>
       <div className={styles.kpi}>
-        <span className={styles.kpiLabel}>Replies within 24 hours</span>
+        <span className={styles.kpiLabel}>
+          Replies within {responseHours} hours
+        </span>
         <strong className={styles.kpiValue}>
           {rate === null ? "—" : `${Math.round(rate * 100)}%`}
         </strong>
@@ -149,6 +154,7 @@ function Kpis({ data }: { data: Overview }) {
 
 function queueTabs(data: Overview): QueueTab[] {
   const { contact, review, fees } = data.queues;
+  const slaMs = responseSlaMs(data);
   return [
     {
       key: "contact",
@@ -157,7 +163,7 @@ function queueTabs(data: Overview): QueueTab[] {
       viewAll: "/admin/requests?status=NEW",
       empty: "Every learner request has been contacted.",
       rows: contact.items.map((item) => {
-        const sla = responseSla({ status: "NEW", createdAt: item.at });
+        const sla = responseSla({ status: "NEW", createdAt: item.at, slaMs });
         return {
           id: item.id,
           href: item.href,
@@ -274,6 +280,7 @@ export default async function AdminHomePage({
                 <ReplyChart
                   buckets={data.replies}
                   unit={range === "90d" ? "week" : "day"}
+                  responseHours={data.responseHours}
                 />
               </Panel>
             </div>

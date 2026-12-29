@@ -178,13 +178,13 @@ export default async function ConnectionsPage({
                       <td>
                         {item.paymentStatus === "PAID" ? (
                           <span className={`${list.dot} ${list.dotGood}`}>
-                            Paid · {formatVnd(item.feeAmount ?? 50000)}
+                            Paid · {formatVnd(item.feeAmount)}
                           </span>
                         ) : item.confirmedAt ? (
                           <span
                             className={`${adminStyles.badge} ${adminStyles.toneAttention}`}
                           >
-                            Due · {formatVnd(item.feeAmount ?? 50000)}
+                            Due · {formatVnd(item.feeAmount)}
                           </span>
                         ) : (
                           <Empty>Not due</Empty>
