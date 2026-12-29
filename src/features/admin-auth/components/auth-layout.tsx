@@ -12,7 +12,7 @@ import { AuthFrame, AuthPreferences } from "./auth-frame";
 import styles from "./auth.module.css";
 import { NotebookArt } from "./notebook-art";
 
-/** Notebook page used by the sign-in, forgot-password and reset pages. */
+/** Notebook page shared by everyone: sign-in, forgot and reset password. */
 export async function AuthLayout({
   title,
   description,

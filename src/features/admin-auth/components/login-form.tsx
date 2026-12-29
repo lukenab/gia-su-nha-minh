@@ -74,7 +74,7 @@ export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
           <label className={styles.label} htmlFor={`${id}-password`}>
             {t.password}
           </label>
-          <Link className={styles.textLink} href="/admin/forgot-password">
+          <Link className={styles.textLink} href="/forgot-password">
             {t.forgot}
           </Link>
         </div>
@@ -95,7 +95,6 @@ export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
       >
         {busy ? t.submitting : t.submit}
       </button>
-      <p className={styles.cardFooter}>{t.noAccess}</p>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 /** Sign-in, forgot-password and reset-password pages. */
 const vi = {
-  metaTitle: (page: string) => `${page} | Quản trị Gia Sư Nhà Mình`,
+  metaTitle: (page: string) => `${page} | Gia Sư Nhà Mình`,
   language: "Ngôn ngữ",
   toDark: "Chuyển sang giao diện tối",
   toLight: "Chuyển sang giao diện sáng",
@@ -20,13 +20,16 @@ const vi = {
   },
   login: {
     title: "Đăng nhập",
-    description: "Dành cho thành viên nhóm đã được cấp quyền truy cập.",
+    description: "Dành cho người học, gia sư và quản trị viên.",
     password: "Mật khẩu",
     passwordPlaceholder: "Nhập mật khẩu",
     forgot: "Quên mật khẩu?",
     submit: "Đăng nhập",
     submitting: "Đang đăng nhập...",
-    noAccess: "Chưa có quyền truy cập? Liên hệ trưởng nhóm.",
+    noAccount: "Nhóm cấp tài khoản qua email. Chưa có tài khoản?",
+    findTutor: "Tìm gia sư",
+    or: "hoặc",
+    becomeTutor: "đăng ký làm gia sư",
     notConfigured:
       "Chưa cấu hình đăng nhập. Cần đặt ADMIN_SESSION_SECRET và ADMIN_ALLOWED_EMAILS trước khi sử dụng.",
     passwordSet: "Đã cập nhật mật khẩu. Vui lòng đăng nhập.",
@@ -41,11 +44,11 @@ const vi = {
   forgot: {
     title: "Quên mật khẩu",
     description:
-      "Nhập email đã được cấp quyền để nhận liên kết đặt mật khẩu mới.",
+      "Nhập email của tài khoản để nhận liên kết đặt mật khẩu mới.",
     submit: "Gửi liên kết",
     submitting: "Đang gửi...",
     sent: (email: string) =>
-      `Nếu ${email} có quyền truy cập, liên kết đặt mật khẩu đã được gửi. Liên kết có hiệu lực trong 30 phút.`,
+      `Nếu ${email} có tài khoản, liên kết đặt mật khẩu đã được gửi. Liên kết có hiệu lực trong 30 phút.`,
     noEmail: "Chưa nhận được email? Kiểm tra thư rác hoặc",
     again: "gửi lại",
   },
@@ -85,7 +88,7 @@ const vi = {
 };
 
 const en: typeof vi = {
-  metaTitle: (page) => `${page} | Gia Sư Nhà Mình Admin`,
+  metaTitle: (page) => `${page} | Gia Sư Nhà Mình`,
   language: "Language",
   toDark: "Switch to dark theme",
   toLight: "Switch to light theme",
@@ -104,13 +107,16 @@ const en: typeof vi = {
   },
   login: {
     title: "Sign in",
-    description: "For team members who have been given access.",
+    description: "For learners, tutors and administrators.",
     password: "Password",
     passwordPlaceholder: "Enter your password",
     forgot: "Forgot password?",
     submit: "Sign in",
     submitting: "Signing in...",
-    noAccess: "No access yet? Contact the team lead.",
+    noAccount: "The team sends accounts by email. No account yet?",
+    findTutor: "Find a tutor",
+    or: "or",
+    becomeTutor: "apply as a tutor",
     notConfigured:
       "Sign-in is not configured. Set ADMIN_SESSION_SECRET and ADMIN_ALLOWED_EMAILS before using it.",
     passwordSet: "Your password was updated. You can sign in now.",
@@ -125,11 +131,11 @@ const en: typeof vi = {
   forgot: {
     title: "Forgot password",
     description:
-      "Enter the email that was given access to receive a link for a new password.",
+      "Enter your account email to receive a link for a new password.",
     submit: "Send link",
     submitting: "Sending...",
     sent: (email) =>
-      `If ${email} has access, a password link has been sent. The link is valid for 30 minutes.`,
+      `If ${email} has an account, a password link has been sent. The link is valid for 30 minutes.`,
     noEmail: "No email? Check your spam folder or",
     again: "send it again",
   },

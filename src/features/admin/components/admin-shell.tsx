@@ -334,7 +334,7 @@ export function AdminShell({
     try {
       const response = await fetch("/api/admin/logout", { method: "POST" });
       if (!response.ok) throw new Error("logout failed");
-      window.location.assign("/admin/login?status=signed_out");
+      window.location.assign("/login?status=signed_out");
     } catch {
       setSignOutFailed(true);
       setSigningOut(false);

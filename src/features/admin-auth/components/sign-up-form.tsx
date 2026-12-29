@@ -60,7 +60,7 @@ export function SignUpForm() {
           .
         </p>
         <p className={styles.cardFooter}>
-          <Link className={styles.textLink} href="/admin/login">
+          <Link className={styles.textLink} href="/login">
             Quay lại đăng nhập
           </Link>
         </p>
@@ -112,7 +112,7 @@ export function SignUpForm() {
       </form>
       <p className={styles.cardFooter}>
         Đã có tài khoản?{" "}
-        <Link className={styles.textLink} href="/admin/login">
+        <Link className={styles.textLink} href="/login">
           Đăng nhập
         </Link>
       </p>

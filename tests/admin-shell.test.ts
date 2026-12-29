@@ -37,7 +37,7 @@ test("language: Vietnamese unless a known language is stored", () => {
 test("language cookie: admin only, one year, Secure only on https", () => {
   assert.equal(
     adminLocaleCookie("en", true),
-    "gsnm-admin-lang=en; Path=/admin; Max-Age=31536000; SameSite=Lax; Secure",
+    "gsnm-admin-lang=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure",
   );
   assert.ok(!adminLocaleCookie("vi", false).includes("Secure"));
 });

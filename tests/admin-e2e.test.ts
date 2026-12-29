@@ -73,7 +73,7 @@ test(
           redirect: "manual",
         });
         assert.equal(response.status, 307, path);
-        assert.match(response.headers.get("location") ?? "", /\/admin\/login/);
+        assert.match(response.headers.get("location") ?? "", /^\/login/);
       }
 
       // Wrong passwords and people outside the allow-list get the same answer.
@@ -101,6 +101,15 @@ test(
         assert.ok([200, 503].includes(forgot.status));
       }
 
+      // Addresses from before the sign-in pages were shared keep their query.
+      for (const path of ["login", "forgot-password", "reset-password"]) {
+        const moved = await fetch(`${app.base}/admin/${path}?token=x`, {
+          redirect: "manual",
+        });
+        assert.equal(moved.status, 307, path);
+        assert.equal(moved.headers.get("location"), `/${path}?token=x`);
+      }
+
       // Signed-out pages follow the language chosen in the admin area.
       for (const [path, vi, en] of [
         ["login", "Đăng nhập", "Sign in"],
@@ -111,7 +120,7 @@ test(
           ["vi", vi],
           ["en", en],
         ] as const) {
-          const shown = await fetch(`${app.base}/admin/${path}`, {
+          const shown = await fetch(`${app.base}/${path}`, {
             headers: { Cookie: `gsnm-admin-lang=${lang}` },
           });
           const html = await shown.text();

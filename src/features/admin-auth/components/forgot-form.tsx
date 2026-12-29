@@ -56,7 +56,7 @@ export function ForgotPasswordForm() {
           .
         </p>
         <p className={styles.cardFooter}>
-          <Link className={styles.textLink} href="/admin/login">
+          <Link className={styles.textLink} href="/login">
             {auth.backToSignIn}
           </Link>
         </p>
@@ -99,7 +99,7 @@ export function ForgotPasswordForm() {
         </button>
       </form>
       <p className={styles.cardFooter}>
-        <Link className={styles.textLink} href="/admin/login">
+        <Link className={styles.textLink} href="/login">
           {auth.backToSignIn}
         </Link>
       </p>

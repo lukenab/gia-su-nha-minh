@@ -63,7 +63,7 @@ Each protected list supports a filtered CSV download (up to 10,000 records; narr
 
 1. Configure `MONGODB_URI`, `ADMIN_SESSION_SECRET` (at least 32 random characters), and `ADMIN_ALLOWED_EMAILS` in `.env.local`.
 2. Run `npm run admin:create`. Enter an allowed email, display name, and a password of at least 10 characters. Password input is hidden; only a scrypt hash is stored.
-3. Sign in at `/admin/login` using email and password. Public administrator registration, Google sign-in, and the old shared development password are disabled.
+3. Sign in at `/login` using email and password. Public administrator registration, Google sign-in, and the old shared development password are disabled.
 4. To explicitly reset an existing account from a trusted terminal, run `npm run admin:create -- --reset`. Optional email password recovery for existing accounts requires Resend configuration in production.
 
 The provisioning script does not change the email allow-list. Removing an email from `ADMIN_ALLOWED_EMAILS` revokes access on subsequent requests. Never commit `.env.local` or bootstrap passwords.

@@ -43,7 +43,7 @@ export default async function ResetPasswordPage({
         </AuthAlert>
         <Link
           className={`${styles.button} ${styles.primary}`}
-          href="/admin/forgot-password"
+          href="/forgot-password"
         >
           {t.requestNew}
         </Link>

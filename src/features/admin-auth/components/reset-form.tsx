@@ -39,7 +39,7 @@ export function ResetPasswordForm({
         body: JSON.stringify({ token, password, name }),
       });
       if (response.ok) {
-        window.location.assign("/admin/login?status=password_set");
+        window.location.assign("/login?status=password_set");
         return;
       }
       const data = await response.json().catch(() => ({}));

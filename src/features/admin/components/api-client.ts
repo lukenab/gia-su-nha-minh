@@ -27,7 +27,7 @@ export async function sendAdminJson(
     >;
     if (response.status === 401 && data.error !== WRONG_PASSWORD_ERROR) {
       window.location.assign(
-        `/admin/login?next=${encodeURIComponent(
+        `/login?next=${encodeURIComponent(
           window.location.pathname + window.location.search,
         )}`,
       );

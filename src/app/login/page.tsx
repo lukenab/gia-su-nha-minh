@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import { AuthLayout } from "@/features/admin-auth/components/auth-layout";
+import styles from "@/features/admin-auth/components/auth.module.css";
 import { AuthNotice } from "@/features/admin-auth/components/auth-notice";
 import { PasswordLoginForm } from "@/features/admin-auth/components/login-form";
 import {
@@ -23,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminLoginPage({
+export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -57,6 +59,16 @@ export default async function AdminLoginPage({
       ) : (
         <PasswordLoginForm next={next} />
       )}
+      <p className={styles.cardFooter}>
+        {t.noAccount}{" "}
+        <Link className={styles.textLink} href="/get-started">
+          {t.findTutor}
+        </Link>{" "}
+        {t.or}{" "}
+        <Link className={styles.textLink} href="/become-a-tutor">
+          {t.becomeTutor}
+        </Link>
+      </p>
     </AuthLayout>
   );
 }

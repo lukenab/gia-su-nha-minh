@@ -1,6 +1,7 @@
 /*
  * Display choices kept in this browser. They are cookies, so the server
- * already renders the page the way it was chosen; public pages never read them.
+ * already renders the page the way it was chosen; the public site never reads
+ * them.
  */
 import { DEFAULT_RANGE, parseRange, type RangeKey } from "./overview.ts";
 
@@ -12,11 +13,19 @@ export const RANGE_COOKIE = "gsnm-admin-range";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-/** Value for `document.cookie`; `secure` must be false on plain http. */
-export function adminCookie(name: string, value: string, secure: boolean) {
+/**
+ * Value for `document.cookie`; `secure` must be false on plain http. Only the
+ * language needs a wider `path`, for the sign-in pages outside /admin.
+ */
+export function adminCookie(
+  name: string,
+  value: string,
+  secure: boolean,
+  path = "/admin",
+) {
   return [
     `${name}=${value}`,
-    "Path=/admin",
+    `Path=${path}`,
     `Max-Age=${ONE_YEAR_SECONDS}`,
     "SameSite=Lax",
     ...(secure ? ["Secure"] : []),

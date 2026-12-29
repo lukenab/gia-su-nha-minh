@@ -152,7 +152,7 @@ export async function requestPasswordReset(rawEmail: unknown, origin: string) {
   });
   if (!updated) return;
 
-  const link = `${origin}/admin/reset-password?token=${encodeURIComponent(token)}`;
+  const link = `${origin}/reset-password?token=${encodeURIComponent(token)}`;
   await sendPasswordResetEmail(email, link, RESET_TOKEN_MINUTES);
 }
 

@@ -18,8 +18,8 @@ export async function requireAdminSession() {
     const requested = safeNextPath((await headers()).get(ADMIN_PATH_HEADER));
     redirect(
       requested === "/admin"
-        ? "/admin/login"
-        : `/admin/login?next=${encodeURIComponent(requested)}`,
+        ? "/login"
+        : `/login?next=${encodeURIComponent(requested)}`,
     );
   }
   return session;
