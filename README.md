@@ -70,7 +70,7 @@ The provisioning script does not change the email allow-list. Removing an email 
 
 ### Learner and tutor accounts
 
-There is no public sign-up. On an approved tutor's page, or on a connection both sides agreed to, an administrator presses "Cấp tài khoản" to email an activation link (Resend). The link is valid for 7 days and works once; it can also be copied from the page when the email cannot be sent. The person sets a password or uses the Google account with the same email, and then signs in at `/login`. These accounts cannot open the admin area. Changing `ADMIN_SESSION_SECRET` ends all sessions and invalidates links that were not used yet.
+There is no public sign-up. On an approved tutor's page, or on a connection both sides agreed to, an administrator presses "Cấp tài khoản" to email an activation link (Resend). The link is valid for 7 days and works once; it can also be copied from the page when the email cannot be sent. The person sets a password or uses the Google account with the same email, and then signs in at `/login`. These accounts cannot open the admin area. At `/account`, a learner sees the progress, tutor contact details and fee of an agreed connection; a tutor sees their learners and changes their teaching times and whether they take new learners. Contact details disappear when the connection ends. Changing `ADMIN_SESSION_SECRET` ends all sessions and invalidates links that were not used yet.
 
 ### Existing data
 
