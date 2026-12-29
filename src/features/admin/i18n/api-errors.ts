@@ -33,6 +33,11 @@ const KNOWN: Record<string, ErrorKey> = {
   "The payment date must be between the connection's confirmation and now.":
     "paymentDate",
   "Enter the bank transfer reference or description.": "paymentReference",
+  "Both sides must agree before an account can be issued.": "agreeFirst",
+  "Enter a valid email address.": "accountEmail",
+  "This email belongs to a team member.": "accountTeam",
+  "This email already has an account with another role.": "accountRole",
+  "This person already has an active account.": "accountActive",
 };
 
 function errorKey(result: { status: number; error: string }): ErrorKey {

@@ -1,7 +1,9 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
+import { getAccess } from "@/features/accounts/server/access";
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
+import { AccountAccessPanel } from "@/features/admin/components/account-access";
 import {
   AvailabilitySelect,
   CopyButton,
@@ -76,10 +78,12 @@ export default async function TutorApplicationDetailPage({
   const statuses = statusLabelSet(locale);
   let item: Awaited<ReturnType<typeof getTutor>>;
   let connections: Awaited<ReturnType<typeof connectionsForTutor>>;
+  let access: Awaited<ReturnType<typeof getAccess>>;
   try {
-    [item, connections] = await Promise.all([
+    [item, connections, access] = await Promise.all([
       getTutor(actor, id),
       connectionsForTutor(actor, id),
+      getAccess(actor, "tutor", id),
     ]);
   } catch {
     return <ErrorNotice>{t.loadError}</ErrorNotice>;
@@ -447,6 +451,16 @@ export default async function TutorApplicationDetailPage({
                 },
               ]}
             />
+            {(status === "ELIGIBLE" || access.state !== "none") && (
+              <Panel title={records.access.tutor}>
+                <AccountAccessPanel
+                  endpoint={`/api/admin/tutors/${id}/account`}
+                  access={access}
+                  defaultEmail={item.email ?? ""}
+                  canIssue={status === "ELIGIBLE"}
+                />
+              </Panel>
+            )}
             <Panel title={records.note.title}>
               <NoteForm
                 key={`${item.internalNoteUpdatedAt ?? "none"}`}

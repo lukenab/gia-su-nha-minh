@@ -2,7 +2,12 @@ import { Ban } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import {
+  getAccess,
+  learnerMayHaveAccount,
+} from "@/features/accounts/server/access";
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
+import { AccountAccessPanel } from "@/features/admin/components/account-access";
 import { StatusActions } from "@/features/admin/components/detail-controls";
 import {
   Activity,
@@ -10,6 +15,7 @@ import {
   DetailLayout,
   Fields,
   Muted,
+  Panel,
   Properties,
   Section,
   detailStyles as detail,
@@ -85,13 +91,16 @@ export default async function ConnectionDetailPage({
   const statuses = statusLabelSet(locale);
   let data: Awaited<ReturnType<typeof getConnection>>;
   let siblings: Awaited<ReturnType<typeof connectionsForRequest>> = [];
+  let access: Awaited<ReturnType<typeof getAccess>> = { state: "none" };
   try {
     data = await getConnection(actor, id);
-    if (data)
-      siblings = await connectionsForRequest(
-        actor,
-        String(data.connection.request),
-      );
+    if (data) {
+      const requestId = String(data.connection.request);
+      [siblings, access] = await Promise.all([
+        connectionsForRequest(actor, requestId),
+        getAccess(actor, "learner", requestId),
+      ]);
+    }
   } catch {
     return <ErrorNotice>{t.loadError}</ErrorNotice>;
   }
@@ -100,6 +109,7 @@ export default async function ConnectionDetailPage({
   const now = renderTime();
   const { connection, request, tutor } = data;
   const status = normalizeStatus("connection", connection.status);
+  const mayHaveAccount = learnerMayHaveAccount(connection);
   const tutorStatus = tutor ? normalizeStatus("tutor", tutor.status) : null;
   const requestStatus = request
     ? normalizeStatus("learner", request.status)
@@ -395,6 +405,16 @@ export default async function ConnectionDetailPage({
                 { label: t.detail.recordedBy, value: connection.createdBy },
               ]}
             />
+            {request && (mayHaveAccount || access.state !== "none") && (
+              <Panel title={records.access.learner}>
+                <AccountAccessPanel
+                  endpoint={`/api/admin/connections/${id}/account`}
+                  access={access}
+                  defaultEmail={request.email ?? ""}
+                  canIssue={mayHaveAccount}
+                />
+              </Panel>
+            )}
             {suggestion && request && (
               <p className={detail.suggestion}>
                 {suggestionText}{" "}
