@@ -25,6 +25,16 @@ export function settingsTabHref(tab: SettingsTab) {
     : `/admin/settings?tab=${tab}`;
 }
 
+/** Two letters for the avatar: first and last word, or the only word. */
+export function initialsOf(name: string) {
+  const words = name.trim().split(/\s+/);
+  const letters =
+    words.length > 1
+      ? `${words[0]?.[0] ?? ""}${words[words.length - 1]?.[0] ?? ""}`
+      : (words[0] ?? "").slice(0, 2);
+  return letters.toUpperCase();
+}
+
 export type FeeInput =
   | { ok: true; amount: number }
   | { ok: false; reason: "empty" | "invalid" };

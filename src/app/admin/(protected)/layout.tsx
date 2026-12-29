@@ -7,6 +7,7 @@ import { adminFontVariables } from "@/features/admin/fonts";
 import { AdminLocaleProvider } from "@/features/admin/i18n/client";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale, getAdminMessages } from "@/features/admin/i18n/server";
+import { getDisplayPreferences } from "@/features/admin/server/preferences";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -25,9 +26,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [session, locale] = await Promise.all([
+  const [session, locale, { density }] = await Promise.all([
     requireAdminSession(),
     getAdminLocale(),
+    getDisplayPreferences(),
   ]);
 
   return (
@@ -35,6 +37,7 @@ export default async function AdminLayout({
       <AdminLocaleProvider locale={locale}>
         <BreadcrumbProvider>
           <AdminShell
+            density={density}
             operator={session.operator}
             email={
               session.method === "local"

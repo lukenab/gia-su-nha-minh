@@ -17,6 +17,13 @@ import {
 import { adminMessages } from "../src/features/admin/i18n/messages/index.ts";
 import { relativeTime } from "../src/features/admin/i18n/relative-time.ts";
 import { convertedPage } from "../src/features/admin/i18n/routes.ts";
+import {
+  adminCookie,
+  overviewHref,
+  overviewRange,
+  parseTableDensity,
+} from "../src/features/admin/preferences.ts";
+import { initialsOf } from "../src/features/admin/settings-page.ts";
 
 test("language: Vietnamese unless a known language is stored", () => {
   assert.equal(parseAdminLocale("en"), "en");
@@ -63,6 +70,26 @@ test("request badge uses the configured deadline, only when it is passed", () =>
   assert.equal(vi.shell.badge.requests(3, 0, 48), "3 chưa liên hệ");
   assert.match(vi.shell.badge.requests(3, 1, 48), /1 đã quá 48 giờ/);
   assert.match(en.shell.badge.requests(3, 1, 12), /1 past 12 hours/);
+});
+
+test("display choices fall back to the defaults and shape the overview address", () => {
+  assert.equal(parseTableDensity("compact"), "compact");
+  for (const value of [undefined, "", "dense"])
+    assert.equal(parseTableDensity(value), "standard");
+  // The address wins; without one the period chosen in settings applies.
+  assert.equal(overviewRange(undefined, "7d"), "7d");
+  assert.equal(overviewRange("90d", "7d"), "90d");
+  assert.equal(overviewHref("7d", "7d"), "/admin");
+  assert.equal(overviewHref("30d", "7d"), "/admin?range=30d");
+  assert.equal(
+    adminCookie("gsnm-admin-range", "7d", false),
+    "gsnm-admin-range=7d; Path=/admin; Max-Age=31536000; SameSite=Lax",
+  );
+});
+
+test("avatar letters come from the first and last word", () => {
+  assert.equal(initialsOf("Nguyễn Thanh Trà"), "NT");
+  assert.equal(initialsOf(" trà "), "TR");
 });
 
 test("only translated pages get a header title and the chosen language", () => {
