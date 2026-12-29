@@ -1,6 +1,7 @@
 /*
  * Admin icons. Path data from Hugeicons Free 4.5.2
  * (https://hugeicons.com), MIT License, Copyright (c) 2025 Hugeicons.
+ * SidebarToggleIcon is drawn for this project.
  * Decorative only: the control or link around an icon carries the label.
  */
 import type { ReactNode } from "react";
@@ -9,9 +10,10 @@ export type IconProps = { size?: number; className?: string };
 
 function Icon({
   size = 19,
+  strokeWidth = 1.6,
   className,
   children,
-}: IconProps & { children: ReactNode }) {
+}: IconProps & { strokeWidth?: number; children: ReactNode }) {
   return (
     <svg
       width={size}
@@ -19,7 +21,7 @@ function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
@@ -139,10 +141,9 @@ export function ChevronsIcon(props: IconProps) {
 
 export function SidebarToggleIcon(props: IconProps) {
   return (
-    <Icon {...props}>
-      <path d="M2 12C2 8.31087 2 6.4663 2.81382 5.15877C3.1149 4.67502 3.48891 4.25427 3.91891 3.91554C5.08116 3 6.72077 3 10 3H14C17.2792 3 18.9188 3 20.0811 3.91554C20.5111 4.25427 20.8851 4.67502 21.1862 5.15877C22 6.4663 22 8.31087 22 12C22 15.6891 22 17.5337 21.1862 18.8412C20.8851 19.325 20.5111 19.7457 20.0811 20.0845C18.9188 21 17.2792 21 14 21H10C6.72077 21 5.08116 21 3.91891 20.0845C3.48891 19.7457 3.1149 19.325 2.81382 18.8412C2 17.5337 2 15.6891 2 12Z" />
-      <path d="M9.5 3L9.5 21" />
-      <path d="M5 7H6M5 10H6" />
+    <Icon size={22} strokeWidth={1.8} {...props}>
+      <rect x="2.25" y="2.25" width="19.5" height="19.5" rx="4.5" />
+      <path d="M6.75 6.75V17.25" />
     </Icon>
   );
 }
