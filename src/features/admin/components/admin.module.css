@@ -312,13 +312,21 @@ html:has(.root[data-theme="dark"]) body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.navLink:hover {
-  background: var(--hover);
+/* A white tile with a thin edge; the open page also has a soft shadow. */
+.navLink:hover,
+.navLink[aria-current="page"] {
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
 }
-.navLink[aria-current="page"],
+.navLink[aria-current="page"] {
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow);
+}
 .tab[aria-current="page"] {
   background: var(--select);
 }
+.navLink:hover svg,
 .navLink[aria-current="page"] svg,
 .tab[aria-current="page"] svg {
   color: var(--ink);
