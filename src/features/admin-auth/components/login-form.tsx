@@ -3,32 +3,20 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
-import { AuthAlert } from "@/features/admin-auth/components/auth-layout";
+import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { PasswordInput } from "@/features/admin-auth/components/password-input";
-
-async function post(url: string, body: unknown) {
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await response.json().catch(() => ({}));
-    return response.ok
-      ? null
-      : ((data.error as string | undefined) ??
-          "Could not sign in. Please try again.");
-  } catch {
-    return "Could not reach the server. Check your connection and try again.";
-  }
-}
+import { authErrorText } from "@/features/admin/i18n/auth-errors";
+import { useT } from "@/features/admin/i18n/client";
 
 export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
+  const { auth } = useT();
+  const t = auth.login;
   const id = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  /** API answer or error name; put into words when shown. */
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -36,22 +24,33 @@ export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
     if (busy) return;
     setBusy(true);
     setError("");
-    const problem = await post("/api/admin/login", { email, password });
-    if (!problem) {
-      window.location.assign(next);
-      return;
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (response.ok) {
+        window.location.assign(next);
+        return;
+      }
+      const data = await response.json().catch(() => ({}));
+      setError(String(data.error || "unavailable"));
+    } catch {
+      setError("network");
     }
-    setError(problem);
     setPassword("");
     setBusy(false);
   }
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate={false}>
-      {error && <AuthAlert tone="error">{error}</AuthAlert>}
+      {error && (
+        <AuthAlert tone="error">{authErrorText(error, auth.errors)}</AuthAlert>
+      )}
       <div className={styles.field}>
         <label className={styles.label} htmlFor={`${id}-email`}>
-          Email
+          {auth.email}
         </label>
         <input
           id={`${id}-email`}
@@ -64,7 +63,7 @@ export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
           required
           autoFocus
           value={email}
-          placeholder="Enter your email address"
+          placeholder={auth.emailPlaceholder}
           onChange={(event) => setEmail(event.target.value)}
           disabled={busy}
           aria-invalid={error ? true : undefined}
@@ -73,10 +72,10 @@ export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
       <div className={styles.field}>
         <div className={styles.labelRow}>
           <label className={styles.label} htmlFor={`${id}-password`}>
-            Password
+            {t.password}
           </label>
           <Link className={styles.textLink} href="/admin/forgot-password">
-            Forgot password?
+            {t.forgot}
           </Link>
         </div>
         <PasswordInput
@@ -84,7 +83,7 @@ export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder={t.passwordPlaceholder}
           disabled={busy}
           invalid={Boolean(error)}
         />
@@ -94,8 +93,9 @@ export function PasswordLoginForm({ next = "/admin" }: { next?: string }) {
         className={`${styles.button} ${styles.primary}`}
         disabled={busy}
       >
-        {busy ? "Signing in..." : "Sign in"}
+        {busy ? t.submitting : t.submit}
       </button>
+      <p className={styles.cardFooter}>{t.noAccess}</p>
     </form>
   );
 }

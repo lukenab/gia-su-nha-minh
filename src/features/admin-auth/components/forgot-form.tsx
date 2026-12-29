@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
-import { AuthAlert } from "@/features/admin-auth/components/auth-layout";
+import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import styles from "@/features/admin-auth/components/auth.module.css";
+import { authErrorText } from "@/features/admin/i18n/auth-errors";
+import { useT } from "@/features/admin/i18n/client";
 
 export function ForgotPasswordForm() {
+  const { auth } = useT();
+  const t = auth.forgot;
   const id = useId();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  /** API answer or error name; put into words when shown. */
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -24,17 +29,13 @@ export function ForgotPasswordForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      if (!response.ok) {
+      if (response.ok) setSent(true);
+      else {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error);
+        setError(String(data.error || "unavailable"));
       }
-      setSent(true);
-    } catch (cause) {
-      setError(
-        cause instanceof Error && cause.message
-          ? cause.message
-          : "Could not send the request. Please try again.",
-      );
+    } catch {
+      setError("network");
     }
     setBusy(false);
   }
@@ -42,24 +43,21 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <>
-        <AuthAlert tone="ok">
-          If {email} has access, an email with a password link has been sent.
-          The link is valid for 30 minutes.
-        </AuthAlert>
+        <AuthAlert tone="ok">{t.sent(email)}</AuthAlert>
         <p className={styles.cardFooter}>
-          No email? Check your spam folder or{" "}
+          {t.noEmail}{" "}
           <button
             type="button"
             className={styles.textLink}
             onClick={() => setSent(false)}
           >
-            send it again
+            {t.again}
           </button>
           .
         </p>
         <p className={styles.cardFooter}>
           <Link className={styles.textLink} href="/admin/login">
-            ← Back to sign in
+            {auth.backToSignIn}
           </Link>
         </p>
       </>
@@ -69,10 +67,14 @@ export function ForgotPasswordForm() {
   return (
     <>
       <form className={styles.form} onSubmit={submit}>
-        {error && <AuthAlert tone="error">{error}</AuthAlert>}
+        {error && (
+          <AuthAlert tone="error">
+            {authErrorText(error, auth.errors)}
+          </AuthAlert>
+        )}
         <div className={styles.field}>
           <label className={styles.label} htmlFor={`${id}-email`}>
-            Email
+            {auth.email}
           </label>
           <input
             id={`${id}-email`}
@@ -82,7 +84,7 @@ export function ForgotPasswordForm() {
             autoComplete="username"
             required
             autoFocus
-            placeholder="Enter your email address"
+            placeholder={auth.emailPlaceholder}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             disabled={busy}
@@ -93,12 +95,12 @@ export function ForgotPasswordForm() {
           className={`${styles.button} ${styles.primary}`}
           disabled={busy}
         >
-          {busy ? "Sending..." : "Send reset link"}
+          {busy ? t.submitting : t.submit}
         </button>
       </form>
       <p className={styles.cardFooter}>
         <Link className={styles.textLink} href="/admin/login">
-          ← Back to sign in
+          {auth.backToSignIn}
         </Link>
       </p>
     </>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
-import { AuthAlert } from "@/features/admin-auth/components/auth-layout";
+import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { GoogleIcon } from "@/features/admin-auth/components/google-icon";
 

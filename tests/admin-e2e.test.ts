@@ -101,6 +101,24 @@ test(
         assert.ok([200, 503].includes(forgot.status));
       }
 
+      // Signed-out pages follow the language chosen in the admin area.
+      for (const [path, vi, en] of [
+        ["login", "Đăng nhập", "Sign in"],
+        ["forgot-password", "Quên mật khẩu", "Forgot password"],
+        ["reset-password?token=x", "Liên kết không còn hiệu lực", "This link"],
+      ] as const)
+        for (const [lang, title] of [
+          ["vi", vi],
+          ["en", en],
+        ] as const) {
+          const shown = await fetch(`${app.base}/admin/${path}`, {
+            headers: { Cookie: `gsnm-admin-lang=${lang}` },
+          });
+          const html = await shown.text();
+          assert.equal(html.match(/<h1/g)?.length, 1, path);
+          assert.match(html, new RegExp(`<h1[^>]*>${title}`), path);
+        }
+
       const { response, cookie } = await app.login();
       assert.equal(response.status, 200);
       const auth = { ...json, Cookie: cookie };

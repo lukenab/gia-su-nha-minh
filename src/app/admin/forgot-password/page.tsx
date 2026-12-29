@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 
 import { AuthLayout } from "@/features/admin-auth/components/auth-layout";
 import { ForgotPasswordForm } from "@/features/admin-auth/components/forgot-form";
+import { getAdminMessages } from "@/features/admin/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Reset password | Gia Sư Nhà Mình Admin",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { auth } = await getAdminMessages();
+  return {
+    title: auth.metaTitle(auth.forgot.title),
+    robots: { index: false, follow: false },
+  };
+}
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage() {
+  const t = (await getAdminMessages()).auth.forgot;
   return (
-    <AuthLayout
-      title="Reset password"
-      description="Enter your workspace email and we’ll send you a reset link."
-    >
+    <AuthLayout title={t.title} description={t.description}>
       <ForgotPasswordForm />
     </AuthLayout>
   );

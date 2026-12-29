@@ -2,19 +2,21 @@ import type { Metadata } from "next";
 
 import Link from "next/link";
 
-import {
-  AuthAlert,
-  AuthLayout,
-} from "@/features/admin-auth/components/auth-layout";
+import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
+import { AuthLayout } from "@/features/admin-auth/components/auth-layout";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { ResetPasswordForm } from "@/features/admin-auth/components/reset-form";
 import { inspectResetToken } from "@/features/admin-auth/server/auth";
+import { getAdminMessages } from "@/features/admin/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Set password | Gia Sư Nhà Mình Admin",
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { auth } = await getAdminMessages();
+  return {
+    title: auth.metaTitle(auth.reset.title),
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,7 @@ export default async function ResetPasswordPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const t = (await getAdminMessages()).auth.reset;
   const params = await searchParams;
   const token = typeof params.token === "string" ? params.token : "";
   let state: Awaited<ReturnType<typeof inspectResetToken>> | "error" = null;
@@ -34,17 +37,15 @@ export default async function ResetPasswordPage({
 
   if (!state || state === "error") {
     return (
-      <AuthLayout title="This link is no longer valid">
+      <AuthLayout title={t.invalidTitle}>
         <AuthAlert tone={state === "error" ? "error" : "info"}>
-          {state === "error"
-            ? "Could not check the link right now. Please try again later."
-            : "This password link has expired or was already used. Request a new link."}
+          {state === "error" ? t.checkFailed : t.invalid}
         </AuthAlert>
         <Link
           className={`${styles.button} ${styles.primary}`}
           href="/admin/forgot-password"
         >
-          Request a new link
+          {t.requestNew}
         </Link>
       </AuthLayout>
     );
@@ -52,10 +53,8 @@ export default async function ResetPasswordPage({
 
   return (
     <AuthLayout
-      title={
-        state.isFirstPassword ? "Set up your password" : "Set a new password"
-      }
-      description="Use at least 10 characters. A phrase that is easy for you to remember but hard for others to guess works well."
+      title={state.isFirstPassword ? t.firstTitle : t.title}
+      description={t.description}
     >
       <ResetPasswordForm token={token} needsName={state.needsName} />
     </AuthLayout>

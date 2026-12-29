@@ -3,6 +3,8 @@
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { useT } from "@/features/admin/i18n/client";
+
 import styles from "./auth.module.css";
 
 /**
@@ -17,6 +19,7 @@ export function AuthNotice({
   tone: "error" | "ok";
   children: ReactNode;
 }) {
+  const t = useT().auth;
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export function AuthNotice({
       <button
         type="button"
         onClick={() => setOpen(false)}
-        aria-label="Dismiss message"
+        aria-label={t.dismiss}
       >
         <X aria-hidden="true" />
       </button>
