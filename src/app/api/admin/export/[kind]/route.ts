@@ -8,6 +8,7 @@ import {
 import {
   parseConnectionListParams,
   parseRequestListParams,
+  parseSelectedIds,
   parseTutorListParams,
 } from "@/features/admin/validation";
 import { statusLabel, statusLabelsVi } from "@/shared/lib/workflow";
@@ -21,6 +22,12 @@ export async function GET(
   const { kind } = await context.params;
   const params = Object.fromEntries(new URL(request.url).searchParams);
   params.page = "1";
+  const ids = parseSelectedIds(params);
+  if (ids?.length === 0)
+    return Response.json(
+      { error: "No valid records were selected." },
+      { status: 400 },
+    );
   let rows: unknown[][];
   let total: number;
   try {
@@ -29,6 +36,7 @@ export async function GET(
         auth.actor,
         parseRequestListParams(params),
         10000,
+        ids,
       );
       total = data.total;
       rows = [
@@ -64,6 +72,7 @@ export async function GET(
         auth.actor,
         parseTutorListParams(params),
         10000,
+        ids,
       );
       total = data.total;
       rows = [
@@ -97,6 +106,7 @@ export async function GET(
         auth.actor,
         parseConnectionListParams(params),
         10000,
+        ids,
       );
       total = data.total;
       rows = [

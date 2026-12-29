@@ -10,9 +10,14 @@ import {
   recordGoogleLogin,
   requestPasswordReset,
   resetPassword,
+  type AuthResult,
 } from "../src/features/admin-auth/server/auth.ts";
 import { hashPassword } from "../src/features/admin-auth/server/password.ts";
 import { AdminUser } from "../src/features/admin-auth/server/user-model.ts";
+import {
+  accountErrorKey,
+  lockedMinutes,
+} from "../src/features/admin/settings-page.ts";
 
 process.env.ADMIN_SESSION_SECRET = "s".repeat(48);
 process.env.ADMIN_ALLOWED_EMAILS = "tra@example.com,anh@example.com";
@@ -221,6 +226,32 @@ test("own account: display name and password change", async () => {
       "một cụm từ mới đủ dài",
     );
     assert.deepEqual([wrong.ok, !wrong.ok && wrong.status], [false, 401]);
+    // The settings page translates these errors by status and wording.
+    const key = (form: "name" | "password", result: AuthResult<unknown>) => {
+      assert.ok(!result.ok);
+      return accountErrorKey(form, result);
+    };
+    assert.equal(key("name", await updateDisplayName(identity, "x")), "name");
+    assert.equal(key("password", wrong), "wrongPassword");
+    for (const [next, expected] of [
+      ["ngắn", "tooShort"],
+      ["dài".repeat(60), "tooLong"],
+      ["tra và một cụm từ", "containsEmail"],
+      ["aaaaaaaaaaaa", "tooEasy"],
+      ["cầu Ninh Kiều lúc 7 giờ", "samePassword"],
+    ] as const)
+      assert.equal(
+        key(
+          "password",
+          await changePassword(identity, "cầu Ninh Kiều lúc 7 giờ", next),
+        ),
+        expected,
+      );
+    const local = { ...identity, method: "local" as const };
+    assert.equal(
+      key("password", await changePassword(local, "a", "b")),
+      "noAccount",
+    );
     const weak = await changePassword(
       identity,
       "cầu Ninh Kiều lúc 7 giờ",
@@ -242,5 +273,15 @@ test("own account: display name and password change", async () => {
         .ok,
       false,
     );
+
+    // Locked after too many wrong attempts, with the minutes to show.
+    await AdminUser.updateOne(
+      { email: identity.email },
+      { $set: { lockedUntil: new Date(Date.now() + 5 * 60_000 - 1000) } },
+    );
+    const locked = await changePassword(identity, "sai", "một cụm từ khác");
+    assert.ok(!locked.ok);
+    assert.equal(accountErrorKey("password", locked), "locked");
+    assert.equal(lockedMinutes(locked.error), 5);
   });
 });

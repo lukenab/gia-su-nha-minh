@@ -56,14 +56,18 @@ export type ReplyRecord = {
   status?: unknown;
 };
 
-/** Share of requests contacted within 24 hours, by contact time in window. */
-export function replyRate(records: readonly ReplyRecord[], window: Window) {
+/** Share of requests contacted within the deadline, by contact time in window. */
+export function replyRate(
+  records: readonly ReplyRecord[],
+  window: Window,
+  slaMs = RESPONSE_SLA_MS,
+) {
   const contacted = records.filter((item) => inside(item.contactedAt, window));
   const onTime = contacted.filter(
     (item) =>
       new Date(item.contactedAt!).getTime() -
         new Date(item.createdAt).getTime() <=
-      RESPONSE_SLA_MS,
+      slaMs,
   ).length;
   return {
     total: contacted.length,
@@ -90,6 +94,19 @@ export function sumInside(
 
 /* --------------------------- reply chart --------------------------- */
 
+/** Top of the chart's scale: even, so the half-way line is a whole number. */
+export function axisMax(value: number) {
+  if (value <= 4) return 4;
+  if (value <= 10) return 2 * Math.ceil(value / 2);
+  const step = 10 ** Math.floor(Math.log10(value));
+  return Math.ceil(value / step) * step;
+}
+
+/** 0 (Sunday) to 6, for a moment in Vietnam. */
+export function vietnamWeekday(time: Date | string) {
+  return new Date(new Date(time).getTime() + VN_OFFSET_MS).getUTCDay();
+}
+
 export type ReplyBucket = {
   label: string;
   start: string;
@@ -107,13 +124,14 @@ const dayLabel = (time: number) =>
 
 /**
  * Requests received per day (7 and 30 days) or per week (90 days), split by
- * what happened next: contacted within 24 hours, contacted later, or not
+ * what happened next: contacted within the deadline, contacted later, or not
  * contacted (yet, or closed without a recorded contact).
  */
 export function replyBuckets(
   records: readonly ReplyRecord[],
   range: RangeKey,
   now = new Date(),
+  slaMs = RESPONSE_SLA_MS,
 ): ReplyBucket[] {
   const days = RANGES[range];
   const size = range === "90d" ? 7 : 1;
@@ -136,10 +154,7 @@ export function replyBuckets(
     const bucket = buckets[index];
     if (!bucket || created > now.getTime()) continue;
     if (!record.contactedAt) bucket.notContacted += 1;
-    else if (
-      new Date(record.contactedAt).getTime() - created <=
-      RESPONSE_SLA_MS
-    )
+    else if (new Date(record.contactedAt).getTime() - created <= slaMs)
       bucket.onTime += 1;
     else bucket.late += 1;
   }
@@ -155,7 +170,10 @@ export type FunnelConnection = {
   paymentStatus?: string | null;
 };
 
-export type FunnelStage = { key: string; label: string; count: number };
+export type FunnelStage = {
+  key: "received" | "contacted" | "introduced" | "confirmed" | "paid";
+  count: number;
+};
 
 /**
  * Requests received in the range and how far each one got. A request counts
@@ -173,25 +191,21 @@ export function matchingFunnel(
         .map((item) => String(item.request)),
     ).size;
   return [
-    { key: "received", label: "Requests received", count: requests.length },
+    { key: "received", count: requests.length },
     {
       key: "contacted",
-      label: "Contacted",
       count: requests.filter((item) => item.contactedAt).length,
     },
     {
       key: "introduced",
-      label: "Introduced",
       count: reached((item) => Boolean(item.introducedAt)),
     },
     {
       key: "confirmed",
-      label: "Agreed",
       count: reached((item) => Boolean(item.confirmedAt)),
     },
     {
       key: "paid",
-      label: "Fee received",
       count: reached((item) => item.paymentStatus === "PAID"),
     },
   ];

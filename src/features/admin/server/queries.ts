@@ -16,7 +16,6 @@ import type {
 } from "../types.ts";
 
 import {
-  RESPONSE_SLA_MS,
   connectionStatuses,
   learnerStatuses,
   normalizeStatus,
@@ -31,15 +30,24 @@ import { LearnerRequest } from "../../learner-requests/server/model.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
 import { buildTutorFilter } from "../matching.ts";
 import {
+  connectionFee,
+  responseSlaMs,
+  type AdminSettings,
+} from "../settings.ts";
+import {
+  CONNECTION_STAGES,
   REQUEST_STAGES,
   TUTOR_STAGES,
+  UNASSIGNED,
   escapeRegex,
+  PAYMENT_STATUSES,
   type parseConnectionListParams,
   type parseMatchParams,
   type parseRequestListParams,
   type parseTutorListParams,
 } from "../validation.ts";
 import { Connection } from "./connection-model.ts";
+import { getAdminSettings } from "./settings.ts";
 
 function paged<T>(
   items: T[],
@@ -82,7 +90,8 @@ function requestFilter(params: ReturnType<typeof parseRequestListParams>) {
   const filter: Filter = {};
   if (params.q)
     Object.assign(filter, search(params.q, ["referenceCode", "fullName"]));
-  if (params.assignedTo) filter.assignedTo = params.assignedTo;
+  if (params.assignedTo === UNASSIGNED) filter.assignedTo = { $in: ["", null] };
+  else if (params.assignedTo) filter.assignedTo = params.assignedTo;
   if (params.goal) filter.goal = params.goal;
   if (params.format) filter.format = params.format;
   return filter;
@@ -99,21 +108,32 @@ function tutorFilter(params: ReturnType<typeof parseTutorListParams>) {
   return filter;
 }
 
-function connectionFilter(
-  params: ReturnType<typeof parseConnectionListParams>,
-) {
-  const filter: Filter = {};
-  if (params.q)
-    Object.assign(filter, search(params.q, ["requestCode", "tutorCode"]));
-  if (params.status) filter.status = params.status;
-  if (params.confirmed) filter.confirmedAt = { $ne: null };
-  return filter;
-}
-
-const paymentFilter = (payment: "NOT_DUE" | "UNPAID" | "PAID") =>
+const paymentFilter = (payment: (typeof PAYMENT_STATUSES)[number]) =>
   payment === "NOT_DUE"
     ? { paymentStatus: { $in: ["NOT_DUE", null] } }
     : { paymentStatus: payment };
+
+/** Connections store codes only, so names are looked up in their records. */
+async function connectionFilter(
+  params: ReturnType<typeof parseConnectionListParams>,
+) {
+  const filter: Filter = {};
+  if (params.q) {
+    const byName = search(params.q, ["fullName"]);
+    const [requests, tutors] = await Promise.all([
+      LearnerRequest.find(byName).select("_id").lean(),
+      TutorApplication.find(byName).select("_id").lean(),
+    ]);
+    filter.$or = [
+      ...search(params.q, ["requestCode", "tutorCode"]).$or,
+      { request: { $in: requests.map((doc) => doc._id) } },
+      { tutor: { $in: tutors.map((doc) => doc._id) } },
+    ];
+  }
+  if (params.confirmed) filter.confirmedAt = { $ne: null };
+  if (params.payment) Object.assign(filter, paymentFilter(params.payment));
+  return filter;
+}
 
 async function countBy(
   model: typeof LearnerRequest,
@@ -144,6 +164,38 @@ export async function countRequestTabs(
   return counts;
 }
 
+/** Not contacted and past the team's deadline. */
+async function overdueFilter(actor: AdminActor): Promise<Filter> {
+  const slaMs = responseSlaMs(await getAdminSettings(actor));
+  return { status: "NEW", createdAt: { $lt: new Date(Date.now() - slaMs) } };
+}
+
+export async function countOverdueRequests(
+  actor: AdminActor,
+  params: ReturnType<typeof parseRequestListParams>,
+) {
+  assertAdminActor(actor);
+  await connectToDatabase();
+  return LearnerRequest.countDocuments({
+    ...requestFilter(params),
+    ...(await overdueFilter(actor)),
+  });
+}
+
+/** Approved and taking learners: the ones the team can introduce now. */
+const READY_TUTOR: Filter = { status: "ELIGIBLE", acceptingStudents: true };
+
+export async function countReadyTutors(
+  actor: AdminActor,
+  params: ReturnType<typeof parseTutorListParams>,
+) {
+  assertAdminActor(actor);
+  await connectToDatabase();
+  return TutorApplication.countDocuments({
+    $and: [tutorFilter(params), READY_TUTOR],
+  });
+}
+
 export async function countTutorTabs(
   actor: AdminActor,
   params: ReturnType<typeof parseTutorListParams>,
@@ -164,23 +216,25 @@ export async function countTutorTabs(
   return counts;
 }
 
+/** Counts for the fee tabs, with every other filter applied. */
 export async function countConnectionTabs(
   actor: AdminActor,
   params: ReturnType<typeof parseConnectionListParams>,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
+  const base = await connectionFilter({ ...params, payment: undefined });
+  if (params.status) base.status = params.status;
   const rows = await countBy(
     Connection as unknown as typeof LearnerRequest,
-    connectionFilter(params),
+    base,
     "paymentStatus",
   );
-  const counts: Record<string, number> = { all: 0, NOT_DUE: 0 };
+  const counts = { all: 0, NOT_DUE: 0, UNPAID: 0, PAID: 0 };
   for (const row of rows) {
-    const key =
-      row._id === "UNPAID" || row._id === "PAID" ? row._id : "NOT_DUE";
-    counts[key] = (counts[key] ?? 0) + row.count;
-    counts.all! += row.count;
+    const key = PAYMENT_STATUSES.find((value) => value === row._id);
+    counts[key ?? "NOT_DUE"] += row.count;
+    counts.all += row.count;
   }
   return counts;
 }
@@ -189,20 +243,22 @@ export async function listRequests(
   actor: AdminActor,
   params: ReturnType<typeof parseRequestListParams>,
   size = params.size,
+  /** Only these records, whatever the other filters say. */
+  ids: readonly string[] | null = null,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const filter = requestFilter(params);
-  if (params.stage) filter.status = { $in: REQUEST_STAGES[params.stage] };
-  if (params.status) filter.status = params.status;
-  if (params.overdue) {
-    filter.status = "NEW";
-    filter.createdAt = { $lt: new Date(Date.now() - RESPONSE_SLA_MS) };
+  const filter: Filter = ids ? { _id: { $in: ids } } : requestFilter(params);
+  if (!ids) {
+    if (params.stage) filter.status = { $in: REQUEST_STAGES[params.stage] };
+    if (params.status) filter.status = params.status;
+    if (params.overdue) Object.assign(filter, await overdueFilter(actor));
   }
+  const order = params.sort === "oldest" ? 1 : -1;
   const total = await LearnerRequest.countDocuments(filter);
   const page = clampPage(params.page, total, size);
   const items = (await LearnerRequest.find(filter)
-    .sort({ createdAt: -1, _id: -1 })
+    .sort({ createdAt: order, _id: order })
     .skip((page - 1) * size)
     .limit(size)
     .lean()) as unknown as RequestDoc[];
@@ -213,16 +269,22 @@ export async function listTutors(
   actor: AdminActor,
   params: ReturnType<typeof parseTutorListParams>,
   size = params.size,
+  /** Only these records, whatever the other filters say. */
+  ids: readonly string[] | null = null,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const filter = tutorFilter(params);
-  if (params.stage) filter.status = { $in: TUTOR_STAGES[params.stage] };
-  if (params.status) filter.status = params.status;
+  const filter: Filter = ids ? { _id: { $in: ids } } : tutorFilter(params);
+  if (!ids) {
+    if (params.stage === "ready") filter.$and = [READY_TUTOR];
+    else if (params.stage) filter.status = { $in: TUTOR_STAGES[params.stage] };
+    if (params.status) filter.status = params.status;
+  }
+  const order = params.sort === "oldest" ? 1 : -1;
   const total = await TutorApplication.countDocuments(filter);
   const page = clampPage(params.page, total, size);
   const items = (await TutorApplication.find(filter)
-    .sort({ createdAt: -1, _id: -1 })
+    .sort({ createdAt: order, _id: order })
     .skip((page - 1) * size)
     .limit(size)
     .lean()) as unknown as TutorDoc[];
@@ -233,23 +295,31 @@ export async function listConnections(
   actor: AdminActor,
   params: ReturnType<typeof parseConnectionListParams>,
   size = params.size,
+  /** Only these records, whatever the other filters say. */
+  ids: readonly string[] | null = null,
 ) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const filter = connectionFilter(params);
-  if (params.payment) Object.assign(filter, paymentFilter(params.payment));
+  const and: Filter[] = ids
+    ? [{ _id: { $in: ids } }]
+    : [await connectionFilter(params)];
+  if (!ids && params.stage) and.push(CONNECTION_STAGES[params.stage]);
+  if (!ids && params.status) and.push({ status: params.status });
+  const filter: Filter = { $and: and };
+  const order = params.sort === "oldest" ? 1 : -1;
   const total = await Connection.countDocuments(filter);
   const page = clampPage(params.page, total, size);
   const items = (await Connection.find(filter)
-    .sort({ statusUpdatedAt: -1, _id: -1 })
+    .sort({ statusUpdatedAt: order, _id: order })
     .skip((page - 1) * size)
     .limit(size)
     .lean()) as unknown as ConnectionDoc[];
 
   // Names are looked up only for the rows on this page.
-  const [requests, tutors] = await Promise.all([
+  const [settings, requests, tutors] = await Promise.all([
+    getAdminSettings(actor),
     LearnerRequest.find({ _id: { $in: items.map((item) => item.request) } })
-      .select("fullName")
+      .select("fullName goal")
       .lean(),
     TutorApplication.find({ _id: { $in: items.map((item) => item.tutor) } })
       .select("fullName")
@@ -258,13 +328,18 @@ export async function listConnections(
   const learnerNames = new Map(
     requests.map((doc) => [String(doc._id), String(doc.fullName)]),
   );
+  const goals = new Map(
+    requests.map((doc) => [String(doc._id), String(doc.goal ?? "")]),
+  );
   const tutorNames = new Map(
     tutors.map((doc) => [String(doc._id), String(doc.fullName)]),
   );
   return paged(
     items.map((item) => ({
       ...item,
+      feeAmount: connectionFee(item, settings),
       learnerName: learnerNames.get(String(item.request)) ?? "—",
+      goal: goals.get(String(item.request)) ?? "",
       tutorName: tutorNames.get(String(item.tutor)) ?? "—",
     })),
     total,
@@ -301,12 +376,16 @@ export async function getConnection(actor: AdminActor, value: string) {
     value,
   ).lean()) as unknown as ConnectionDoc | null;
   if (!connection) return null;
-  const [request, tutor] = await Promise.all([
+  const [settings, request, tutor] = await Promise.all([
+    getAdminSettings(actor),
     LearnerRequest.findById(connection.request).lean(),
     TutorApplication.findById(connection.tutor).lean(),
   ]);
   return {
-    connection,
+    connection: {
+      ...connection,
+      feeAmount: connectionFee(connection, settings),
+    },
     request: request as unknown as RequestDoc | null,
     tutor: tutor as unknown as TutorDoc | null,
   };
@@ -429,7 +508,8 @@ async function countByStatus(
 export async function getDashboard(actor: AdminActor) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const overdueBefore = new Date(Date.now() - RESPONSE_SLA_MS);
+  const slaMs = responseSlaMs(await getAdminSettings(actor));
+  const overdueBefore = new Date(Date.now() - slaMs);
   const [learners, tutors, connections, overdue, contact, waiting] =
     await Promise.all([
       countByStatus(LearnerRequest, learnerStatuses),
@@ -457,7 +537,7 @@ export async function getDashboard(actor: AdminActor) {
                   {
                     $lte: [
                       { $subtract: ["$contactedAt", "$createdAt"] },
-                      RESPONSE_SLA_MS,
+                      slaMs,
                     ],
                   },
                   1,
@@ -468,7 +548,7 @@ export async function getDashboard(actor: AdminActor) {
           },
         },
       ]) as Promise<{ total: number; onTime: number }[]>,
-      // Oldest first: the request closest to (or past) its 24-hour mark.
+      // Oldest first: the request closest to (or past) its deadline.
       LearnerRequest.find({ status: "NEW" })
         .sort({ createdAt: 1 })
         .limit(8)
@@ -508,10 +588,11 @@ const NOTIFICATION_LIMIT = 6;
  */
 export async function getNotifications(
   actor: AdminActor,
+  settings: AdminSettings,
 ): Promise<AdminNotification[]> {
   assertAdminActor(actor);
   await connectToDatabase();
-  const overdueBefore = Date.now() - RESPONSE_SLA_MS;
+  const overdueBefore = Date.now() - responseSlaMs(settings);
   const [requests, tutors, unpaid] = await Promise.all([
     LearnerRequest.find({ status: "NEW" })
       .sort({ createdAt: -1 })
@@ -539,7 +620,7 @@ export async function getNotifications(
         id: `request-${String(doc._id)}`,
         title:
           at.getTime() < overdueBefore
-            ? "Learner request past 24 hours"
+            ? `Learner request past ${settings.responseHours} hours`
             : "New learner request",
         message: `${doc.fullName} is waiting to be contacted.`,
         context: String(doc.referenceCode),
@@ -569,17 +650,25 @@ export async function getNotifications(
     .slice(0, NOTIFICATION_LIMIT * 2);
 }
 
-/** Counts shown as badges beside the sidebar links. */
-export async function getNavCounts(actor: AdminActor) {
+/**
+ * Counts shown as badges beside the sidebar links, with the deadline (in
+ * hours) that "overdue" was counted against.
+ */
+export async function getNavCounts(actor: AdminActor, settings: AdminSettings) {
   assertAdminActor(actor);
   await connectToDatabase();
   const [requests, overdue, tutors] = await Promise.all([
     LearnerRequest.countDocuments({ status: "NEW" }),
     LearnerRequest.countDocuments({
       status: "NEW",
-      createdAt: { $lt: new Date(Date.now() - RESPONSE_SLA_MS) },
+      createdAt: { $lt: new Date(Date.now() - responseSlaMs(settings)) },
     }),
     TutorApplication.countDocuments({ status: "NEW" }),
   ]);
-  return { requests, overdue, tutors };
+  return {
+    requests,
+    overdue,
+    tutors,
+    responseHours: settings.responseHours,
+  };
 }

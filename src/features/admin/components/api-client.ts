@@ -1,24 +1,31 @@
+import { WRONG_PASSWORD_ERROR } from "@/features/admin/settings-page";
+
 export type ApiResult =
   | { ok: true; data: Record<string, unknown> }
   | { ok: false; status: number; error: string };
 
-/** JSON call to /api/admin/*; a 401 sends the person back to the login page. */
+/**
+ * JSON call to /api/admin/*. An expired session (401) sends the person back
+ * to the login page; a wrong current password is also a 401 but stays here.
+ */
 export async function sendAdminJson(
   url: string,
-  method: "POST" | "PATCH",
-  body: unknown,
+  method: "GET" | "POST" | "PATCH",
+  body?: unknown,
 ): Promise<ApiResult> {
   try {
     const response = await fetch(url, {
       method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      ...(method !== "GET" && {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
     });
     const data = (await response.json().catch(() => ({}))) as Record<
       string,
       unknown
     >;
-    if (response.status === 401) {
+    if (response.status === 401 && data.error !== WRONG_PASSWORD_ERROR) {
       window.location.assign(
         `/admin/login?next=${encodeURIComponent(
           window.location.pathname + window.location.search,

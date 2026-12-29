@@ -1,22 +1,20 @@
 /* Sign-in, forgot-password and reset-password pages: one centred card. */
 
 .page {
-  --ink: #1a2332;
-  --muted: #667085;
-  --line: #e5e8ee;
-  --field: #f4f5f7;
-  --primary: #2563eb;
-  --primary-strong: #1d4ed8;
-  --primary-soft: #edf3ff;
-  --button: #2563eb;
-  --button-hover: #1d4ed8;
-  --good: #146c4f;
-  --good-soft: #e4f5ee;
-  --danger: #b0203f;
-  --danger-soft: #fdebef;
-  --body:
-    var(--admin-font-latin), var(--admin-font-latin-ext),
-    var(--admin-font-vietnamese), "Segoe UI", Arial, sans-serif;
+  --ink: #1c1e22;
+  --muted: #63666d;
+  --line: #e7e7e4;
+  --field: #f7f7f5;
+  --primary: #2d6fd2;
+  --primary-strong: #2058b0;
+  --primary-soft: #e9f1fd;
+  --button: #1c1e22;
+  --button-hover: #3a3d44;
+  --good: #12704a;
+  --good-soft: #e5f5ec;
+  --danger: #b4261d;
+  --danger-soft: #fdeae8;
+  --body: var(--admin-font), "Segoe UI", Arial, sans-serif;
   --display: var(--body);
 
   display: flex;
@@ -41,7 +39,7 @@
   box-sizing: border-box;
 }
 .page :focus-visible {
-  outline: 3px solid #7b9aff;
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
   border-radius: 10px;
 }
@@ -71,11 +69,9 @@
 .illustration {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
+  width: 48px;
+  height: 48px;
   margin: 0 auto 22px;
-  border-radius: 20px;
-  background: var(--primary-soft);
 }
 .illustration svg {
   display: block;
@@ -156,7 +152,7 @@
     box-shadow 0.15s ease;
 }
 .input::placeholder {
-  color: #9aa2b4;
+  color: var(--muted);
 }
 .input:hover {
   background: var(--field);
@@ -164,7 +160,7 @@
 .input:focus {
   border-color: var(--primary);
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px rgba(45, 111, 210, 0.15);
   outline: none;
 }
 .input[aria-invalid="true"] {
@@ -201,7 +197,7 @@
   height: 18px;
 }
 .caps {
-  color: #8a5200;
+  color: #8f4a00;
   font-size: 13px;
 }
 .textLink {
@@ -254,8 +250,8 @@
   color: var(--ink) !important;
 }
 .outline:hover {
-  border-color: #c7cfe1;
-  background: #fafbfd;
+  border-color: #d5d5d1;
+  background: #f7f7f5;
 }
 .outline svg {
   width: 20px;
@@ -301,7 +297,7 @@
 .local {
   margin-top: 24px;
   padding: 12px 14px;
-  border: 1px dashed #cdd5e8;
+  border: 1px dashed #d5d5d1;
   border-radius: 10px;
   font-size: 14px;
 }

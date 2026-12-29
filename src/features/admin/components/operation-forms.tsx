@@ -2,13 +2,18 @@
 /*
  * Agreement and fee for a connection: a summary with one action each, and
  * the form in a dialog. Writes go to the existing operation APIs, which
- * check the revision so a stale page cannot record twice.
+ * check the revision so a stale page cannot record twice. Do not give the
+ * panels a `key` made from the revision: the refresh after saving would drop
+ * the message.
  */
 import { CircleCheck, Circle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { formatDateTime, formatVnd } from "@/shared/lib/format";
+import { apiErrorText } from "@/features/admin/i18n/api-errors";
+import { usePageLocale, usePageT } from "@/features/admin/i18n/client";
+import { moneyText } from "@/features/admin/i18n/format";
+import { formatDateTime } from "@/shared/lib/format";
 
 import { sendAdminJson } from "./api-client";
 import { Dialog } from "./detail-controls";
@@ -31,6 +36,8 @@ function OperationForm({
   onDone: (message: string) => void;
 }) {
   const router = useRouter();
+  const locale = usePageLocale();
+  const { connections: t, records } = usePageT();
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -44,10 +51,10 @@ function OperationForm({
     setBusy(false);
     locked.current = false;
     if (result.ok) {
-      onDone("Changes saved.");
+      onDone(t.saved);
       router.refresh();
     } else {
-      setError(result.error);
+      setError(apiErrorText(result, locale));
       if (result.status === 409) router.refresh();
     }
   }
@@ -67,7 +74,7 @@ function OperationForm({
           className={`${styles.action} ${danger ? styles.actionDanger : styles.actionPrimary}`}
           disabled={busy}
         >
-          {busy ? "Saving..." : label}
+          {busy ? records.dialog.saving : label}
         </button>
       </div>
     </form>
@@ -75,6 +82,7 @@ function OperationForm({
 }
 
 function Party({ label, at }: { label: string; at: string | null }) {
+  const t = usePageT().connections.agreement;
   return (
     <li className={at ? styles.partyDone : undefined}>
       {at ? (
@@ -85,7 +93,7 @@ function Party({ label, at }: { label: string; at: string | null }) {
       <span>
         <strong>{label}</strong>
         <span className={styles.muted}>
-          {at ? `Agreed ${formatDateTime(at)}` : "Not confirmed"}
+          {at ? t.at(formatDateTime(at)) : t.none}
         </span>
       </span>
     </li>
@@ -107,63 +115,65 @@ export function AgreementPanel({
 }) {
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState("");
-  const [side, setSide] = useState(learnerAt ? "tutor" : "learner");
+  const [picked, setPicked] = useState("learner");
   const [note, setNote] = useState("");
+  const { agreed, agreement: t } = usePageT().connections;
+  // Only a side that has not agreed yet can be recorded.
+  const side = learnerAt ? "tutor" : tutorAt ? "learner" : picked;
   const canRecord =
     (!learnerAt || !tutorAt) && ["INTRODUCED", "STARTED"].includes(status);
 
   return (
     <div className={styles.block}>
       <div className={styles.blockHead}>
-        <h3>Agreement to start</h3>
+        <h3>{t.title}</h3>
         <span className={styles.muted}>
-          {Number(Boolean(learnerAt)) + Number(Boolean(tutorAt))}/2 confirmed
+          {agreed(Number(Boolean(learnerAt)) + Number(Boolean(tutorAt)))}
         </span>
       </div>
       <ul className={styles.parties}>
-        <Party label="Learner" at={learnerAt} />
-        <Party label="Tutor" at={tutorAt} />
+        <Party label={t.learner} at={learnerAt} />
+        <Party label={t.tutor} at={tutorAt} />
       </ul>
       {canRecord ? (
         <button
           type="button"
           className={styles.action}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setNote("");
+            setOpen(true);
+          }}
         >
-          Record agreement
+          {t.record}
         </button>
       ) : (
         !learnerAt &&
-        !tutorAt && (
-          <p className={styles.blockHint}>
-            Agreements can be recorded once the tutor is introduced.
-          </p>
-        )
+        !tutorAt && <p className={styles.blockHint}>{t.introduceFirst}</p>
       )}
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Record agreement"
-        description="Record each side separately, only after they have agreed to start lessons."
+        title={t.record}
+        description={t.help}
       >
         <OperationForm
           endpoint={`/api/admin/connections/${id}/confirmation`}
           body={() => ({ side, revision, note })}
-          label="Record agreement"
+          label={t.record}
           onDone={(message) => {
             setOpen(false);
             setToast(message);
           }}
         >
           <label className={styles.dialogField}>
-            Side that agreed
-            <select value={side} onChange={(e) => setSide(e.target.value)}>
-              {!learnerAt && <option value="learner">Learner</option>}
-              {!tutorAt && <option value="tutor">Tutor</option>}
+            {t.side}
+            <select value={side} onChange={(e) => setPicked(e.target.value)}>
+              {!learnerAt && <option value="learner">{t.learner}</option>}
+              {!tutorAt && <option value="tutor">{t.tutor}</option>}
             </select>
           </label>
           <label className={styles.dialogField}>
-            What was confirmed, and through which channel
+            {t.note}
             <textarea
               required
               minLength={3}
@@ -199,83 +209,96 @@ export function FeePanel({
   reference: string;
   amount: number;
 }) {
-  const [open, setOpen] = useState(false);
+  // Decided when the dialog opens: if the fee changes elsewhere meanwhile,
+  // the form must not turn into the opposite action.
+  const [action, setAction] = useState<"receive" | "reverse" | null>(null);
   const [toast, setToast] = useState("");
   const [payMethod, setPayMethod] = useState("transfer");
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
   const [paidOn, setPaidOn] = useState("");
+  const locale = usePageLocale();
+  const { fee: t, method: methods, payment } = usePageT().connections;
   const paid = status === "PAID";
-  const state = paid ? "Paid" : confirmedAt ? "Due" : "Not due";
+  const reversing = action === "reverse";
+  const money = moneyText(amount, locale) ?? "";
 
   return (
     <div className={styles.block}>
       <div className={styles.blockHead}>
-        <h3>Connection fee</h3>
+        <h3>{t.title}</h3>
         <span
           className={`${styles.pill} ${paid ? styles.pillGood : confirmedAt ? styles.pillWarn : ""}`}
         >
-          {state}
+          {payment[paid ? "PAID" : confirmedAt ? "UNPAID" : "NOT_DUE"]}
         </span>
       </div>
-      <p className={styles.feeAmount}>{formatVnd(amount)}</p>
+      <p className={styles.feeAmount}>{money}</p>
       <p className={styles.blockHint}>
         {paid
-          ? `Received ${paidAt ? formatDateTime(paidAt) : ""} · ${method === "transfer" ? "Bank transfer" : "Cash"}${reference ? ` · ${reference}` : ""}`
+          ? [
+              t.received(formatDateTime(paidAt)),
+              method === "transfer" ? methods.transfer : methods.cash,
+              reference,
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : confirmedAt
-            ? "Due now: both sides have agreed."
-            : "Due only after both sides agree to start."}
+            ? t.due
+            : t.notDue}
       </p>
       {confirmedAt && (
         <button
           type="button"
           className={paid ? styles.actionLink : styles.action}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setNote("");
+            setRef("");
+            setPaidOn("");
+            setAction(paid ? "reverse" : "receive");
+          }}
         >
-          {paid ? "Reverse payment" : "Record payment"}
+          {paid ? t.reverse : t.receive}
         </button>
       )}
       <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={paid ? "Reverse payment" : "Record payment"}
-        description={
-          paid
-            ? "Use this only when the payment was recorded by mistake. It does not refund anyone."
-            : `Record the ${formatVnd(amount)} received from the learner.`
-        }
+        open={action !== null}
+        onClose={() => setAction(null)}
+        title={reversing ? t.reverse : t.receive}
+        description={reversing ? t.reverseHelp : t.receiveHelp(money)}
       >
         <OperationForm
           endpoint={`/api/admin/connections/${id}/payment`}
           body={() => ({
-            action: paid ? "reverse" : "receive",
+            action,
             revision,
             method: payMethod,
             reference: ref,
             paidOn: paidOn ? new Date(paidOn).toISOString() : "",
+            amount,
             note,
           })}
-          label={paid ? "Reverse payment" : "Record payment"}
-          danger={paid}
+          label={reversing ? t.reverse : t.receive}
+          danger={reversing}
           onDone={(message) => {
-            setOpen(false);
+            setAction(null);
             setToast(message);
           }}
         >
-          {!paid && (
+          {!reversing && (
             <>
               <label className={styles.dialogField}>
-                Method
+                {t.method}
                 <select
                   value={payMethod}
                   onChange={(e) => setPayMethod(e.target.value)}
                 >
-                  <option value="transfer">Bank transfer</option>
-                  <option value="cash">Cash</option>
+                  <option value="transfer">{methods.transfer}</option>
+                  <option value="cash">{methods.cash}</option>
                 </select>
               </label>
               <label className={styles.dialogField}>
-                Time received
+                {t.time}
                 <input
                   type="datetime-local"
                   required
@@ -284,7 +307,7 @@ export function FeePanel({
                 />
               </label>
               <label className={styles.dialogField}>
-                Transaction reference or description
+                {t.reference}
                 <input
                   required={payMethod === "transfer"}
                   minLength={payMethod === "transfer" ? 3 : undefined}
@@ -296,7 +319,7 @@ export function FeePanel({
             </>
           )}
           <label className={styles.dialogField}>
-            {paid ? "Reason for reversing" : "Reconciliation note"}
+            {reversing ? t.reason : t.note}
             <textarea
               required
               minLength={3}

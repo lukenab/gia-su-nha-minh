@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { FileSearch, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
+import type { AdminLocale } from "@/features/admin/i18n/locale";
 import type { Paged } from "@/features/admin/types";
 
+import { slaText, statusLabelSet } from "@/features/admin/i18n/format";
 import {
-  describeSla,
-  formatDuration,
-  responseSla,
   normalizeStatus,
+  responseSla,
   statusLabel,
   type ResponseSla,
   type WorkflowKind,
@@ -45,23 +45,31 @@ export function StatusBadge({
   kind,
   status,
   large,
+  locale = "en",
 }: {
   kind: WorkflowKind;
   status: unknown;
   large?: boolean;
+  locale?: AdminLocale;
 }) {
   const value = normalizeStatus(kind, status);
   return (
     <span
       className={`${styles.badge} ${styles[tones[kind][value] ?? "toneMuted"]} ${large ? styles.badgeLarge : ""}`}
     >
-      {statusLabel(kind, value)}
+      {statusLabel(kind, value, statusLabelSet(locale))}
     </span>
   );
 }
 
-/** The 24-hour mark: a red pill only while a request is overdue. */
-export function SlaBadge({ sla }: { sla: ResponseSla }) {
+/** The contact deadline: a red pill only while a request is overdue. */
+export function SlaBadge({
+  sla,
+  locale = "en",
+}: {
+  sla: ResponseSla;
+  locale?: AdminLocale;
+}) {
   const tone =
     sla.kind === "overdue"
       ? "toneDanger"
@@ -74,78 +82,52 @@ export function SlaBadge({ sla }: { sla: ResponseSla }) {
             : "toneMuted";
   return (
     <span className={`${styles.badge} ${styles[tone]}`}>
-      {describeSla(sla)}
+      {slaText(sla, locale)}
     </span>
   );
 }
 
 /**
- * A request's status in one cell. The 24-hour mark only matters while the
- * request is still New, so it is shown then and nowhere else.
+ * A request's status in one cell. The contact deadline only matters while
+ * the request is still New, so it is shown then and nowhere else.
  */
 export function RequestStatus({
   status,
   createdAt,
   contactedAt,
+  slaMs,
+  locale = "en",
 }: {
   status: unknown;
   createdAt: Date | string;
   contactedAt?: Date | string | null;
+  slaMs: number;
+  locale?: AdminLocale;
 }) {
   const value = normalizeStatus("learner", status);
-  if (value !== "NEW") return <StatusBadge kind="learner" status={value} />;
-  const sla = responseSla({ status: value, createdAt, contactedAt });
+  if (value !== "NEW")
+    return <StatusBadge kind="learner" status={value} locale={locale} />;
+  const sla = responseSla({ status: value, createdAt, contactedAt, slaMs });
   return (
     <span className={styles.statusCell}>
-      <StatusBadge kind="learner" status={value} />
+      <StatusBadge kind="learner" status={value} locale={locale} />
       {sla.kind === "overdue" ? (
         <span className={`${styles.badge} ${styles.toneDanger}`}>
-          Overdue {formatDuration(sla.ms)}
+          {slaText(sla, locale)}
         </span>
       ) : sla.kind === "waiting" ? (
-        <span className={styles.slaText}>{formatDuration(sla.ms)} left</span>
+        <span className={styles.slaText}>{slaText(sla, locale)}</span>
       ) : null}
     </span>
   );
 }
 
-/** A tutor's status with what matters next: availability or review progress. */
-export function TutorStatus({
-  status,
-  accepting,
-  reviewed,
-}: {
-  status: unknown;
-  accepting?: boolean | null;
-  reviewed: number;
-}) {
-  const value = normalizeStatus("tutor", status);
-  const detail =
-    value === "ELIGIBLE"
-      ? accepting === true
-        ? "Taking learners"
-        : accepting === false
-          ? "Paused"
-          : "Availability not confirmed"
-      : value === "REVIEWING"
-        ? `${reviewed}/3 checked`
-        : null;
-  return (
-    <span className={styles.statusCell}>
-      <StatusBadge kind="tutor" status={value} />
-      {detail && <span className={styles.slaText}>{detail}</span>}
-    </span>
-  );
-}
-
 export function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
   back,
 }: {
-  eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -159,7 +141,6 @@ export function PageHeader({
             ← {back.label}
           </Link>
         )}
-        {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>

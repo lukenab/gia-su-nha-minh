@@ -108,6 +108,9 @@ export const TUTOR_STAGES = {
 export type RequestStage = keyof typeof REQUEST_STAGES;
 export type TutorStage = keyof typeof TUTOR_STAGES;
 
+/** `assignedTo` value for requests nobody handles yet. */
+export const UNASSIGNED = "none";
+
 export function parseRequestListParams(params: Params) {
   return {
     page: parsePage(params),
@@ -125,6 +128,7 @@ export function parseRequestListParams(params: Params) {
     goal: oneOf(single(params, "goal"), keysOf(goalLabels)),
     format: oneOf(single(params, "format"), keysOf(formatLabels)),
     overdue: single(params, "overdue") === "1",
+    sort: oneOf(single(params, "sort"), ["oldest"] as const),
   };
 }
 
@@ -134,10 +138,10 @@ export function parseTutorListParams(params: Params) {
     size: parsePageSize(params),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), tutorStatuses),
-    stage: oneOf(
-      single(params, "stage"),
-      Object.keys(TUTOR_STAGES) as TutorStage[],
-    ),
+    stage: oneOf(single(params, "stage"), [
+      ...(Object.keys(TUTOR_STAGES) as TutorStage[]),
+      "ready",
+    ] as const),
     accepting: oneOf(single(params, "accepting"), ["yes", "no"] as const),
     area: oneOf(single(params, "area"), keysOf(teachingAreaLabels)),
     format: oneOf(single(params, "format"), [
@@ -145,8 +149,21 @@ export function parseTutorListParams(params: Params) {
       "in_person",
       "either",
     ] as const),
+    sort: oneOf(single(params, "sort"), ["oldest"] as const),
   };
 }
+
+export const PAYMENT_STATUSES = ["NOT_DUE", "UNPAID", "PAID"] as const;
+
+/** List views by the work they need: a status, or a fee to collect. */
+export const CONNECTION_STAGES = {
+  introduce: { status: "REVIEWING" },
+  waiting: { status: "INTRODUCED" },
+  due: { paymentStatus: "UNPAID" },
+  paid: { paymentStatus: "PAID" },
+  ended: { status: "DECLINED" },
+} as const;
+export type ConnectionStage = keyof typeof CONNECTION_STAGES;
 
 export function parseConnectionListParams(params: Params) {
   return {
@@ -154,12 +171,13 @@ export function parseConnectionListParams(params: Params) {
     size: parsePageSize(params),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), connectionStatuses),
+    stage: oneOf(
+      single(params, "stage"),
+      Object.keys(CONNECTION_STAGES) as ConnectionStage[],
+    ),
     confirmed: single(params, "confirmed") === "1",
-    payment: oneOf(single(params, "payment"), [
-      "NOT_DUE",
-      "UNPAID",
-      "PAID",
-    ] as const),
+    payment: oneOf(single(params, "payment"), PAYMENT_STATUSES),
+    sort: oneOf(single(params, "sort"), ["oldest"] as const),
   };
 }
 
@@ -173,6 +191,19 @@ export function parseMatchParams(params: Params) {
     },
     showAll: single(params, "all") === "1",
   };
+}
+
+/** Most rows one bulk action or selected export can name. */
+export const MAX_SELECTED: number = Math.max(...PAGE_SIZES);
+
+/** Ids picked in a list (`?ids=a,b`); null when nothing was picked. */
+export function parseSelectedIds(params: Params) {
+  const value = single(params, "ids");
+  if (value === undefined) return null;
+  return value
+    .split(",")
+    .filter((id) => objectIdSchema.safeParse(id).success)
+    .slice(0, MAX_SELECTED);
 }
 
 export function escapeRegex(value: string) {

@@ -4,7 +4,7 @@ import { AuthLayout } from "@/features/admin-auth/components/auth-layout";
 import { ForgotPasswordForm } from "@/features/admin-auth/components/forgot-form";
 
 export const metadata: Metadata = {
-  title: "Reset password | Nexus Workspace",
+  title: "Reset password | Gia Sư Nhà Mình Admin",
   robots: { index: false, follow: false },
 };
 

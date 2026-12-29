@@ -11,6 +11,9 @@ import {
   type ReactNode,
 } from "react";
 
+import { apiErrorText } from "@/features/admin/i18n/api-errors";
+import { usePageLocale, usePageT } from "@/features/admin/i18n/client";
+
 import { sendAdminJson } from "./api-client";
 import styles from "./detail.module.css";
 import { DropdownMenu } from "./dropdown-menu";
@@ -19,6 +22,7 @@ import { Toast } from "./toast";
 /* ------------------------------ copy ------------------------------ */
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
+  const { done } = usePageT().records.copy;
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -29,8 +33,8 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
     <button
       type="button"
       className={styles.copy}
-      aria-label={copied ? "Copied" : label}
-      title={copied ? "Copied" : label}
+      aria-label={copied ? done : label}
+      title={copied ? done : label}
       onClick={() => {
         void navigator.clipboard?.writeText(value).then(() => setCopied(true));
       }}
@@ -42,6 +46,11 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       )}
     </button>
   );
+}
+
+/** Copies the reference code next to a record's name. */
+export function CopyCode({ value }: { value: string }) {
+  return <CopyButton value={value} label={usePageT().records.copy.code} />;
 }
 
 /* ------------------------------ dialog ------------------------------ */
@@ -63,6 +72,7 @@ export function Dialog({
   description?: ReactNode;
   children: ReactNode;
 }) {
+  const { close } = usePageT().records.dialog;
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -87,7 +97,7 @@ export function Dialog({
           type="button"
           className={styles.dialogClose}
           onClick={onClose}
-          aria-label="Close"
+          aria-label={close}
         >
           <X size={16} aria-hidden="true" />
         </button>
@@ -103,26 +113,6 @@ export function Dialog({
 type Kind = "learner" | "tutor" | "connection";
 export type StatusChoice = { value: string; label: string; needsNote: boolean };
 
-const VERBS: Record<Kind, Record<string, string>> = {
-  learner: {
-    CONTACTED: "Mark as contacted",
-    SEARCHING: "Start matching",
-    INTRODUCED: "Mark introduced",
-    STARTED: "Mark as learning",
-    CLOSED: "Close request",
-  },
-  tutor: {
-    REVIEWING: "Start review",
-    ELIGIBLE: "Approve",
-    INELIGIBLE: "Reject",
-  },
-  connection: {
-    REVIEWING: "Reopen",
-    INTRODUCED: "Mark introduced",
-    STARTED: "Mark as learning",
-    DECLINED: "End connection",
-  },
-};
 const DANGER = new Set(["CLOSED", "INELIGIBLE", "DECLINED"]);
 
 /**
@@ -149,6 +139,9 @@ export function StatusActions({
   reopenLabel?: string;
 }) {
   const router = useRouter();
+  const locale = usePageLocale();
+  const { status: t, dialog } = usePageT().records;
+  const verbs: Record<string, string> = t.verbs[kind];
   const [target, setTarget] = useState<StatusChoice | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -157,7 +150,7 @@ export function StatusActions({
   const verb = (choice: StatusChoice) =>
     choice.value === "REVIEWING" && reopenLabel
       ? reopenLabel
-      : (VERBS[kind][choice.value] ?? `Move to ${choice.label}`);
+      : (verbs[choice.value] ?? t.moveTo(choice.label));
   const main = options.find((option) => option.value === primary);
   const rest = options.filter((option) => option !== main);
 
@@ -171,7 +164,7 @@ export function StatusActions({
     event.preventDefault();
     if (!target || busy) return;
     if (target.needsNote && note.trim().length < 3) {
-      setError("Please give a reason (at least 3 characters).");
+      setError(t.reasonMissing);
       return;
     }
     setBusy(true);
@@ -183,11 +176,11 @@ export function StatusActions({
     });
     setBusy(false);
     if (result.ok) {
-      setToast(`Moved to “${target.label}”.`);
+      setToast(t.moved(target.label));
       setTarget(null);
       router.refresh();
     } else {
-      setError(result.error);
+      setError(apiErrorText(result, locale));
       if (result.status === 409) router.refresh();
     }
   }
@@ -206,14 +199,14 @@ export function StatusActions({
       )}
       {rest.length > 0 && (
         <DropdownMenu
-          label="More status changes"
-          triggerLabel="More status changes"
+          label={t.more}
+          triggerLabel={main ? t.more : t.change}
           triggerClassName={`${styles.action} ${main ? styles.actionIcon : ""}`}
           trigger={
             main ? (
               <Ellipsis size={16} aria-hidden="true" />
             ) : (
-              <span>Change status</span>
+              <span>{t.change}</span>
             )
           }
           groups={[
@@ -242,7 +235,7 @@ export function StatusActions({
         {target && (
           <form className={styles.dialogForm} onSubmit={confirm}>
             <label className={styles.dialogField}>
-              {target.needsNote ? "Reason (required)" : "Note (optional)"}
+              {target.needsNote ? t.reason : t.note}
               <textarea
                 value={note}
                 maxLength={1000}
@@ -252,7 +245,7 @@ export function StatusActions({
                 disabled={busy}
                 autoFocus
               />
-              <small>Saved with this change in the activity history.</small>
+              <small>{t.hint}</small>
             </label>
             {error && (
               <p role="alert" className={styles.dialogError}>
@@ -265,14 +258,14 @@ export function StatusActions({
                 className={styles.action}
                 onClick={() => setTarget(null)}
               >
-                Cancel
+                {dialog.cancel}
               </button>
               <button
                 type="submit"
                 className={`${styles.action} ${DANGER.has(target.value) ? styles.actionDanger : styles.actionPrimary}`}
                 disabled={busy}
               >
-                {busy ? "Saving..." : verb(target)}
+                {busy ? dialog.saving : verb(target)}
               </button>
             </div>
           </form>
@@ -290,8 +283,13 @@ export function StatusActions({
  * server checks the value the page showed, so two people changing it at
  * once get a conflict instead of a silent overwrite.
  */
+/**
+ * Saves a drop-down at once and offers Undo. Do not give these controls a
+ * `key` made from the saved value: the refresh would drop the toast.
+ */
 function useInlineSave() {
   const router = useRouter();
+  const locale = usePageLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState<{
@@ -314,7 +312,7 @@ function useInlineSave() {
       router.refresh();
       return true;
     }
-    setError(result.error);
+    setError(apiErrorText(result, locale));
     if (result.status === 409) router.refresh();
     return false;
   }
@@ -331,21 +329,22 @@ export function AssigneeSelect({
   operators: { email: string; name: string }[];
 }) {
   const { busy, error, toast, setToast, save } = useInlineSave();
+  const t = usePageT().records.assignee;
   const endpoint = `/api/admin/requests/${id}/assignment`;
   const nameOf = (email: string) =>
-    operators.find((o) => o.email === email)?.name ?? (email || "nobody");
+    operators.find((o) => o.email === email)?.name ?? email;
 
   function change(next: string) {
     void save(
       endpoint,
       { email: next, expected: current },
-      next ? `Assigned to ${nameOf(next)}.` : "Unassigned.",
+      next ? t.assigned(nameOf(next)) : t.cleared,
       () => {
         setToast(null);
         void save(
           endpoint,
           { email: current, expected: next },
-          current ? `Assigned back to ${nameOf(current)}.` : "Unassigned.",
+          current ? t.restored(nameOf(current)) : t.cleared,
         );
       },
     );
@@ -355,14 +354,14 @@ export function AssigneeSelect({
     <>
       <select
         className={styles.inlineSelect}
-        aria-label="Assignee"
+        aria-label={t.label}
         value={current}
         disabled={busy}
         onChange={(event) => change(event.target.value)}
       >
-        <option value="">Unassigned</option>
+        <option value="">{t.none}</option>
         {current && !operators.some((o) => o.email === current) && (
-          <option value={current}>{current} (no longer authorised)</option>
+          <option value={current}>{t.noAccess(current)}</option>
         )}
         {operators.map((o) => (
           <option key={o.email} value={o.email}>
@@ -378,7 +377,7 @@ export function AssigneeSelect({
       {toast && (
         <Toast
           message={toast.message}
-          actionLabel={toast.undo ? "Undo" : undefined}
+          actionLabel={toast.undo ? t.undo : undefined}
           onAction={toast.undo}
           onDismiss={() => setToast(null)}
         />
@@ -396,7 +395,8 @@ export function AvailabilitySelect({
 }) {
   const { busy, error, toast, setToast, save } = useInlineSave();
   const endpoint = `/api/admin/tutors/${id}/availability`;
-  const label = (value: boolean) => (value ? "Taking learners" : "Paused");
+  const { records, tutors } = usePageT();
+  const t = tutors.availability;
 
   function change(value: string) {
     if (!value) return;
@@ -404,7 +404,7 @@ export function AvailabilitySelect({
     void save(
       endpoint,
       { accepting: next, expected: current },
-      `${label(next)}.`,
+      next ? t.nowTaking : t.nowPaused,
       // An unrecorded value cannot be restored, so Undo needs a known one.
       current === null
         ? undefined
@@ -413,7 +413,7 @@ export function AvailabilitySelect({
             void save(
               endpoint,
               { accepting: current, expected: next },
-              `${label(current)} again.`,
+              current ? t.nowTaking : t.nowPaused,
             );
           },
     );
@@ -423,19 +423,19 @@ export function AvailabilitySelect({
     <>
       <select
         className={styles.inlineSelect}
-        aria-label="Taking new learners"
+        aria-label={t.label}
         value={current === null ? "" : current ? "yes" : "no"}
         disabled={busy}
         onChange={(event) => change(event.target.value)}
       >
-        {current === null && <option value="">Not confirmed</option>}
-        <option value="yes">Taking learners</option>
-        <option value="no">Paused</option>
+        {current === null && (
+          <option value="">{tutors.accepting.unknown}</option>
+        )}
+        <option value="yes">{tutors.accepting.yes}</option>
+        <option value="no">{tutors.accepting.no}</option>
       </select>
       {current === null && (
-        <p className={styles.inlineHint}>
-          Confirm with the tutor before setting this.
-        </p>
+        <p className={styles.inlineHint}>{t.confirmFirst}</p>
       )}
       {error && (
         <p role="alert" className={styles.inlineError}>
@@ -445,7 +445,7 @@ export function AvailabilitySelect({
       {toast && (
         <Toast
           message={toast.message}
-          actionLabel={toast.undo ? "Undo" : undefined}
+          actionLabel={toast.undo ? records.assignee.undo : undefined}
           onAction={toast.undo}
           onDismiss={() => setToast(null)}
         />

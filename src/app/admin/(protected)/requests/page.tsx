@@ -23,20 +23,26 @@ import {
   RequestStatus,
   hrefWith,
 } from "@/features/admin/components/ui";
-import { formatLabels, goalLabels, labelOf } from "@/features/admin/labels";
+import { optionLabels, statusLabelSet } from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { getAdminLocale } from "@/features/admin/i18n/server";
+import { labelOf } from "@/features/admin/labels";
 import { listOperators } from "@/features/admin/server/operations";
 import {
   countRequestTabs,
   listRequests,
 } from "@/features/admin/server/queries";
+import { getAdminSettings } from "@/features/admin/server/settings";
+import { responseSlaMs } from "@/features/admin/settings";
 import {
   PAGE_SIZE,
   PAGE_SIZES,
   REQUEST_STAGES,
+  UNASSIGNED,
   parseRequestListParams,
   type RequestStage,
 } from "@/features/admin/validation";
-import { learnerStatuses, statusLabels } from "@/shared/lib/workflow";
+import { learnerStatuses } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
 
@@ -44,12 +50,7 @@ const PATH = "/admin/requests";
 const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-const STAGE_TABS: { key: RequestStage; label: string }[] = [
-  { key: "new", label: "Needs contact" },
-  { key: "active", label: "In progress" },
-  { key: "learning", label: "Learning" },
-  { key: "closed", label: "Closed" },
-];
+const STAGES = Object.keys(REQUEST_STAGES) as RequestStage[];
 
 export default async function RequestsPage({
   searchParams,
@@ -58,18 +59,23 @@ export default async function RequestsPage({
 }) {
   const actor = await requireAdminPage();
   const params = parseRequestListParams(await searchParams);
+  const locale = await getAdminLocale();
+  const { requests: t, records, shell } = adminMessages[locale];
+  const labels = optionLabels(locale);
   let data: {
     result: Awaited<ReturnType<typeof listRequests>>;
     counts: Record<string, number>;
     operators: Awaited<ReturnType<typeof listOperators>>;
+    settings: Awaited<ReturnType<typeof getAdminSettings>>;
   } | null = null;
   try {
-    const [result, counts, operators] = await Promise.all([
+    const [result, counts, operators, settings] = await Promise.all([
       listRequests(actor, params),
       countRequestTabs(actor, params),
       listOperators(actor),
+      getAdminSettings(actor),
     ]);
-    data = { result, counts, operators };
+    data = { result, counts, operators, settings };
   } catch {
     data = null;
   }
@@ -85,9 +91,9 @@ export default async function RequestsPage({
   const exact = params.overdue ? "NEW" : params.status;
   const activeStage =
     params.stage ??
-    STAGE_TABS.find((tab) =>
-      (REQUEST_STAGES[tab.key] as readonly string[]).includes(exact ?? ""),
-    )?.key;
+    STAGES.find((stage) =>
+      (REQUEST_STAGES[stage] as readonly string[]).includes(exact ?? ""),
+    );
   const filtered = Boolean(
     params.q || params.assignedTo || params.goal || params.format || exact,
   );
@@ -101,73 +107,72 @@ export default async function RequestsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Intake"
-        title="Learner requests"
-        description="Requests sent from the learner form. Open one to contact the learner and find a tutor."
+        title={shell.pages.requests.title}
+        description={t.description}
         actions={<ExportButton kind="requests" />}
       />
       {!data ? (
-        <ErrorNotice>
-          Could not load requests from MongoDB. Check the connection and reload
-          the page.
-        </ErrorNotice>
+        <ErrorNotice>{t.loadListError}</ErrorNotice>
       ) : (
         <>
           <ListTabs
-            label="Request stage"
+            label={t.tabs}
             tabs={[
               {
                 key: "all",
-                label: "All",
+                label: t.views.all,
                 count: data.counts.all ?? 0,
                 href: hrefWith(PATH, kept),
                 active: !activeStage,
               },
-              ...STAGE_TABS.map((tab) => ({
-                key: tab.key,
-                label: tab.label,
-                count: stageCount(tab.key),
-                href: hrefWith(PATH, kept, { stage: tab.key }),
-                active: activeStage === tab.key,
+              ...STAGES.map((tab) => ({
+                key: tab,
+                label: t.views[tab],
+                count: stageCount(tab),
+                href: hrefWith(PATH, kept, { stage: tab }),
+                active: activeStage === tab,
               })),
             ]}
           />
           <ListFrame
             toolbar={
               <ListToolbar
-                searchLabel="Search by code or name"
-                placeholder="Search code or name"
+                searchLabel={records.list.search.label}
+                placeholder={records.list.search.placeholder}
                 clearKeys={["q", "status", "assignedTo", "goal", "format"]}
                 selects={[
                   {
                     name: "status",
-                    label: "Status",
-                    allLabel: "Any status",
+                    label: t.filter.status,
+                    allLabel: t.filter.anyStatus,
                     options: learnerStatuses.map((value) => ({
                       value,
-                      label: statusLabels.learner[value],
+                      label: statusLabelSet(locale).learner[value],
                     })),
                   },
                   {
                     name: "assignedTo",
-                    label: "Assignee",
-                    allLabel: "Any assignee",
-                    options: data.operators.map((o) => ({
-                      value: o.email,
-                      label: o.name,
-                    })),
+                    label: t.filter.assignee,
+                    allLabel: t.filter.anyAssignee,
+                    options: [
+                      ...data.operators.map((o) => ({
+                        value: o.email,
+                        label: o.name,
+                      })),
+                      { value: UNASSIGNED, label: records.assignee.none },
+                    ],
                   },
                   {
                     name: "goal",
-                    label: "Goal",
-                    allLabel: "Any goal",
-                    options: toOptions(goalLabels),
+                    label: t.filter.goal,
+                    allLabel: t.filter.anyGoal,
+                    options: toOptions(labels.goal),
                   },
                   {
                     name: "format",
-                    label: "Format",
-                    allLabel: "Any format",
-                    options: toOptions(formatLabels),
+                    label: t.filter.format,
+                    allLabel: t.filter.anyFormat,
+                    options: toOptions(labels.format),
                   },
                 ]}
               />
@@ -175,9 +180,9 @@ export default async function RequestsPage({
             notice={
               params.overdue && (
                 <p className={list.notice}>
-                  Showing requests not contacted after more than 24 hours.
+                  {t.overdueNotice(data.settings.responseHours)}
                   <Link href={hrefWith(PATH, kept, { stage: "new" })}>
-                    Show all that need contact
+                    {t.showAllNew}
                   </Link>
                 </p>
               )
@@ -191,7 +196,7 @@ export default async function RequestsPage({
                 pages={data.result.pages}
                 size={params.size}
                 sizes={PAGE_SIZES}
-                noun={["request", "requests"]}
+                noun={[t.noun.one, t.noun.many]}
               />
             }
           >
@@ -199,12 +204,12 @@ export default async function RequestsPage({
               <table className={list.table}>
                 <thead>
                   <tr>
-                    <th scope="col">Learner</th>
-                    <th scope="col">Goal</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Assignee</th>
+                    <th scope="col">{t.columns.learner}</th>
+                    <th scope="col">{t.columns.goal}</th>
+                    <th scope="col">{t.columns.status}</th>
+                    <th scope="col">{t.columns.assignee}</th>
                     <th scope="col" className={list.end}>
-                      Received
+                      {t.columns.received}
                     </th>
                   </tr>
                 </thead>
@@ -222,12 +227,14 @@ export default async function RequestsPage({
                             subtitle={item.referenceCode}
                           />
                         </td>
-                        <td>{labelOf(goalLabels, item.goal)}</td>
+                        <td>{labelOf(labels.goal, item.goal)}</td>
                         <td>
                           <RequestStatus
                             status={item.status}
                             createdAt={item.createdAt}
                             contactedAt={item.contactedAt}
+                            slaMs={responseSlaMs(data.settings)}
+                            locale={locale}
                           />
                         </td>
                         <td>
@@ -239,11 +246,15 @@ export default async function RequestsPage({
                               {assignee?.name ?? item.assignedTo}
                             </span>
                           ) : (
-                            <Empty>Unassigned</Empty>
+                            <Empty>{records.assignee.none}</Empty>
                           )}
                         </td>
                         <td className={list.end}>
-                          <Ago value={item.createdAt} now={now} />
+                          <Ago
+                            value={item.createdAt}
+                            now={now}
+                            locale={locale}
+                          />
                         </td>
                       </tr>
                     );
@@ -254,13 +265,11 @@ export default async function RequestsPage({
               <ListEmpty
                 title={
                   filtered || activeStage
-                    ? "No matching requests"
-                    : "No requests yet"
+                    ? t.empty.filteredTitle
+                    : t.empty.title
                 }
               >
-                {filtered || activeStage
-                  ? "Try another search term, tab or filter."
-                  : "Requests appear here when learners send the form."}
+                {filtered || activeStage ? t.empty.filteredBody : t.empty.body}
               </ListEmpty>
             )}
           </ListFrame>

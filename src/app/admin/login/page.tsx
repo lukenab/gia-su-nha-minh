@@ -16,7 +16,7 @@ import {
 import { safeNextPath } from "@/features/admin-auth/server/token";
 
 export const metadata: Metadata = {
-  title: "Sign in | Nexus Workspace",
+  title: "Sign in | Gia Sư Nhà Mình Admin",
   robots: { index: false, follow: false },
 };
 
@@ -51,7 +51,7 @@ export default async function AdminLoginPage({
   return (
     <AuthLayout
       title="Welcome back"
-      description="Sign in to your Nexus Workspace."
+      description="Sign in to the Gia Sư Nhà Mình admin area."
       footer={<Link href="/">Back to home page</Link>}
     >
       {error && <AuthNotice tone="error">{error}</AuthNotice>}

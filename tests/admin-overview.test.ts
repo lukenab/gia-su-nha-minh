@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { adminMessages } from "../src/features/admin/i18n/messages/index.ts";
 import {
+  axisMax,
   demandAgainstTutors,
   matchingFunnel,
   parseRange,
@@ -9,6 +11,7 @@ import {
   replyRate,
   startOfVietnamDay,
   sumInside,
+  vietnamWeekday,
   windowsFor,
 } from "../src/features/admin/overview.ts";
 
@@ -29,6 +32,36 @@ test("Vietnam day starts at midnight UTC+7", () => {
   );
 });
 
+test("chart scale has a whole number half way up", () => {
+  for (const [value, max] of [
+    [0, 4],
+    [4, 4],
+    [5, 6],
+    [7, 8],
+    [10, 10],
+    [11, 20],
+    [101, 200],
+  ] as const) {
+    assert.equal(axisMax(value), max);
+    assert.ok(Number.isInteger(max / 2));
+  }
+});
+
+test("weekday names follow the Vietnam calendar", () => {
+  const { vi, en } = adminMessages;
+  // 23:00 UTC on Saturday is already Sunday in Vietnam.
+  const day = vietnamWeekday("2026-10-31T23:00:00Z");
+  assert.equal(vi.overview.received.weekdays[day], "CN");
+  assert.equal(en.overview.received.weekdays[day], "Sun");
+  assert.equal(vietnamWeekday("2026-10-31T10:00:00Z"), 6);
+});
+
+test("every funnel stage has a name in both languages", () => {
+  for (const { key } of matchingFunnel([], []))
+    for (const { overview } of Object.values(adminMessages))
+      assert.ok(overview.funnel.stages[key]);
+});
+
 test("reply rate counts contacts recorded in the window", () => {
   const { current, previous } = windowsFor("7d", now);
   const created = new Date(now.getTime() - 3 * 24 * HOUR);
@@ -46,6 +79,33 @@ test("reply rate counts contacts recorded in the window", () => {
     rate: 0.5,
   });
   assert.equal(replyRate(records, previous).rate, null);
+});
+
+test("reply rate and buckets use the configured deadline", () => {
+  const { current } = windowsFor("7d", now);
+  const created = new Date(now.getTime() - 3 * 24 * HOUR);
+  const records = [12, 24, 48].map((hours) => ({
+    createdAt: created,
+    contactedAt: new Date(created.getTime() + hours * HOUR),
+  }));
+  for (const [hours, onTime] of [
+    [12, 1],
+    [24, 2],
+    [48, 3],
+  ] as const) {
+    assert.equal(replyRate(records, current, hours * HOUR).onTime, onTime);
+    const bucket = replyBuckets(records, "7d", now, hours * HOUR).at(-4)!;
+    assert.deepEqual([bucket.onTime, bucket.late], [onTime, 3 - onTime]);
+  }
+  // A millisecond past the deadline is late.
+  const late = [
+    {
+      createdAt: created,
+      contactedAt: new Date(created.getTime() + 12 * HOUR + 1),
+    },
+  ];
+  assert.equal(replyRate(late, current, 12 * HOUR).onTime, 0);
+  assert.equal(replyBuckets(late, "7d", now, 12 * HOUR).at(-4)?.late, 1);
 });
 
 test("revenue sums only payments inside the window", () => {

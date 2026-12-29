@@ -1,10 +1,6 @@
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Minus,
-  TriangleAlert,
-} from "lucide-react";
 import Link from "next/link";
+
+import type { AdminLocale } from "@/features/admin/i18n/locale";
 
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
 import {
@@ -18,190 +14,189 @@ import {
 } from "@/features/admin/components/overview-charts";
 import styles from "@/features/admin/components/overview.module.css";
 import { ErrorNotice, PageHeader } from "@/features/admin/components/ui";
-import { goalLabels, labelOf } from "@/features/admin/labels";
-import { RANGES, parseRange, type RangeKey } from "@/features/admin/overview";
-import { getOverview, type Overview } from "@/features/admin/server/overview";
-import { formatDate, formatVnd } from "@/shared/lib/format";
 import {
-  describeSla,
-  formatDuration,
-  responseSla,
-  statusLabel,
-} from "@/shared/lib/workflow";
+  moneyText,
+  optionLabels,
+  slaText,
+  statusLabelSet,
+} from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { relativeTime } from "@/features/admin/i18n/relative-time";
+import { getAdminLocale } from "@/features/admin/i18n/server";
+import {
+  DEFAULT_RANGE,
+  RANGES,
+  parseRange,
+  type RangeKey,
+} from "@/features/admin/overview";
+import { getOverview, type Overview } from "@/features/admin/server/overview";
+import { responseSlaMs } from "@/features/admin/settings";
+import { labelOf } from "@/shared/lib/options";
+import { responseSla, statusLabel } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
 
-const RANGE_LABELS: Record<RangeKey, string> = {
-  "7d": "7 days",
-  "30d": "30 days",
-  "90d": "90 days",
-};
-
-function RangePicker({ value }: { value: RangeKey }) {
+function RangePicker({
+  value,
+  locale,
+}: {
+  value: RangeKey;
+  locale: AdminLocale;
+}) {
+  const t = adminMessages[locale].overview.range;
   return (
-    <nav className={styles.range} aria-label="Time range">
+    <nav className={styles.range} aria-label={t.label}>
       {(Object.keys(RANGES) as RangeKey[]).map((key) => (
         <Link
           key={key}
-          href={key === "30d" ? "/admin" : `/admin?range=${key}`}
+          href={key === DEFAULT_RANGE ? "/admin" : `/admin?range=${key}`}
           aria-current={key === value ? "true" : undefined}
           scroll={false}
         >
-          {RANGE_LABELS[key]}
+          {t.days(RANGES[key])}
         </Link>
       ))}
     </nav>
   );
 }
 
-/** Change against the previous period; every KPI here is better when higher. */
+/** Change against the previous period; every figure here is better higher. */
 function Delta({
   change,
   text,
-  period,
+  locale,
 }: {
   change: number | null;
-  text: string;
-  period: string;
+  text: (amount: number) => string;
+  locale: AdminLocale;
 }) {
-  if (change === null)
-    return <span className={styles.deltaMuted}>No earlier data</span>;
-  const Icon = change > 0 ? ArrowUpRight : change < 0 ? ArrowDownRight : Minus;
-  const tone =
-    change > 0
-      ? styles.deltaUp
-      : change < 0
-        ? styles.deltaDown
-        : styles.deltaMuted;
+  const t = adminMessages[locale].overview.kpi;
+  if (change === null) return <span>{t.noEarlier}</span>;
+  if (change === 0) return <span>{t.noChange}</span>;
   return (
-    <span className={tone}>
-      <Icon size={14} aria-hidden="true" />
-      {change === 0 ? "No change" : text}
-      <span className={styles.deltaPeriod}> vs previous {period}</span>
+    <span>
+      <b className={change > 0 ? styles.up : styles.down}>
+        {change > 0 ? "+" : "−"}
+        {text(Math.abs(change))}
+      </b>{" "}
+      {t.versus}
     </span>
   );
 }
 
-function Kpis({ data }: { data: Overview }) {
+function Kpis({ data, locale }: { data: Overview; locale: AdminLocale }) {
+  const t = adminMessages[locale].overview.kpi;
   const { kpis } = data;
-  const period = RANGE_LABELS[data.range];
   const rate = kpis.replies.current.rate;
   const previousRate = kpis.replies.previous.rate;
-  const ratePoints =
-    rate !== null && previousRate !== null
-      ? Math.round((rate - previousRate) * 100)
-      : null;
-  const confirmedChange = kpis.confirmed.current - kpis.confirmed.previous;
-  const revenueChange = kpis.revenue.current - kpis.revenue.previous;
-
   return (
-    <section className={styles.kpis} aria-label="Key figures">
-      <Link href="/admin/requests?status=NEW" className={styles.kpi}>
-        <span className={styles.kpiLabel}>Waiting for contact</span>
-        <strong className={styles.kpiValue}>{kpis.waiting}</strong>
+    <section className={styles.kpis} aria-label={t.label}>
+      <Link href="/admin/requests?stage=new" className={styles.kpi}>
+        <span>{t.waiting}</span>
+        <strong>{kpis.waiting}</strong>
         {kpis.overdue ? (
-          <span className={styles.deltaDown}>
-            <TriangleAlert size={14} aria-hidden="true" />
-            {kpis.overdue} past 24 hours
-          </span>
+          <b className={styles.down}>{t.overdue(kpis.overdue)}</b>
         ) : (
-          <span className={styles.deltaMuted}>None past 24 hours</span>
+          <span>{t.noneOverdue}</span>
         )}
       </Link>
       <div className={styles.kpi}>
-        <span className={styles.kpiLabel}>Replies within 24 hours</span>
-        <strong className={styles.kpiValue}>
-          {rate === null ? "—" : `${Math.round(rate * 100)}%`}
-        </strong>
+        <span>{t.onTime}</span>
+        <strong>{rate === null ? "—" : `${Math.round(rate * 100)}%`}</strong>
         {rate === null ? (
-          <span className={styles.deltaMuted}>No contacts in this period</span>
+          <span>{t.noContacts}</span>
         ) : (
           <Delta
-            change={ratePoints}
-            text={`${ratePoints! > 0 ? "+" : ""}${ratePoints} pts`}
-            period={period}
+            change={
+              previousRate === null
+                ? null
+                : Math.round((rate - previousRate) * 100)
+            }
+            text={t.points}
+            locale={locale}
           />
         )}
       </div>
       <Link href="/admin/connections?confirmed=1" className={styles.kpi}>
-        <span className={styles.kpiLabel}>Connections confirmed</span>
-        <strong className={styles.kpiValue}>{kpis.confirmed.current}</strong>
+        <span>{t.agreed}</span>
+        <strong>{kpis.confirmed.current}</strong>
         <Delta
-          change={confirmedChange}
-          text={`${confirmedChange > 0 ? "+" : ""}${confirmedChange}`}
-          period={period}
+          change={kpis.confirmed.current - kpis.confirmed.previous}
+          text={String}
+          locale={locale}
         />
       </Link>
       <Link href="/admin/connections?payment=PAID" className={styles.kpi}>
-        <span className={styles.kpiLabel}>Revenue received</span>
-        <strong className={styles.kpiValue}>
-          {formatVnd(kpis.revenue.current)}
-        </strong>
+        <span>{t.fees}</span>
+        <strong>{moneyText(kpis.revenue.current, locale)}</strong>
         <Delta
-          change={revenueChange}
-          text={`${revenueChange > 0 ? "+" : "−"}${formatVnd(Math.abs(revenueChange))}`}
-          period={period}
+          change={kpis.revenue.current - kpis.revenue.previous}
+          text={(amount) => moneyText(amount, locale)!}
+          locale={locale}
         />
       </Link>
     </section>
   );
 }
 
-function queueTabs(data: Overview): QueueTab[] {
+function queueTabs(data: Overview, locale: AdminLocale): QueueTab[] {
+  const t = adminMessages[locale].overview.queue;
   const { contact, review, fees } = data.queues;
+  const slaMs = responseSlaMs(data);
+  const goals = optionLabels(locale).goal;
   return [
     {
       key: "contact",
-      label: "Contact learners",
+      label: t.contact,
       total: contact.total,
-      viewAll: "/admin/requests?status=NEW",
-      empty: "Every learner request has been contacted.",
+      viewAll: "/admin/requests?stage=new",
+      viewAllLabel: t.viewAll(contact.total),
+      empty: t.contactEmpty,
       rows: contact.items.map((item) => {
-        const sla = responseSla({ status: "NEW", createdAt: item.at });
+        const sla = responseSla({ status: "NEW", createdAt: item.at, slaMs });
         return {
           id: item.id,
           href: item.href,
-          code: item.code,
           name: item.name,
-          meta: `${labelOf(goalLabels, item.detail)} · received ${formatDate(item.at)}`,
+          meta: `${item.code} · ${labelOf(goals, item.detail)}`,
           badge: {
-            text: describeSla(sla),
-            tone: sla.kind === "overdue" ? "danger" : "warn",
+            text: slaText(sla, locale),
+            tone: sla.kind === "overdue" ? "danger" : "attention",
           },
         };
       }),
     },
     {
       key: "review",
-      label: "Review tutors",
+      label: t.review,
       total: review.total,
-      viewAll: "/admin/tutors?status=REVIEWING",
-      empty: "No tutor profiles are waiting for review.",
+      viewAll: "/admin/tutors?stage=review",
+      viewAllLabel: t.viewAll(review.total),
+      empty: t.reviewEmpty,
       rows: review.items.map((item) => ({
         id: item.id,
         href: item.href,
-        code: item.code,
         name: item.name,
-        meta: `Submitted ${formatDate(item.at)}`,
-        badge: { text: statusLabel("tutor", item.detail), tone: "muted" },
+        meta: `${item.code} · ${t.submitted(relativeTime(item.at, locale))}`,
+        badge: {
+          text: statusLabel("tutor", item.detail, statusLabelSet(locale)),
+          tone: "plain",
+        },
       })),
     },
     {
       key: "fees",
-      label: "Collect fees",
+      label: t.fees,
       total: fees.total,
       viewAll: "/admin/connections?payment=UNPAID",
-      empty: "No confirmed connection is waiting for its fee.",
+      viewAllLabel: t.viewAll(fees.total),
+      empty: t.feesEmpty,
       rows: fees.items.map((item) => ({
         id: item.id,
         href: item.href,
-        code: item.code,
-        name: item.name,
-        meta: `Both sides agreed ${formatDate(item.at)}`,
-        badge: {
-          text: `${formatDuration(Date.now() - new Date(item.at).getTime())} ago`,
-          tone: "muted",
-        },
+        name: t.pair(item.name, item.detail),
+        meta: t.agreed(relativeTime(item.at, locale)),
+        badge: { text: moneyText(data.feeAmount, locale)!, tone: "attention" },
       })),
     },
   ];
@@ -211,18 +206,16 @@ function Panel({
   title,
   description,
   children,
-  className = "",
 }: {
   title: string;
-  description?: string;
+  description: string;
   children: React.ReactNode;
-  className?: string;
 }) {
   return (
-    <section className={`${styles.panel} ${className}`}>
+    <section className={styles.panel}>
       <header className={styles.panelHead}>
         <h2>{title}</h2>
-        {description && <p>{description}</p>}
+        <p>{description}</p>
       </header>
       {children}
     </section>
@@ -235,6 +228,8 @@ export default async function AdminHomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requireAdminPage();
+  const locale = await getAdminLocale();
+  const { overview: t, shell } = adminMessages[locale];
   const range = parseRange((await searchParams).range);
   let data: Overview | null = null;
   try {
@@ -246,51 +241,42 @@ export default async function AdminHomePage({
   return (
     <>
       <PageHeader
-        eyebrow="Intake"
-        title="Overview"
-        description="What needs the team today, and how matching is going."
-        actions={<RangePicker value={range} />}
+        title={shell.pages.overview.title}
+        description={t.description}
+        actions={<RangePicker value={range} locale={locale} />}
       />
       {!data ? (
-        <ErrorNotice>
-          Could not connect to MongoDB. Check the configuration and the database
-          status, then reload the page.
-        </ErrorNotice>
+        <ErrorNotice>{t.loadError}</ErrorNotice>
       ) : (
         <div className={styles.overview}>
-          <Kpis data={data} />
+          <Kpis data={data} locale={locale} />
           <div className={styles.grid}>
-            <div className={styles.side}>
-              <Panel
-                title="Needs attention"
-                description="Oldest first. Open an item to handle it."
-              >
-                <AttentionQueue tabs={queueTabs(data)} />
-              </Panel>
-              <Panel
-                title="Requests and reply time"
-                description={`Requests received per ${range === "90d" ? "week" : "day"}, by how fast the team made contact.`}
-              >
-                <ReplyChart
-                  buckets={data.replies}
-                  unit={range === "90d" ? "week" : "day"}
-                />
-              </Panel>
-            </div>
-            <div className={styles.side}>
-              <Panel
-                title="Matching funnel"
-                description={`Requests received in the last ${RANGE_LABELS[range]}.`}
-              >
-                <FunnelChart stages={data.funnel} />
-              </Panel>
-              <Panel
-                title="Demand vs available tutors"
-                description="Open requests by goal against approved tutors taking learners, right now."
-              >
-                <DemandChart rows={data.demand} />
-              </Panel>
-            </div>
+            <Panel title={t.queue.title} description={t.queue.description}>
+              <AttentionQueue
+                label={t.queue.title}
+                tabs={queueTabs(data, locale)}
+              />
+            </Panel>
+            <Panel title={t.demand.title} description={t.demand.description}>
+              <DemandChart rows={data.demand} locale={locale} />
+            </Panel>
+            <Panel
+              title={range === "90d" ? t.received.byWeek : t.received.byDay}
+              description={t.received.description}
+            >
+              <ReplyChart
+                buckets={data.replies}
+                weekly={range === "90d"}
+                responseHours={data.responseHours}
+                locale={locale}
+              />
+            </Panel>
+            <Panel
+              title={t.funnel.title}
+              description={t.funnel.description(RANGES[range])}
+            >
+              <FunnelChart stages={data.funnel} locale={locale} />
+            </Panel>
           </div>
         </div>
       )}

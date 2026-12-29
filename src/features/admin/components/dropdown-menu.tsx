@@ -1,13 +1,12 @@
 // Adapted from project-management-system shared DropdownMenu; no preview/auth dependencies.
 "use client";
-import type { LucideIcon } from "lucide-react";
-
 import Link from "next/link";
 import {
   useEffect,
   useId,
   useRef,
   useState,
+  type ComponentType,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -17,8 +16,10 @@ import styles from "./admin.module.css";
 export type DropdownItem = {
   label: string;
   href?: string;
+  /** Opens `href` in a new tab; the text tells screen readers so. */
+  newTabHint?: string;
   onSelect?: () => void;
-  icon?: LucideIcon;
+  icon?: ComponentType<{ size?: number }>;
   tone?: "danger";
 };
 
@@ -31,6 +32,7 @@ export function DropdownMenu({
   trigger,
   header,
   groups,
+  align = "end",
   className = "",
 }: {
   label: string;
@@ -39,6 +41,8 @@ export function DropdownMenu({
   trigger: ReactNode;
   header?: ReactNode;
   groups: DropdownItem[][];
+  /** Which edge of the trigger the menu lines up with. */
+  align?: "start" | "end";
   className?: string;
 }) {
   const menuId = `${useId()}-menu`;
@@ -60,7 +64,10 @@ export function DropdownMenu({
         : below;
     const left = Math.max(
       VIEWPORT_MARGIN,
-      Math.min(rect.right - width, window.innerWidth - width - VIEWPORT_MARGIN),
+      Math.min(
+        align === "start" ? rect.left : rect.right - width,
+        window.innerWidth - width - VIEWPORT_MARGIN,
+      ),
     );
     menu.style.top = `${top}px`;
     menu.style.left = `${left}px`;
@@ -163,14 +170,45 @@ export function DropdownMenu({
         {groups.map((group, groupIndex) => (
           <div key={groupIndex} role="group" className={styles.dropdownGroup}>
             {group.map(
-              ({ label: itemLabel, href, onSelect, icon: Icon, tone }) => {
+              ({
+                label: itemLabel,
+                href,
+                newTabHint,
+                onSelect,
+                icon: Icon,
+                tone,
+              }) => {
                 const content = (
                   <>
-                    {Icon && <Icon size={16} aria-hidden="true" />}
-                    <span>{itemLabel}</span>
+                    {Icon && (
+                      <span className={styles.dropdownIcon} aria-hidden="true">
+                        <Icon size={19} />
+                      </span>
+                    )}
+                    <span>
+                      {itemLabel}
+                      {newTabHint && (
+                        <span className={styles.srOnly}> {newTabHint}</span>
+                      )}
+                    </span>
                   </>
                 );
                 const itemClass = `${styles.dropdownItem} ${tone === "danger" ? styles.dropdownDanger : ""}`;
+                if (href && newTabHint)
+                  return (
+                    <a
+                      key={itemLabel}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      role="menuitem"
+                      tabIndex={-1}
+                      className={itemClass}
+                      onClick={close}
+                    >
+                      {content}
+                    </a>
+                  );
                 return href ? (
                   <Link
                     key={itemLabel}

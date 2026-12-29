@@ -1,0 +1,41 @@
+import type { AdminLocale } from "../locale.ts";
+
+import { connections } from "./connections.ts";
+import { overview } from "./overview.ts";
+import { records } from "./records.ts";
+import { requests } from "./requests.ts";
+import { settings } from "./settings.ts";
+import { shell } from "./shell.ts";
+import { tutors } from "./tutors.ts";
+
+/** One entry per area; each area file holds both languages side by side. */
+export type AdminMessages = {
+  shell: typeof shell.vi;
+  overview: typeof overview.vi;
+  settings: typeof settings.vi;
+  records: typeof records.vi;
+  requests: typeof requests.vi;
+  tutors: typeof tutors.vi;
+  connections: typeof connections.vi;
+};
+
+export const adminMessages: Record<AdminLocale, AdminMessages> = {
+  vi: {
+    shell: shell.vi,
+    overview: overview.vi,
+    settings: settings.vi,
+    records: records.vi,
+    requests: requests.vi,
+    tutors: tutors.vi,
+    connections: connections.vi,
+  },
+  en: {
+    shell: shell.en,
+    overview: overview.en,
+    settings: settings.en,
+    records: records.en,
+    requests: requests.en,
+    tutors: tutors.en,
+    connections: connections.en,
+  },
+};

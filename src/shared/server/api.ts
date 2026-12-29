@@ -61,7 +61,12 @@ export function invalidFields(
   );
 }
 
-export function serviceUnavailable() {
+/** Logs why a request failed (visible in the host's runtime logs) and answers 503. */
+export function serviceUnavailable(error?: unknown) {
+  if (error instanceof Error)
+    console.error(
+      `[api] 503 ${error.name}: ${error.message.replace(/mongodb(\+srv)?:\/\/\S+/g, "mongodb://<redacted>")}`,
+    );
   return NextResponse.json(
     { error: "Hệ thống chưa thể tiếp nhận thông tin. Vui lòng thử lại sau." },
     { status: 503 },

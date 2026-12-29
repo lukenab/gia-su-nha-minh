@@ -82,7 +82,7 @@ export async function POST(request: Request) {
         throw error;
       }
     return NextResponse.json({ referenceCode }, { status: 201 });
-  } catch {
-    return serviceUnavailable();
+  } catch (error) {
+    return serviceUnavailable(error);
   }
 }

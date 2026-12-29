@@ -1,18 +1,18 @@
 "use client";
 
-import { ArrowRight, CircleCheck } from "lucide-react";
+import { ChevronRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import styles from "./overview.module.css";
+import { adminStyles } from "./ui";
 
 export type QueueRow = {
   id: string;
   href: string;
-  code: string;
   name: string;
   meta: string;
-  badge?: { text: string; tone: "danger" | "warn" | "muted" };
+  badge?: { text: string; tone: "danger" | "attention" | "plain" };
 };
 
 export type QueueTab = {
@@ -20,12 +20,25 @@ export type QueueTab = {
   label: string;
   total: number;
   viewAll: string;
+  viewAllLabel: string;
   empty: string;
   rows: QueueRow[];
 };
 
+const BADGE = {
+  danger: `${adminStyles.badge} ${adminStyles.toneDanger}`,
+  attention: `${adminStyles.badge} ${adminStyles.toneAttention}`,
+  plain: styles.queueStatus,
+};
+
 /** Work waiting for the team, oldest first, in tabs (WAI-ARIA tabs pattern). */
-export function AttentionQueue({ tabs }: { tabs: QueueTab[] }) {
+export function AttentionQueue({
+  label,
+  tabs,
+}: {
+  label: string;
+  tabs: QueueTab[];
+}) {
   const id = useId();
   const [active, setActive] = useState(
     () => tabs.find((tab) => tab.total > 0)?.key ?? tabs[0]?.key ?? "",
@@ -52,7 +65,7 @@ export function AttentionQueue({ tabs }: { tabs: QueueTab[] }) {
       <div
         className={styles.tabs}
         role="tablist"
-        aria-label="Needs attention"
+        aria-label={label}
         onKeyDown={onKeyDown}
       >
         {tabs.map((tab, index) => (
@@ -86,19 +99,16 @@ export function AttentionQueue({ tabs }: { tabs: QueueTab[] }) {
               {current.rows.map((row) => (
                 <li key={row.id}>
                   <Link href={row.href} className={styles.queueRow}>
-                    <span className={styles.queueCode}>{row.code}</span>
                     <span className={styles.queueMain}>
                       <strong>{row.name}</strong>
                       <span>{row.meta}</span>
                     </span>
                     {row.badge && (
-                      <span
-                        className={`${styles.queueBadge} ${styles[`badge-${row.badge.tone}`]}`}
-                      >
+                      <span className={BADGE[row.badge.tone]}>
                         {row.badge.text}
                       </span>
                     )}
-                    <ArrowRight
+                    <ChevronRight
                       size={16}
                       aria-hidden="true"
                       className={styles.queueArrow}
@@ -107,12 +117,10 @@ export function AttentionQueue({ tabs }: { tabs: QueueTab[] }) {
                 </li>
               ))}
             </ul>
-            {current.total > current.rows.length && (
-              <Link className={styles.queueMore} href={current.viewAll}>
-                View all {current.total}
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            )}
+            <Link className={styles.queueMore} href={current.viewAll}>
+              {current.viewAllLabel}
+              <ChevronRight size={14} aria-hidden="true" />
+            </Link>
           </>
         ) : (
           <p className={styles.queueEmpty}>

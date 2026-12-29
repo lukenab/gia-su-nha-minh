@@ -4,6 +4,9 @@ import { Check } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 
+import { apiErrorText } from "@/features/admin/i18n/api-errors";
+import { usePageLocale, usePageT } from "@/features/admin/i18n/client";
+
 import { sendAdminJson } from "./api-client";
 import { Dialog } from "./detail-controls";
 import styles from "./detail.module.css";
@@ -22,6 +25,9 @@ export function ConnectForm({
   tutorName: string;
 }) {
   const router = useRouter();
+  const locale = usePageLocale();
+  const { requests, records } = usePageT();
+  const t = requests.match;
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,7 +50,7 @@ export function ConnectForm({
       return; // keep the button locked while navigating
     }
     if (!result.ok) {
-      setError(result.error);
+      setError(apiErrorText(result, locale));
       if (result.status === 409) router.refresh();
     }
     submitting.current = false;
@@ -58,17 +64,17 @@ export function ConnectForm({
         className={`${styles.action} ${styles.actionPrimary}`}
         onClick={() => setOpen(true)}
       >
-        Propose
+        {t.propose}
       </button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title={`Propose ${tutorName}`}
-        description="Records that the team is considering this tutor for the request. Nobody is contacted and the request status does not change."
+        title={t.proposeTitle(tutorName)}
+        description={t.proposeText}
       >
         <form className={styles.dialogForm} onSubmit={submit}>
           <label className={styles.dialogField}>
-            First note (optional)
+            {t.firstNote}
             <textarea
               rows={3}
               maxLength={500}
@@ -89,14 +95,14 @@ export function ConnectForm({
               className={styles.action}
               onClick={() => setOpen(false)}
             >
-              Cancel
+              {records.dialog.cancel}
             </button>
             <button
               type="submit"
               className={`${styles.action} ${styles.actionPrimary}`}
               disabled={busy}
             >
-              {busy ? "Saving..." : "Propose tutor"}
+              {busy ? records.dialog.saving : t.proposeSubmit}
             </button>
           </div>
         </form>
@@ -105,16 +111,12 @@ export function ConnectForm({
   );
 }
 
-const FILTERS = [
-  { name: "level", label: "Teaches this level" },
-  { name: "slots", label: "Overlapping time slots" },
-  { name: "fee", label: "Within budget" },
-  { name: "all", label: "Include content or format mismatches" },
-] as const;
+const FILTERS = ["level", "slots", "fee", "all"] as const;
 
 /** Optional criteria as toggle chips; each change applies at once. */
 export function MatchFilters() {
   const router = useRouter();
+  const t = usePageT().requests.match;
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, startTransition] = useTransition();
@@ -132,21 +134,21 @@ export function MatchFilters() {
 
   return (
     <fieldset className={styles.chips} data-pending={pending || undefined}>
-      <legend className={styles.srOnly}>Optional criteria</legend>
-      {FILTERS.map((filter) => {
-        const on = params.get(filter.name) === "1";
+      <legend className={styles.srOnly}>{t.optional}</legend>
+      {FILTERS.map((name) => {
+        const on = params.get(name) === "1";
         return (
           <label
-            key={filter.name}
+            key={name}
             className={`${styles.chip} ${on ? styles.chipOn : ""}`}
           >
             <input
               type="checkbox"
               checked={on}
-              onChange={(event) => toggle(filter.name, event.target.checked)}
+              onChange={(event) => toggle(name, event.target.checked)}
             />
             {on && <Check size={13} aria-hidden="true" />}
-            {filter.label}
+            {t.filters[name]}
           </label>
         );
       })}

@@ -8,6 +8,7 @@ import { Connection } from "../src/features/admin/server/connection-model.ts";
 import {
   findTutorCandidates,
   getDashboard,
+  countConnectionTabs,
   listConnections,
   listRequests,
   listTutors,
@@ -19,7 +20,10 @@ import {
   createConnection,
   setTutorReview,
 } from "../src/features/admin/server/service.ts";
-import { parseRequestListParams } from "../src/features/admin/validation.ts";
+import {
+  parseConnectionListParams,
+  parseRequestListParams,
+} from "../src/features/admin/validation.ts";
 import { LearnerRequest } from "../src/features/learner-requests/server/model.ts";
 import { TutorApplication } from "../src/features/tutor-applications/server/model.ts";
 
@@ -440,6 +444,7 @@ test("lists are paged from the database and searchable", async () => {
           accepting: undefined,
           area: undefined,
           format: undefined,
+          sort: undefined,
         })
       ).total,
       0,
@@ -451,7 +456,9 @@ test("lists are paged from the database and searchable", async () => {
           size: 25,
           q: "",
           status: undefined,
+          stage: undefined,
           payment: undefined,
+          sort: undefined,
           confirmed: false,
         })
       ).total,
@@ -548,5 +555,86 @@ test("candidate search returns only eligible tutors matching content and format"
       showAll: true,
     });
     assert.equal(wider.total, 3);
+  });
+});
+
+test("connections: names are searchable, fee tabs count every other filter", async () => {
+  await withDatabase(async () => {
+    const learner = (referenceCode: string, fullName: string) =>
+      LearnerRequest.collection.insertOne({
+        referenceCode,
+        fullName,
+        goal: "ielts",
+      });
+    const [an, binh] = [
+      (await learner("GSNM-A", "Người học An")).insertedId,
+      (await learner("GSNM-B", "Người học Bình")).insertedId,
+    ];
+    const tutor = (
+      await TutorApplication.collection.insertOne({
+        referenceCode: "GSNM-T",
+        fullName: "Gia sư Chi",
+      })
+    ).insertedId;
+    const other = new mongoose.Types.ObjectId();
+    const add = async (
+      request: unknown,
+      by: unknown,
+      requestCode: string,
+      day: number,
+      rest: Record<string, unknown>,
+    ) =>
+      String(
+        (
+          await Connection.create({
+            request,
+            tutor: by,
+            requestCode,
+            tutorCode: "GSNM-T",
+            statusUpdatedAt: new Date(2026, 0, day),
+            statusUpdatedBy: "test",
+            createdBy: "test",
+            ...rest,
+          })
+        )._id,
+      );
+    const proposed = await add(an, tutor, "GSNM-A", 1, {});
+    const due = await add(binh, tutor, "GSNM-B", 2, {
+      status: "STARTED",
+      paymentStatus: "UNPAID",
+      confirmedAt: new Date(),
+    });
+    const ended = await add(an, other, "GSNM-A", 3, { status: "DECLINED" });
+
+    const found = (params: Record<string, string>, ids?: string[]) =>
+      listConnections(WHO, parseConnectionListParams(params), 25, ids).then(
+        (page) => page.items.map((item) => String(item._id)),
+      );
+    assert.deepEqual(await found({}), [ended, due, proposed]);
+    assert.deepEqual(await found({ sort: "oldest" }), [proposed, due, ended]);
+    assert.deepEqual(await found({ q: "học an" }), [ended, proposed]);
+    assert.deepEqual(await found({ q: "sư chi" }), [due, proposed]);
+    assert.deepEqual(await found({ q: "gsnm-b" }), [due]);
+    assert.deepEqual(await found({ q: ".*" }), []);
+    assert.deepEqual(await found({ stage: "introduce" }), [proposed]);
+    assert.deepEqual(await found({ stage: "due" }), [due]);
+    assert.deepEqual(await found({ stage: "due", payment: "PAID" }), []);
+    assert.deepEqual(await found({ stage: "due" }, [ended]), [ended]);
+    assert.deepEqual(
+      await countConnectionTabs(WHO, parseConnectionListParams({ q: "An" })),
+      { all: 2, NOT_DUE: 2, UNPAID: 0, PAID: 0 },
+    );
+    // The fee tabs keep the other filters but not the open tab.
+    assert.deepEqual(
+      await countConnectionTabs(
+        WHO,
+        parseConnectionListParams({ status: "STARTED", payment: "PAID" }),
+      ),
+      { all: 1, NOT_DUE: 0, UNPAID: 1, PAID: 0 },
+    );
+    const [row] = (
+      await listConnections(WHO, parseConnectionListParams({ stage: "due" }))
+    ).items;
+    assert.equal(row?.goal, "ielts");
   });
 });

@@ -34,26 +34,18 @@ import {
 } from "@/features/admin/components/tutor-review-form";
 import { ErrorNotice, StatusBadge } from "@/features/admin/components/ui";
 import {
-  certificateLabels,
-  channelLabels,
-  educationLabels,
-  experienceLabels,
-  labelOf,
-  slotLabels,
-  teachingAreaLabels,
-  tutorFormatLabels,
-  tutorLevelLabels,
-} from "@/features/admin/labels";
+  moneyText,
+  optionLabels,
+  statusLabelSet,
+} from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { getAdminLocale } from "@/features/admin/i18n/server";
+import { labelOf } from "@/features/admin/labels";
 import { connectionsForTutor, getTutor } from "@/features/admin/server/queries";
-import {
-  missingReviews,
-  reviewChecks,
-  reviewLabels,
-} from "@/features/admin/server/service";
+import { missingReviews, reviewChecks } from "@/features/admin/server/service";
 import {
   formatDate,
   formatDateTime,
-  formatVnd,
   todayInVietnam,
 } from "@/shared/lib/format";
 import {
@@ -68,20 +60,6 @@ export const dynamic = "force-dynamic";
 const joined = (labels: Record<string, string>, values?: string[]) =>
   (values ?? []).map((value) => labelOf(labels, value)).join(", ");
 
-const reviewHints = {
-  identity: "Check an ID document or confirm directly with the tutor.",
-  certificates:
-    "See the original or an official source for each certificate the tutor listed.",
-  experience:
-    "Check the teaching experience described (referees, a trial lesson...).",
-} as const;
-
-const HELP = {
-  ELIGIBLE:
-    "All three review steps are recorded. The profile can then be introduced to learners.",
-  INELIGIBLE: "Give the reason the profile cannot be introduced.",
-};
-
 const isStatus = (value?: string) =>
   (tutorStatuses as readonly string[]).includes(value ?? "");
 
@@ -92,17 +70,17 @@ export default async function TutorApplicationDetailPage({
 }) {
   const actor = await requireAdminPage();
   const { id } = await params;
+  const locale = await getAdminLocale();
+  const { tutors: t, records, shell } = adminMessages[locale];
+  const labels = optionLabels(locale);
+  const statuses = statusLabelSet(locale);
   let item: Awaited<ReturnType<typeof getTutor>>;
   let connections: Awaited<ReturnType<typeof connectionsForTutor>> = [];
   try {
     item = await getTutor(actor, id);
     if (item) connections = await connectionsForTutor(actor, id);
   } catch {
-    return (
-      <ErrorNotice>
-        Could not load the profile from MongoDB. Please try again later.
-      </ErrorNotice>
-    );
+    return <ErrorNotice>{t.loadError}</ErrorNotice>;
   }
   if (!item) notFound();
 
@@ -113,16 +91,16 @@ export default async function TutorApplicationDetailPage({
     const step = item.reviews?.[check];
     return {
       check,
-      title: reviewLabels[check],
-      hint: reviewHints[check],
+      title: t.review.steps[check],
+      hint: t.review.hints[check],
       reviewed: Boolean(step?.reviewed),
       summary: step?.reviewed
-        ? `Reviewed on ${formatDate(step.reviewedAt)} by ${step.reviewedBy || "—"}`
+        ? t.review.summary(formatDate(step.reviewedAt), step.reviewedBy || "—")
         : "",
       note: step?.note ?? "",
     };
   });
-  const options = statusOptions("tutor", status).filter(
+  const options = statusOptions("tutor", status, statuses).filter(
     (option) => option.value !== "ELIGIBLE" || missing.length === 0,
   );
   const primary =
@@ -134,8 +112,18 @@ export default async function TutorApplicationDetailPage({
   const accepting =
     typeof item.acceptingStudents === "boolean" ? item.acceptingStudents : null;
 
+  // Stored as English text by setAvailability().
+  const availabilityText = (value = "") =>
+    (
+      ({
+        "Taking learners": t.accepting.yes,
+        Paused: t.accepting.no,
+        "Availability not confirmed": t.accepting.unknown,
+      }) as Record<string, string>
+    )[value] ?? value;
+
   const activity: ActivityItem[] = [
-    { kind: "created", at: item.createdAt, text: "Profile submitted" },
+    { kind: "created", at: item.createdAt, text: t.detail.activity.submitted },
     // Tutor history also holds availability changes written as plain text.
     ...(item.statusHistory ?? []).map((entry): ActivityItem =>
       isStatus(entry.to)
@@ -145,14 +133,20 @@ export default async function TutorApplicationDetailPage({
             by: entry.by,
             note: entry.note,
             text: entry.from
-              ? `Status: ${statusLabel("tutor", entry.from)} → ${statusLabel("tutor", entry.to)}`
-              : `Status set to ${statusLabel("tutor", entry.to)}`,
+              ? records.activity.moved(
+                  statusLabel("tutor", entry.from, statuses),
+                  statusLabel("tutor", entry.to, statuses),
+                )
+              : records.activity.set(statusLabel("tutor", entry.to, statuses)),
           }
         : {
             kind: "availability",
             at: entry.at,
             by: entry.by,
-            text: `Availability: ${entry.from ? `${entry.from} → ` : ""}${entry.to}`,
+            text: t.detail.activity.availability(
+              availabilityText(entry.from),
+              availabilityText(entry.to),
+            ),
           },
     ),
     ...reviewChecks.flatMap((check): ActivityItem[] => {
@@ -163,7 +157,7 @@ export default async function TutorApplicationDetailPage({
               kind: "review",
               at: step.reviewedAt,
               by: step.reviewedBy,
-              text: `${reviewLabels[check]} reviewed`,
+              text: t.detail.activity.reviewed(t.review.steps[check]),
             },
           ]
         : [];
@@ -174,7 +168,7 @@ export default async function TutorApplicationDetailPage({
             kind: "note" as const,
             at: item.internalNoteUpdatedAt,
             by: item.internalNoteUpdatedBy,
-            text: "Internal note updated",
+            text: records.activity.note,
           },
         ]
       : []),
@@ -183,12 +177,13 @@ export default async function TutorApplicationDetailPage({
   return (
     <>
       <DetailHeader
-        back={{ href: "/admin/tutors", label: "Tutor profiles" }}
+        back={{ href: "/admin/tutors", label: shell.pages.tutors.title }}
         title={item.fullName}
         code={item.referenceCode}
         meta={
           <>
-            Submitted <Ago value={item.createdAt} now={now} />
+            {t.detail.submitted}{" "}
+            <Ago value={item.createdAt} now={now} locale={locale} />
           </>
         }
         actions={
@@ -198,35 +193,34 @@ export default async function TutorApplicationDetailPage({
             current={status}
             options={options}
             primary={primary}
-            help={HELP}
-            reopenLabel={status === "NEW" ? undefined : "Reopen review"}
+            help={{
+              ELIGIBLE: t.detail.help.approve,
+              INELIGIBLE: t.detail.help.reject,
+            }}
+            reopenLabel={status === "NEW" ? undefined : t.detail.reopen}
           />
         }
       />
 
       <DetailLayout
+        locale={locale}
         main={
           <>
-            <Section
-              title="Profile review"
-              description="Record each step separately. A submitted form does not mean it is verified."
-            >
+            <Section title={t.review.title} description={t.review.description}>
               <TutorReviewForm
                 endpoint={`/api/admin/tutors/${id}/review`}
                 views={views}
                 today={todayInVietnam()}
                 editable={status === "REVIEWING"}
                 lockedReason={
-                  status === "NEW"
-                    ? "Start the review to record these steps."
-                    : "Locked. Reopen the review to change these records."
+                  status === "NEW" ? t.review.lockedNew : t.review.locked
                 }
               />
             </Section>
 
             <Section
-              title="Introduction"
-              description="Written by the tutor. Internal only; shared with a learner only when the team introduces this tutor."
+              title={t.detail.intro.title}
+              description={t.detail.intro.description}
             >
               <div className={detail.intro}>
                 {item.hasPhoto ? (
@@ -236,34 +230,33 @@ export default async function TutorApplicationDetailPage({
                     unoptimized
                     className={detail.introPhoto}
                     src={`/api/admin/tutors/${id}/photo`}
-                    alt={`Profile photo of ${item.fullName}`}
+                    alt={t.detail.intro.photo(item.fullName)}
                     width={112}
                     height={112}
                   />
                 ) : (
-                  <span className={detail.introPhotoEmpty}>No photo yet</span>
+                  <span className={detail.introPhotoEmpty}>
+                    {t.detail.intro.noPhoto}
+                  </span>
                 )}
                 <div className={detail.introCopy}>
                   {item.headline && <strong>{item.headline}</strong>}
-                  <p>
-                    {item.experienceNote ||
-                      "Not provided yet. Ask for a short introduction and a photo on the first call."}
-                  </p>
+                  <p>{item.experienceNote || t.detail.intro.missing}</p>
                 </div>
               </div>
             </Section>
 
             <Section
-              title="Teaching profile"
-              description="Self-reported by the tutor; not verified until reviewed."
+              title={t.detail.teaching.title}
+              description={t.detail.teaching.description}
             >
               <Fields
                 items={[
                   {
-                    label: "Education",
+                    label: t.detail.teaching.education,
                     value: [
                       item.education
-                        ? labelOf(educationLabels, item.education)
+                        ? labelOf(labels.education, item.education)
                         : "",
                       item.major,
                       item.school,
@@ -272,14 +265,14 @@ export default async function TutorApplicationDetailPage({
                       .join(" · "),
                   },
                   {
-                    label: "Certificates",
+                    label: t.detail.teaching.certificates,
                     value: item.certificateList?.length
                       ? item.certificateList
                           .map((cert) =>
                             [
                               cert.type === "other"
                                 ? cert.name
-                                : labelOf(certificateLabels, cert.type),
+                                : labelOf(labels.certificate, cert.type),
                               cert.score,
                               cert.year ? `(${cert.year})` : "",
                             ]
@@ -290,103 +283,106 @@ export default async function TutorApplicationDetailPage({
                       : (item.certificates ?? ""),
                   },
                   {
-                    label: "Teaches",
-                    value: joined(teachingAreaLabels, item.teachingAreas),
+                    label: t.detail.teaching.areas,
+                    value: joined(labels.teachingArea, item.teachingAreas),
                   },
                   {
-                    label: "Learner levels",
-                    value: joined(tutorLevelLabels, item.learnerLevels),
+                    label: t.detail.teaching.levels,
+                    value: joined(labels.tutorLevel, item.learnerLevels),
                   },
                   {
-                    label: "Format",
-                    value: labelOf(tutorFormatLabels, item.format),
+                    label: t.detail.teaching.format,
+                    value: labelOf(labels.format, item.format),
                   },
                   {
-                    label: "Experience",
-                    value: labelOf(experienceLabels, item.experience),
+                    label: t.detail.teaching.experience,
+                    value: labelOf(labels.experience, item.experience),
                   },
                   {
-                    label: "Fee / lesson",
-                    value: formatVnd(item.expectedFee) ?? "Negotiable",
+                    label: t.detail.teaching.fee,
+                    value: moneyText(item.expectedFee, locale) ?? t.negotiable,
                   },
                 ]}
               />
-              <MoreDetails>
+              <MoreDetails locale={locale}>
                 <Fields
                   items={[
                     ...(item.otherTeachingArea
                       ? [
                           {
-                            label: "Other content",
+                            label: t.detail.teaching.other,
                             value: item.otherTeachingArea,
                           },
                         ]
                       : []),
-                    { label: "In-person area", value: item.area ?? "" },
+                    { label: t.detail.teaching.place, value: item.area ?? "" },
                     {
-                      label: "Time slots",
-                      value: joined(slotLabels, item.availabilitySlots),
+                      label: t.detail.teaching.slots,
+                      value: joined(labels.slot, item.availabilitySlots),
                     },
                   ]}
                 />
               </MoreDetails>
             </Section>
 
-            <Section title="Contact">
+            <Section title={records.contact.title}>
               <Fields
                 items={[
                   {
-                    label: "Email",
+                    label: records.contact.email,
                     value: item.email ? (
                       <span className={detail.inlineValue}>
                         {item.email}
-                        <CopyButton value={item.email} label="Copy email" />
+                        <CopyButton
+                          value={item.email}
+                          label={records.contact.copyEmail}
+                        />
                       </span>
                     ) : (
                       ""
                     ),
                   },
                   {
-                    label: "Phone",
+                    label: records.contact.phone,
                     value: item.phone ? (
                       <span className={detail.inlineValue}>
                         {item.phone}
                         {item.phoneHasZalo && <Muted> · Zalo</Muted>}
-                        <CopyButton value={item.phone} label="Copy phone" />
+                        <CopyButton
+                          value={item.phone}
+                          label={records.contact.copyPhone}
+                        />
                       </span>
                     ) : (
                       ""
                     ),
                   },
                   {
-                    label: "Preferred channel",
-                    value: labelOf(channelLabels, item.preferredChannel),
+                    label: records.contact.channel,
+                    value: labelOf(labels.channel, item.preferredChannel),
                   },
                   {
-                    label: "Data consent",
+                    label: records.contact.consent,
                     value: formatDateTime(item.consentAt),
                   },
                 ]}
               />
-              <p className={detail.note}>
-                Do not share the tutor’s contact details outside the team
-                without proper consent.
-              </p>
+              <p className={detail.note}>{t.detail.privacy}</p>
             </Section>
 
             <Section
-              title="Related requests"
-              description="Learner requests where this tutor was reviewed or introduced."
+              title={t.detail.connections.title}
+              description={t.detail.connections.description}
             >
               {connections.length ? (
                 <div className={list.tableWrap}>
                   <table className={`${list.table} ${list.compact}`}>
                     <thead>
                       <tr>
-                        <th scope="col">Learner</th>
-                        <th scope="col">Status</th>
+                        <th scope="col">{t.detail.connections.learner}</th>
+                        <th scope="col">{t.detail.connections.status}</th>
                         <th scope="col" className={list.end}>
-                          Updated
+                          {t.detail.connections.updated}
                         </th>
                       </tr>
                     </thead>
@@ -403,11 +399,16 @@ export default async function TutorApplicationDetailPage({
                           <td>
                             <StatusBadge
                               kind="connection"
+                              locale={locale}
                               status={connection.status}
                             />
                           </td>
                           <td className={list.end}>
-                            <Ago value={connection.statusUpdatedAt} now={now} />
+                            <Ago
+                              value={connection.statusUpdatedAt}
+                              now={now}
+                              locale={locale}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -415,41 +416,37 @@ export default async function TutorApplicationDetailPage({
                   </table>
                 </div>
               ) : (
-                <ListEmpty title="No related requests">
-                  A tutor appears here once the profile is approved and is
-                  chosen from a learner request.
+                <ListEmpty title={t.detail.connections.emptyTitle}>
+                  {t.detail.connections.emptyBody}
                 </ListEmpty>
               )}
             </Section>
 
-            <Activity items={activity} now={now} />
+            <Activity items={activity} now={now} locale={locale} />
           </>
         }
         aside={
           <>
             <Properties
+              locale={locale}
               items={[
                 {
-                  label: "Status",
-                  value: <StatusBadge kind="tutor" status={status} />,
-                },
-                {
-                  label: "Taking learners",
+                  label: t.detail.status,
                   value: (
-                    <AvailabilitySelect
-                      key={String(accepting)}
-                      id={id}
-                      current={accepting}
-                    />
+                    <StatusBadge kind="tutor" status={status} locale={locale} />
                   ),
                 },
                 {
-                  label: "Review",
-                  value: `${reviewChecks.length - missing.length}/${reviewChecks.length} verified`,
+                  label: t.detail.accepting,
+                  value: <AvailabilitySelect id={id} current={accepting} />,
+                },
+                {
+                  label: t.detail.verification,
+                  value: t.reviewed(reviewChecks.length - missing.length),
                 },
               ]}
             />
-            <Panel title="Internal note">
+            <Panel title={records.note.title}>
               <NoteForm
                 key={`${item.internalNoteUpdatedAt ?? "none"}`}
                 endpoint={`/api/admin/tutors/${id}/note`}
@@ -457,7 +454,10 @@ export default async function TutorApplicationDetailPage({
                 hideLabel
                 meta={
                   item.internalNoteUpdatedAt
-                    ? `Updated ${formatDateTime(item.internalNoteUpdatedAt)} by ${item.internalNoteUpdatedBy}.`
+                    ? records.note.updated(
+                        formatDateTime(item.internalNoteUpdatedAt),
+                        item.internalNoteUpdatedBy ?? "",
+                      )
                     : undefined
                 }
               />

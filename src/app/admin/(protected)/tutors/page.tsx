@@ -17,16 +17,16 @@ import {
 import {
   ErrorNotice,
   PageHeader,
-  TutorStatus,
+  StatusBadge,
+  adminStyles,
   hrefWith,
 } from "@/features/admin/components/ui";
-import {
-  experienceLabels,
-  labelOf,
-  teachingAreaLabels,
-  tutorFormatLabels,
-} from "@/features/admin/labels";
+import { optionLabels, statusLabelSet } from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { getAdminLocale } from "@/features/admin/i18n/server";
+import { labelOf, tutorFormatLabels } from "@/features/admin/labels";
 import { countTutorTabs, listTutors } from "@/features/admin/server/queries";
+import { missingReviews, reviewChecks } from "@/features/admin/server/service";
 import {
   PAGE_SIZE,
   PAGE_SIZES,
@@ -34,7 +34,7 @@ import {
   parseTutorListParams,
   type TutorStage,
 } from "@/features/admin/validation";
-import { statusLabels, tutorStatuses } from "@/shared/lib/workflow";
+import { normalizeStatus, tutorStatuses } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
 
@@ -42,11 +42,7 @@ const PATH = "/admin/tutors";
 const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-const STAGE_TABS: { key: TutorStage; label: string }[] = [
-  { key: "review", label: "To review" },
-  { key: "approved", label: "Approved" },
-  { key: "rejected", label: "Rejected" },
-];
+const STAGES = Object.keys(TUTOR_STAGES) as TutorStage[];
 
 export default async function TutorsPage({
   searchParams,
@@ -55,6 +51,9 @@ export default async function TutorsPage({
 }) {
   const actor = await requireAdminPage();
   const params = parseTutorListParams(await searchParams);
+  const locale = await getAdminLocale();
+  const { tutors: t, records, shell } = adminMessages[locale];
+  const labels = optionLabels(locale);
   let data: {
     result: Awaited<ReturnType<typeof listTutors>>;
     counts: Record<string, number>;
@@ -78,11 +77,9 @@ export default async function TutorsPage({
   };
   const activeStage =
     params.stage ??
-    STAGE_TABS.find((tab) =>
-      (TUTOR_STAGES[tab.key] as readonly string[]).includes(
-        params.status ?? "",
-      ),
-    )?.key;
+    STAGES.find((stage) =>
+      (TUTOR_STAGES[stage] as readonly string[]).includes(params.status ?? ""),
+    );
   const filtered = Boolean(
     params.q ||
     params.accepting ||
@@ -100,73 +97,73 @@ export default async function TutorsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Intake"
-        title="Tutor profiles"
-        description="Tutors fill in these profiles themselves. Only profiles the team has reviewed and approved can be introduced."
+        title={shell.pages.tutors.title}
+        description={t.description}
         actions={<ExportButton kind="tutors" />}
       />
       {!data ? (
-        <ErrorNotice>
-          Could not load profiles from MongoDB. Check the connection and reload
-          the page.
-        </ErrorNotice>
+        <ErrorNotice>{t.loadListError}</ErrorNotice>
       ) : (
         <>
           <ListTabs
-            label="Profile stage"
+            label={t.tabs}
             tabs={[
               {
                 key: "all",
-                label: "All",
+                label: t.views.all,
                 count: data.counts.all ?? 0,
                 href: hrefWith(PATH, kept),
                 active: !activeStage,
               },
-              ...STAGE_TABS.map((tab) => ({
-                key: tab.key,
-                label: tab.label,
-                count: stageCount(tab.key),
-                href: hrefWith(PATH, kept, { stage: tab.key }),
-                active: activeStage === tab.key,
+              ...STAGES.map((tab) => ({
+                key: tab,
+                label: t.views[tab],
+                count: stageCount(tab),
+                href: hrefWith(PATH, kept, { stage: tab }),
+                active: activeStage === tab,
               })),
             ]}
           />
           <ListFrame
             toolbar={
               <ListToolbar
-                searchLabel="Search by code or name"
-                placeholder="Search code or name"
+                searchLabel={records.list.search.label}
+                placeholder={records.list.search.placeholder}
                 clearKeys={["q", "status", "accepting", "area", "format"]}
                 selects={[
                   {
                     name: "status",
-                    label: "Status",
-                    allLabel: "Any status",
+                    label: t.filter.status,
+                    allLabel: t.filter.anyStatus,
                     options: tutorStatuses.map((value) => ({
                       value,
-                      label: statusLabels.tutor[value],
+                      label: statusLabelSet(locale).tutor[value],
                     })),
                   },
                   {
                     name: "accepting",
-                    label: "Taking learners",
-                    allLabel: "Any availability",
+                    label: t.filter.accepting,
+                    allLabel: t.filter.anyAccepting,
                     options: [
-                      { value: "yes", label: "Taking learners" },
-                      { value: "no", label: "Paused or not confirmed" },
+                      { value: "yes", label: t.accepting.yes },
+                      { value: "no", label: t.filter.notAccepting },
                     ],
                   },
                   {
                     name: "area",
-                    label: "Teaching content",
-                    allLabel: "Any content",
-                    options: toOptions(teachingAreaLabels),
+                    label: t.filter.area,
+                    allLabel: t.filter.anyArea,
+                    options: toOptions(labels.teachingArea),
                   },
                   {
                     name: "format",
-                    label: "Format",
-                    allLabel: "Any format",
-                    options: toOptions(tutorFormatLabels),
+                    label: t.filter.format,
+                    allLabel: t.filter.anyFormat,
+                    // Tutors never pick "undecided".
+                    options: Object.keys(tutorFormatLabels).map((value) => ({
+                      value,
+                      label: labelOf(labels.format, value),
+                    })),
                   },
                 ]}
               />
@@ -180,7 +177,7 @@ export default async function TutorsPage({
                 pages={data.result.pages}
                 size={params.size}
                 sizes={PAGE_SIZES}
-                noun={["profile", "profiles"]}
+                noun={[t.noun.one, t.noun.many]}
               />
             }
           >
@@ -188,22 +185,36 @@ export default async function TutorsPage({
               <table className={list.table}>
                 <thead>
                   <tr>
-                    <th scope="col">Tutor</th>
-                    <th scope="col">Teaches</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">{t.columns.tutor}</th>
+                    <th scope="col">{t.columns.areas}</th>
+                    <th scope="col">{t.columns.status}</th>
                     <th scope="col" className={list.end}>
-                      Submitted
+                      {t.columns.submitted}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.result.items.map((item) => {
                     const areas = item.teachingAreas.map((area) =>
-                      labelOf(teachingAreaLabels, area),
+                      labelOf(labels.teachingArea, area),
                     );
-                    const reviewed = Object.values(item.reviews ?? {}).filter(
-                      (step) => step?.reviewed,
-                    ).length;
+                    const status = normalizeStatus("tutor", item.status);
+                    // What matters next: availability, or review progress.
+                    const detail =
+                      status === "ELIGIBLE"
+                        ? t.availabilityNote[
+                            item.acceptingStudents === true
+                              ? "yes"
+                              : item.acceptingStudents === false
+                                ? "no"
+                                : "unknown"
+                          ]
+                        : status === "REVIEWING"
+                          ? t.reviewed(
+                              reviewChecks.length -
+                                missingReviews(item.reviews).length,
+                            )
+                          : null;
                     return (
                       <tr key={String(item._id)}>
                         <td>
@@ -220,18 +231,29 @@ export default async function TutorsPage({
                                 ? `${areas.slice(0, 2).join(", ")} +${areas.length - 2}`
                                 : areas.join(", ")
                             }
-                            sub={`${labelOf(tutorFormatLabels, item.format)} · ${labelOf(experienceLabels, item.experience)}`}
+                            sub={`${labelOf(labels.format, item.format)} · ${labelOf(labels.experience, item.experience)}`}
                           />
                         </td>
                         <td>
-                          <TutorStatus
-                            status={item.status}
-                            accepting={item.acceptingStudents}
-                            reviewed={reviewed}
-                          />
+                          <span className={adminStyles.statusCell}>
+                            <StatusBadge
+                              kind="tutor"
+                              status={status}
+                              locale={locale}
+                            />
+                            {detail && (
+                              <span className={adminStyles.slaText}>
+                                {detail}
+                              </span>
+                            )}
+                          </span>
                         </td>
                         <td className={list.end}>
-                          <Ago value={item.createdAt} now={now} />
+                          <Ago
+                            value={item.createdAt}
+                            now={now}
+                            locale={locale}
+                          />
                         </td>
                       </tr>
                     );
@@ -242,13 +264,11 @@ export default async function TutorsPage({
               <ListEmpty
                 title={
                   filtered || activeStage
-                    ? "No matching profiles"
-                    : "No tutor profiles yet"
+                    ? t.empty.filteredTitle
+                    : t.empty.title
                 }
               >
-                {filtered || activeStage
-                  ? "Try another search term, tab or filter."
-                  : "Profiles sent from the tutor sign-up page will appear here."}
+                {filtered || activeStage ? t.empty.filteredBody : t.empty.body}
               </ListEmpty>
             )}
           </ListFrame>

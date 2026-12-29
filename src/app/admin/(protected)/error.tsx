@@ -1,6 +1,7 @@
 "use client";
 
 import styles from "@/features/admin/components/admin.module.css";
+import { useAdminLocale, useT } from "@/features/admin/i18n/client";
 
 export default function AdminError({
   reset,
@@ -8,21 +9,19 @@ export default function AdminError({
   error: Error;
   reset: () => void;
 }) {
+  const t = useT().shell.error;
   return (
-    <div className={styles.card} role="alert">
+    <div className={styles.card} role="alert" lang={useAdminLocale()}>
       <div className={styles.empty}>
-        <h3>This page could not be shown</h3>
-        <p>
-          Something went wrong while loading the data. Nothing you saved was
-          lost. Try again, or come back later if the error continues.
-        </p>
+        <h2>{t.title}</h2>
+        <p>{t.body}</p>
         <div className={styles.emptyActions}>
           <button
             type="button"
             className={`${styles.button} ${styles.buttonPrimary}`}
             onClick={reset}
           >
-            Try again
+            {t.retry}
           </button>
         </div>
       </div>

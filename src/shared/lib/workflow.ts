@@ -67,7 +67,7 @@ export const statusLabels: StatusLabels = {
   },
 };
 
-/** Vietnamese labels, kept for the CSV export the team opens in Excel. */
+/** Vietnamese labels: the admin area in Vietnamese and every CSV export. */
 export const statusLabelsVi: StatusLabels = {
   learner: {
     NEW: "Mới nhận",
@@ -80,13 +80,13 @@ export const statusLabelsVi: StatusLabels = {
   tutor: {
     NEW: "Mới nhận",
     REVIEWING: "Đang xem xét",
-    ELIGIBLE: "Đủ điều kiện giới thiệu",
-    INELIGIBLE: "Không đủ điều kiện",
+    ELIGIBLE: "Đã duyệt",
+    INELIGIBLE: "Chưa đạt yêu cầu",
   },
   connection: {
-    REVIEWING: "Đang xem xét",
+    REVIEWING: "Đã đề xuất",
     INTRODUCED: "Đã giới thiệu",
-    CONFIRMED: "Hai bên đã xác nhận",
+    CONFIRMED: "Hai bên đồng ý",
     DECLINED: "Không tiếp tục",
     STARTED: "Đã bắt đầu học",
   },
@@ -181,19 +181,20 @@ export function statusNeedsNote<K extends WorkflowKind>(
 export const MIN_REASON_LENGTH = 3;
 
 /* ------------------------------------------------------------------ */
-/* 24-hour response commitment                                         */
+/* Response commitment                                                 */
 /* ------------------------------------------------------------------ */
 
+/** The public 24-hour promise; the admin area passes the team's own setting. */
 export const RESPONSE_SLA_MS = 24 * 60 * 60 * 1000;
 
 export type ResponseSla =
-  /** Not contacted yet and still inside the 24 hours. */
+  /** Not contacted yet and still inside the deadline. */
   | { kind: "waiting"; ms: number }
-  /** Not contacted yet and past the 24 hours. */
+  /** Not contacted yet and past the deadline. */
   | { kind: "overdue"; ms: number }
-  /** Contacted within 24 hours of the request. */
+  /** Contacted within the deadline. */
   | { kind: "met"; ms: number }
-  /** Contacted after more than 24 hours. */
+  /** Contacted after the deadline. */
   | { kind: "late"; ms: number }
   /** Closed without a recorded contact, or no contact time was recorded. */
   | { kind: "none" };
@@ -207,7 +208,10 @@ export function responseSla(input: {
   createdAt: Date | string | number;
   contactedAt?: Date | string | number | null;
   now?: Date | number;
+  /** Time allowed before the first contact. */
+  slaMs?: number;
 }): ResponseSla {
+  const slaMs = input.slaMs ?? RESPONSE_SLA_MS;
   const created = new Date(input.createdAt).getTime();
   const now = new Date(input.now ?? Date.now()).getTime();
   if (Number.isNaN(created)) return { kind: "none" };
@@ -215,14 +219,14 @@ export function responseSla(input: {
   if (input.contactedAt) {
     const elapsed = new Date(input.contactedAt).getTime() - created;
     return {
-      kind: elapsed <= RESPONSE_SLA_MS ? "met" : "late",
+      kind: elapsed <= slaMs ? "met" : "late",
       ms: Math.max(0, elapsed),
     };
   }
   if (normalizeStatus("learner", input.status) !== "NEW") {
     return { kind: "none" };
   }
-  const remaining = created + RESPONSE_SLA_MS - now;
+  const remaining = created + slaMs - now;
   return remaining >= 0
     ? { kind: "waiting", ms: remaining }
     : { kind: "overdue", ms: -remaining };
@@ -260,8 +264,9 @@ export function describeSla(sla: ResponseSla) {
 export function statusOptions<K extends WorkflowKind>(
   kind: K,
   from: StatusOf[K],
+  labelSet: StatusLabels = statusLabels,
 ) {
-  const labels = statusLabels[kind] as Record<string, string>;
+  const labels = labelSet[kind] as Record<string, string>;
   return nextStatuses(kind, from)
     .filter((value) => kind !== "connection" || value !== "CONFIRMED")
     .map((value) => ({

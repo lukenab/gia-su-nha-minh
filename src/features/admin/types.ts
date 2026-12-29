@@ -103,7 +103,8 @@ export type ConnectionDoc = {
   learnerConfirmedAt?: Date | string | null;
   tutorConfirmedAt?: Date | string | null;
   confirmedAt?: Date | string | null;
-  feeAmount?: number;
+  /** Stored amount; only meaningful once paid (see connectionFee). */
+  feeAmount?: number | null;
   paymentStatus?: string;
   paidAt?: Date | string | null;
   paymentMethod?: string;

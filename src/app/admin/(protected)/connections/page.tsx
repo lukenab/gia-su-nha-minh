@@ -22,6 +22,9 @@ import {
   adminStyles,
   hrefWith,
 } from "@/features/admin/components/ui";
+import { moneyText, statusLabelSet } from "@/features/admin/i18n/format";
+import { adminMessages } from "@/features/admin/i18n/messages";
+import { getAdminLocale } from "@/features/admin/i18n/server";
 import {
   countConnectionTabs,
   listConnections,
@@ -31,18 +34,11 @@ import {
   PAGE_SIZES,
   parseConnectionListParams,
 } from "@/features/admin/validation";
-import { formatVnd } from "@/shared/lib/format";
-import { connectionStatuses, statusLabels } from "@/shared/lib/workflow";
+import { connectionStatuses } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
 
 const PATH = "/admin/connections";
-
-const PAYMENT_TABS = [
-  { key: "UNPAID", label: "Fee due" },
-  { key: "PAID", label: "Paid" },
-  { key: "NOT_DUE", label: "Not due" },
-] as const;
 
 export default async function ConnectionsPage({
   searchParams,
@@ -51,6 +47,8 @@ export default async function ConnectionsPage({
 }) {
   const actor = await requireAdminPage();
   const params = parseConnectionListParams(await searchParams);
+  const locale = await getAdminLocale();
+  const { connections: t, records, shell } = adminMessages[locale];
   let data: {
     result: Awaited<ReturnType<typeof listConnections>>;
     counts: Record<string, number>;
@@ -77,29 +75,31 @@ export default async function ConnectionsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Matching"
-        title="Connections"
-        description="Tutors reviewed or introduced for each request. To add one, open a contacted learner request and choose a tutor."
+        title={shell.pages.connections.title}
+        description={t.description}
         actions={<ExportButton kind="connections" />}
       />
       {!data ? (
-        <ErrorNotice>
-          Could not load connections from MongoDB. Check the connection and
-          reload the page.
-        </ErrorNotice>
+        <ErrorNotice>{t.loadListError}</ErrorNotice>
       ) : (
         <>
           <ListTabs
-            label="Connection fee"
+            label={t.filter.payment}
             tabs={[
               {
                 key: "all",
-                label: "All",
+                label: t.views.all,
                 count: data.counts.all ?? 0,
                 href: hrefWith(PATH, kept),
                 active: !params.payment,
               },
-              ...PAYMENT_TABS.map((tab) => ({
+              ...(
+                [
+                  { key: "UNPAID", label: t.views.due },
+                  { key: "PAID", label: t.views.paid },
+                  { key: "NOT_DUE", label: t.payment.NOT_DUE },
+                ] as const
+              ).map((tab) => ({
                 key: tab.key,
                 label: tab.label,
                 count: data.counts[tab.key] ?? 0,
@@ -111,24 +111,24 @@ export default async function ConnectionsPage({
           <ListFrame
             toolbar={
               <ListToolbar
-                searchLabel="Search by request or tutor code"
-                placeholder="Search request or tutor code"
+                searchLabel={records.list.search.label}
+                placeholder={records.list.search.placeholder}
                 clearKeys={["q", "status", "confirmed"]}
                 selects={[
                   {
                     name: "status",
-                    label: "Status",
-                    allLabel: "Any status",
+                    label: t.filter.status,
+                    allLabel: t.filter.anyStatus,
                     options: connectionStatuses.map((value) => ({
                       value,
-                      label: statusLabels.connection[value],
+                      label: statusLabelSet(locale).connection[value],
                     })),
                   },
                   {
                     name: "confirmed",
-                    label: "Agreement",
-                    allLabel: "Any agreement",
-                    options: [{ value: "1", label: "Both sides agreed" }],
+                    label: t.filter.confirmed,
+                    allLabel: t.filter.anyConfirmed,
+                    options: [{ value: "1", label: t.filter.bothConfirmed }],
                   },
                 ]}
               />
@@ -142,7 +142,7 @@ export default async function ConnectionsPage({
                 pages={data.result.pages}
                 size={params.size}
                 sizes={PAGE_SIZES}
-                noun={["connection", "connections"]}
+                noun={[t.noun.one, t.noun.many]}
               />
             }
           >
@@ -150,12 +150,12 @@ export default async function ConnectionsPage({
               <table className={list.table}>
                 <thead>
                   <tr>
-                    <th scope="col">Learner</th>
-                    <th scope="col">Tutor</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Fee</th>
+                    <th scope="col">{t.columns.learner}</th>
+                    <th scope="col">{t.columns.tutor}</th>
+                    <th scope="col">{t.columns.status}</th>
+                    <th scope="col">{t.columns.payment}</th>
                     <th scope="col" className={list.end}>
-                      Updated
+                      {t.columns.updated}
                     </th>
                   </tr>
                 </thead>
@@ -173,26 +173,38 @@ export default async function ConnectionsPage({
                         <TwoLine main={item.tutorName} sub={item.tutorCode} />
                       </td>
                       <td>
-                        <StatusBadge kind="connection" status={item.status} />
+                        <StatusBadge
+                          kind="connection"
+                          status={item.status}
+                          locale={locale}
+                        />
                       </td>
                       <td>
                         {item.paymentStatus === "PAID" ? (
                           <span className={`${list.dot} ${list.dotGood}`}>
-                            Paid · {formatVnd(item.feeAmount ?? 50000)}
+                            {t.payment.PAID} ·{" "}
+                            {moneyText(item.feeAmount, locale)}
                           </span>
                         ) : item.confirmedAt ? (
                           <span
                             className={`${adminStyles.badge} ${adminStyles.toneAttention}`}
                           >
-                            Due · {formatVnd(item.feeAmount ?? 50000)}
+                            {t.payment.UNPAID} ·{" "}
+                            {moneyText(item.feeAmount, locale)}
                           </span>
                         ) : (
-                          <Empty>Not due</Empty>
+                          <Empty>{t.payment.NOT_DUE}</Empty>
                         )}
                       </td>
                       <td className={list.end}>
                         <TwoLine
-                          main={<Ago value={item.statusUpdatedAt} now={now} />}
+                          main={
+                            <Ago
+                              value={item.statusUpdatedAt}
+                              now={now}
+                              locale={locale}
+                            />
+                          }
                           sub={item.statusUpdatedBy}
                         />
                       </td>
@@ -204,13 +216,13 @@ export default async function ConnectionsPage({
               <ListEmpty
                 title={
                   filtered || params.payment
-                    ? "No matching connections"
-                    : "No connections yet"
+                    ? t.empty.filteredTitle
+                    : t.empty.title
                 }
               >
                 {filtered || params.payment
-                  ? "Try another search term, tab or filter."
-                  : "Open a contacted request and choose “Choose a tutor” to record the tutors you review."}
+                  ? t.empty.filteredBody
+                  : t.empty.body}
               </ListEmpty>
             )}
           </ListFrame>

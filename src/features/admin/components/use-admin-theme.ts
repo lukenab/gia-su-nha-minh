@@ -1,51 +1,53 @@
 "use client";
 import { useSyncExternalStore } from "react";
 
-export type ThemePreference = "light" | "dark" | "system";
+import {
+  parseThemePreference,
+  resolveTheme,
+  THEME_KEY,
+  type ThemePreference,
+} from "./shell-preferences";
 
-const KEY = "gsnm-admin-theme";
-let memory: ThemePreference = "system";
+export type { ThemePreference };
+
+const EVENT = "gsnm-theme";
+/** Used when nothing is stored (or storage is blocked). */
+let memory: ThemePreference = "light";
 
 function preferenceSnapshot(): ThemePreference {
   try {
-    const value = localStorage.getItem(KEY);
-    if (value === "dark" || value === "light") return value;
+    return parseThemePreference(localStorage.getItem(THEME_KEY)) ?? memory;
   } catch {
-    /* use session memory */
+    return memory;
   }
-  return memory;
 }
-function systemTheme() {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-function snapshot(): "light" | "dark" {
-  const preference = preferenceSnapshot();
-  return preference === "system" ? systemTheme() : preference;
+function snapshot() {
+  return resolveTheme(
+    preferenceSnapshot(),
+    window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
 }
 function subscribe(callback: () => void) {
   const query = window.matchMedia("(prefers-color-scheme: dark)");
   window.addEventListener("storage", callback);
-  window.addEventListener("gsnm-theme", callback);
+  window.addEventListener(EVENT, callback);
   query.addEventListener("change", callback);
   return () => {
     window.removeEventListener("storage", callback);
-    window.removeEventListener("gsnm-theme", callback);
+    window.removeEventListener(EVENT, callback);
     query.removeEventListener("change", callback);
   };
 }
 
-/** Light, dark or follow the device; remembered in this browser. */
+/** Light (default), dark or follow the device; remembered in this browser. */
 export function setThemePreference(preference: ThemePreference) {
   memory = preference;
   try {
-    if (preference === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, preference);
+    localStorage.setItem(THEME_KEY, preference);
   } catch {
     /* session memory remains available */
   }
-  window.dispatchEvent(new Event("gsnm-theme"));
+  window.dispatchEvent(new Event(EVENT));
 }
 
 export function useAdminTheme() {
@@ -57,7 +59,7 @@ export function useAdminTheme() {
   const preference = useSyncExternalStore(
     subscribe,
     preferenceSnapshot,
-    () => "system" as const,
+    () => "light" as const,
   );
   function toggleTheme() {
     setThemePreference(theme === "dark" ? "light" : "dark");

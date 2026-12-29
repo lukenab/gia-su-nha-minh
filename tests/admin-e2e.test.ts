@@ -25,6 +25,11 @@ test(
         ["PATCH", `/api/admin/requests/${ID}/note`, { note: "x" }],
         [
           "PATCH",
+          "/api/admin/requests/assignment",
+          { email: "", items: [{ id: ID, expected: "" }] },
+        ],
+        [
+          "PATCH",
           `/api/admin/tutors/${ID}/status`,
           { from: "NEW", to: "REVIEWING" },
         ],
@@ -39,6 +44,11 @@ test(
           "PATCH",
           `/api/admin/connections/${ID}/status`,
           { from: "REVIEWING", to: "INTRODUCED" },
+        ],
+        [
+          "PATCH",
+          "/api/admin/settings",
+          { responseHours: 24, feeAmount: 50000, revision: 0 },
         ],
       ];
       for (const [method, path, body] of writes) {
@@ -233,6 +243,25 @@ test(
         ).status,
         200,
       );
+      const several = {
+        email: "",
+        items: [{ id: requestId, expected: "tra@example.com" }],
+      };
+      const unassigned = await patch("/api/admin/requests/assignment", several);
+      assert.deepEqual(await unassigned.json(), {
+        ok: true,
+        updated: 1,
+        skipped: 0,
+      });
+      assert.equal(
+        (
+          await patch("/api/admin/requests/assignment", {
+            ...several,
+            items: [],
+          })
+        ).status,
+        400,
+      );
       const match = await fetch(
         `${app.base}/admin/requests/${requestId}/match`,
         { headers: { Cookie: cookie } },
@@ -295,6 +324,7 @@ test(
             reference: "TEST-001",
             paidOn: new Date().toISOString(),
             note: "Đối soát trong database tạm",
+            amount: 50000,
           })
         ).status,
         200,
@@ -310,6 +340,23 @@ test(
         assert.equal(exported.status, 200);
         assert.match(exported.headers.get("content-type") || "", /text\/csv/);
       }
+      const picked = (ids: string, kind = "requests") =>
+        fetch(`${app.base}/api/admin/export/${kind}?ids=${ids}`, {
+          headers: { Cookie: cookie },
+        });
+      const pickedCsv = await (await picked(requestId)).text();
+      assert.equal(pickedCsv.trim().split("\r\n").length, 2);
+      assert.equal((await picked("x")).status, 400);
+      const tutorCsv = await (await picked(tutorId, "tutors")).text();
+      assert.equal(tutorCsv.trim().split("\r\n").length, 2);
+      assert.ok(tutorCsv.includes("Đã duyệt"));
+      assert.equal((await picked("x", "tutors")).status, 400);
+      const connectionCsv = await (
+        await picked(connectionId, "connections")
+      ).text();
+      assert.equal(connectionCsv.trim().split("\r\n").length, 2);
+      assert.ok(connectionCsv.includes("Hai bên đồng ý"));
+      assert.equal((await picked("x", "connections")).status, 400);
       const receiptCsv = await (
         await fetch(`${app.base}/api/admin/export/connections?payment=PAID`, {
           headers: { Cookie: cookie },
@@ -329,7 +376,101 @@ test(
         { headers: { Cookie: cookie } },
       );
       assert.equal(detail.status, 200);
-      assert.ok((await detail.text()).includes("Connection fee"));
+      assert.ok((await detail.text()).includes("Đồng ý bắt đầu học"));
+
+      // Settings: one page in two languages; each group has its own address.
+      const page = async (path: string, language = "") => {
+        const loaded = await fetch(`${app.base}${path}`, {
+          headers: { Cookie: `${cookie}${language}` },
+        });
+        assert.equal(loaded.status, 200, path);
+        // Without scripts: they carry the texts of both languages.
+        return (await loaded.text()).replace(/<script[^]*?<\/script>/g, "");
+      };
+      const english = "; gsnm-admin-lang=en";
+      for (const [tab, vi, en] of [
+        ["", "Chủ đề", "Theme"],
+        ["?tab=workflow", "Hạn liên hệ người học", "Learner contact deadline"],
+        ["?tab=notifications", "Sắp quá hạn liên hệ", "Deadline approaching"],
+        ["?tab=account", "Tên hiển thị", "Display name"],
+      ] as const) {
+        const inVietnamese = await page(`/admin/settings${tab}`);
+        const inEnglish = await page(`/admin/settings${tab}`, english);
+        assert.ok(inVietnamese.includes(vi) && !inVietnamese.includes(en), vi);
+        assert.ok(inEnglish.includes(en) && !inEnglish.includes(vi), en);
+        for (const html of [inVietnamese, inEnglish])
+          assert.equal(html.match(/<h1/g)?.length, 1);
+      }
+      const settings = { responseHours: 48, feeAmount: 60000, revision: 0 };
+      assert.equal((await patch("/api/admin/settings", settings)).status, 200);
+      assert.equal((await patch("/api/admin/settings", settings)).status, 409);
+      const workflow = await page("/admin/settings?tab=workflow");
+      assert.ok(workflow.includes('value="60.000"'));
+      assert.ok(workflow.includes("Thay đổi gần nhất: Thanh Trà"));
+
+      for (const [path, vi, en] of [
+        ["requests", "Mọi mục tiêu", "Any goal"],
+        [`requests/${requestId}`, "Nhu cầu học", "Learning needs"],
+        [
+          `requests/${requestId}/match`,
+          "Nhu cầu của người học",
+          "Learner needs",
+        ],
+        ["tutors", "Mọi nội dung", "Any content"],
+        [`tutors/${tutorId}`, "Xác minh hồ sơ", "Profile review"],
+        ["connections", "Phí kết nối", "Connection fee"],
+        [
+          `connections/${connectionId}`,
+          "Đã thu phí 50.000đ",
+          "Received 50,000 VND",
+        ],
+      ] as const) {
+        const inVietnamese = await page(`/admin/${path}`);
+        const inEnglish = await page(`/admin/${path}`, english);
+        assert.ok(inVietnamese.includes(vi) && !inVietnamese.includes(en), vi);
+        assert.ok(inEnglish.includes(en) && !inEnglish.includes(vi), en);
+        for (const html of [inVietnamese, inEnglish])
+          assert.equal(html.match(/<h1/g)?.length, 1, path);
+      }
+
+      // Settings that cannot be read only break their own group.
+      await mongoose.connection
+        .collection("admin_settings")
+        .updateOne({}, { $set: { responseHours: 5 } });
+      assert.ok(
+        (await page("/admin/settings?tab=workflow")).includes(
+          "Không thể tải cài đặt quy trình",
+        ),
+      );
+      assert.ok((await page("/admin/settings?tab=account")).includes("Email"));
+
+      const profile = (headers: Record<string, string>) =>
+        fetch(`${app.base}/admin/profile`, { headers, redirect: "manual" });
+      // Streamed behind loading.tsx, so Next redirects with a meta tag.
+      assert.match(
+        await (await profile({ Cookie: cookie })).text(),
+        /http-equiv="refresh" content="[^"]*\/admin\/settings\?tab=account"/,
+      );
+      assert.match(
+        (await profile({})).headers.get("location") ?? "",
+        /\/admin\/login/,
+      );
+
+      // The header shows where a record sits, with one h1 per page.
+      const record = await page(`/admin/connections/${connectionId}`);
+      assert.match(record, /aria-label="Đường dẫn"/);
+      assert.match(record, /<a[^>]*href="\/admin\/connections"[^>]*>Kết nối</);
+
+      // The new name comes back in a new cookie, which the header then shows.
+      const renamed = await patch("/api/admin/account/profile", {
+        name: "Trà Nguyễn",
+      });
+      assert.equal(renamed.status, 200);
+      const renamedCookie = renamed.headers.get("set-cookie")!.split(";")[0]!;
+      const header = await fetch(`${app.base}/admin/settings?tab=account`, {
+        headers: { Cookie: renamedCookie },
+      });
+      assert.ok((await header.text()).includes("Tài khoản của Trà Nguyễn"));
     } finally {
       await mongoose.disconnect();
       await app.stop();
