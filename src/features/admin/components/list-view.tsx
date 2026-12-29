@@ -1,13 +1,15 @@
 /*
  * Building blocks for the admin list pages (requests, tutors, connections):
- * status tabs with counts, the table frame, two-line cells and relative
- * times. Server components; the interactive parts are in list-controls.tsx.
+ * status tabs with counts, the table frame, column heads, tags, two-line
+ * cells and relative times. Server components; the interactive parts are in list-controls.tsx.
  */
 import type { ReactNode } from "react";
 
 import type { AdminLocale } from "@/features/admin/i18n/locale";
 
 import { formatDateTime } from "@/shared/lib/format";
+
+import type { IconProps } from "./icons";
 
 import { IntentLink } from "./intent-link";
 import styles from "./list.module.css";
@@ -62,6 +64,28 @@ export function ListFrame({
   );
 }
 
+type IconType = (props: IconProps) => ReactNode;
+
+/** A column heading with its icon. */
+export function ColumnHead({
+  icon: Icon,
+  end,
+  children,
+}: {
+  icon: IconType;
+  end?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <th scope="col" className={end ? styles.end : undefined}>
+      <span className={styles.columnHead}>
+        <Icon size={17} />
+        {children}
+      </span>
+    </th>
+  );
+}
+
 /**
  * The first cell of a row: a link that covers the whole row, so a click
  * anywhere opens the record while keyboard users still tab to one link.
@@ -70,17 +94,109 @@ export function PrimaryCell({
   href,
   title,
   subtitle,
+  icon: Icon,
 }: {
   href: string;
   title: ReactNode;
   subtitle?: ReactNode;
+  icon?: IconType;
 }) {
-  return (
+  const text = (
     <span className={styles.primary}>
       <IntentLink href={href} className={styles.rowLink}>
         {title}
       </IntentLink>
       {subtitle && <span className={styles.code}>{subtitle}</span>}
+    </span>
+  );
+  if (!Icon) return text;
+  return (
+    <span className={styles.withTile}>
+      <span className={styles.tile}>
+        <Icon size={18} />
+      </span>
+      {text}
+    </span>
+  );
+}
+
+const subjectTones: Record<string, string> = {
+  communication: "tagBlue",
+  ielts: "tagPurple",
+  toeic: "tagTeal",
+  vstep: "tagPink",
+  foundation: "tagGreen",
+  work: "tagOlive",
+};
+
+/** Learning goals or teaching areas, each with its own fixed colour. */
+export function SubjectTags({
+  values,
+  label,
+  max = 2,
+}: {
+  values: readonly string[];
+  label: (value: string) => string;
+  max?: number;
+}) {
+  const rest = values.length - max;
+  return (
+    <span className={styles.tags}>
+      {values.slice(0, max).map((value) => (
+        <span
+          key={value}
+          className={`${styles.tag} ${styles[subjectTones[value] ?? "tagNeutral"]}`}
+        >
+          {label(value)}
+        </span>
+      ))}
+      {rest > 0 && (
+        <span
+          className={`${styles.tag} ${styles.tagNeutral}`}
+          title={values.slice(max).map(label).join(", ")}
+        >
+          +{rest}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A tag for the connection fee. */
+export function FeeTag({
+  paid,
+  children,
+}: {
+  paid: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`${styles.tag} ${paid ? styles.tagGreen : styles.tagAttention}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** A tutor or team member named in a row: outlined, with a small icon. */
+export function PersonChip({
+  icon: Icon,
+  tone,
+  title,
+  children,
+}: {
+  icon: IconType;
+  tone: "blue" | "green";
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className={styles.chip} title={title}>
+      <span className={tone === "blue" ? styles.tagBlue : styles.tagGreen}>
+        <Icon size={15} />
+      </span>
+      {children}
     </span>
   );
 }
@@ -132,22 +248,6 @@ export function Ago({
     >
       {text}
     </time>
-  );
-}
-
-export function Initials({ name }: { name: string }) {
-  const words = name
-    .trim()
-    .split(/[\s@._-]+/)
-    .filter(Boolean);
-  const letters =
-    words.length > 1
-      ? `${words[0]![0]}${words[words.length - 1]![0]}`
-      : (words[0] ?? "?").slice(0, 2);
-  return (
-    <span className={styles.initials} aria-hidden="true">
-      {letters.toUpperCase()}
-    </span>
   );
 }
 

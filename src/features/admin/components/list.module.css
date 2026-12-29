@@ -173,6 +173,8 @@
 
 .tableWrap {
   overflow-x: auto;
+  /* The table adapts to its own width, which depends on the sidebar. */
+  container-type: inline-size;
 }
 .table {
   width: 100%;
@@ -185,14 +187,21 @@
   min-width: 0;
 }
 .table th {
-  padding: 10px 14px;
+  padding: 13px 14px;
   border-bottom: 1px solid var(--line);
-  background: var(--neutral-soft);
   color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 500;
+  font-size: var(--text-md);
+  font-weight: 400;
   text-align: left;
   white-space: nowrap;
+}
+.columnHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.columnHead svg {
+  flex: none;
 }
 .table td {
   padding: 11px 14px;
@@ -206,11 +215,9 @@
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
-.table tbody tr:hover {
-  background: color-mix(in srgb, var(--primary-soft) 55%, transparent);
-}
+.table tbody tr:hover,
 .table tbody tr:focus-within {
-  background: color-mix(in srgb, var(--primary-soft) 55%, transparent);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .table .end {
   text-align: right;
@@ -261,39 +268,109 @@
   color: var(--muted);
   white-space: nowrap;
 }
-.person {
+.withTile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--neutral-soft);
+  color: var(--muted);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.twoLine:has(.tags) {
+  gap: 4px;
+}
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 7px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tagBlue {
+  background: var(--tag-blue-soft);
+  color: var(--tag-blue);
+}
+.tagPurple {
+  background: var(--tag-purple-soft);
+  color: var(--tag-purple);
+}
+.tagTeal {
+  background: var(--tag-teal-soft);
+  color: var(--tag-teal);
+}
+.tagPink {
+  background: var(--tag-pink-soft);
+  color: var(--tag-pink);
+}
+.tagGreen {
+  background: var(--tag-green-soft);
+  color: var(--tag-green);
+}
+.tagOlive {
+  background: var(--tag-olive-soft);
+  color: var(--tag-olive);
+}
+.tagNeutral {
+  background: var(--neutral-soft);
+  color: var(--muted);
+}
+/* Only for a fee that still has to be collected. */
+.tagAttention {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  white-space: nowrap;
+  padding: 3px 10px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-weight: 500;
 }
-.initials {
-  display: inline-grid;
+.chip > span {
+  display: grid;
   flex: none;
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary-strong);
-  font-size: 10px;
-  font-weight: 700;
+  border-radius: 6px;
 }
-.dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+@container (max-width: 920px) {
+  .table th,
+  .table td {
+    padding-inline: 9px;
+  }
 }
-.dot::before {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--muted);
-  content: "";
-}
-.dotGood::before {
-  background: var(--good);
+@container (max-width: 700px) {
+  .table:not(.compact) {
+    min-width: 640px;
+  }
+  .table th,
+  .table td {
+    padding-inline: 7px;
+  }
+  .tag {
+    white-space: normal;
+  }
+  .tile {
+    display: none;
+  }
 }
 .listEmpty {
   display: grid;

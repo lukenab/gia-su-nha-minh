@@ -1,15 +1,25 @@
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
 import { ExportButton } from "@/features/admin/components/export-button";
 import {
+  BudgetIcon,
+  ClockIcon,
+  InfoIcon,
+  TutorsIcon,
+  UserIcon,
+} from "@/features/admin/components/icons";
+import {
   ListPager,
   ListToolbar,
 } from "@/features/admin/components/list-controls";
 import {
   Ago,
+  ColumnHead,
   Empty,
+  FeeTag,
   ListEmpty,
   ListFrame,
   ListTabs,
+  PersonChip,
   PrimaryCell,
   TwoLine,
   listStyles as list,
@@ -19,7 +29,6 @@ import {
   ErrorNotice,
   PageHeader,
   StatusBadge,
-  adminStyles,
   hrefWith,
 } from "@/features/admin/components/ui";
 import { moneyText, statusLabelSet } from "@/features/admin/i18n/format";
@@ -150,13 +159,15 @@ export default async function ConnectionsPage({
               <table className={list.table}>
                 <thead>
                   <tr>
-                    <th scope="col">{t.columns.learner}</th>
-                    <th scope="col">{t.columns.tutor}</th>
-                    <th scope="col">{t.columns.status}</th>
-                    <th scope="col">{t.columns.payment}</th>
-                    <th scope="col" className={list.end}>
+                    <ColumnHead icon={UserIcon}>{t.columns.learner}</ColumnHead>
+                    <ColumnHead icon={TutorsIcon}>{t.columns.tutor}</ColumnHead>
+                    <ColumnHead icon={InfoIcon}>{t.columns.status}</ColumnHead>
+                    <ColumnHead icon={BudgetIcon}>
+                      {t.columns.payment}
+                    </ColumnHead>
+                    <ColumnHead icon={ClockIcon} end>
                       {t.columns.updated}
-                    </th>
+                    </ColumnHead>
                   </tr>
                 </thead>
                 <tbody>
@@ -164,13 +175,20 @@ export default async function ConnectionsPage({
                     <tr key={String(item._id)}>
                       <td>
                         <PrimaryCell
+                          icon={UserIcon}
                           href={`${PATH}/${String(item._id)}`}
                           title={item.learnerName}
                           subtitle={item.requestCode}
                         />
                       </td>
                       <td>
-                        <TwoLine main={item.tutorName} sub={item.tutorCode} />
+                        <PersonChip
+                          icon={TutorsIcon}
+                          tone="blue"
+                          title={item.tutorCode}
+                        >
+                          {item.tutorName}
+                        </PersonChip>
                       </td>
                       <td>
                         <StatusBadge
@@ -181,17 +199,15 @@ export default async function ConnectionsPage({
                       </td>
                       <td>
                         {item.paymentStatus === "PAID" ? (
-                          <span className={`${list.dot} ${list.dotGood}`}>
+                          <FeeTag paid>
                             {t.payment.PAID} ·{" "}
                             {moneyText(item.feeAmount, locale)}
-                          </span>
+                          </FeeTag>
                         ) : item.confirmedAt ? (
-                          <span
-                            className={`${adminStyles.badge} ${adminStyles.toneAttention}`}
-                          >
+                          <FeeTag paid={false}>
                             {t.payment.UNPAID} ·{" "}
                             {moneyText(item.feeAmount, locale)}
-                          </span>
+                          </FeeTag>
                         ) : (
                           <Empty>{t.payment.NOT_DUE}</Empty>
                         )}

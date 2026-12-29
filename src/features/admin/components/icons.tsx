@@ -1,7 +1,7 @@
 /*
  * Admin icons. Path data from Hugeicons Free 4.5.2
  * (https://hugeicons.com), MIT License, Copyright (c) 2025 Hugeicons.
- * SidebarToggleIcon is drawn for this project.
+ * SidebarToggleIcon and InfoIcon are drawn for this project.
  * Decorative only: the control or link around an icon carries the label.
  */
 import type { ReactNode } from "react";
@@ -144,6 +144,15 @@ export function SidebarToggleIcon(props: IconProps) {
     <Icon size={22} strokeWidth={1.8} {...props}>
       <rect x="2.25" y="2.25" width="19.5" height="19.5" rx="4.5" />
       <path d="M6.75 6.75V17.25" />
+    </Icon>
+  );
+}
+
+export function InfoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16.5V11.5M12 8V7.9" />
     </Icon>
   );
 }
