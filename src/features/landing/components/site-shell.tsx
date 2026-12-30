@@ -1,38 +1,38 @@
 import { bodyFont, displayFont } from "@/features/landing/fonts";
 
 import { AdminShortcut } from "./admin-shortcut";
-import { LandingFooter } from "./final-cta";
+import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import styles from "./landing.module.css";
-import { RevealController } from "./reveal-controller";
-
-const ROOT_ID = "trang-chu";
 
 /**
  * Shared public layout: brand fonts, skip link, header and footer.
- * Used by the home page, the request forms and the legal pages.
+ * Used by the home page, the request forms and the legal pages. Pages other
+ * than the home page pass `mainClassName` and keep their own background,
+ * which starts behind the header.
  */
 export function SiteShell({
   children,
   mainClassName,
-  before,
 }: {
   children: React.ReactNode;
   mainClassName?: string;
-  before?: React.ReactNode;
 }) {
   return (
     <div
-      id={ROOT_ID}
       className={`${displayFont.variable} ${bodyFont.variable} ${styles.page}`}
     >
       <a className={styles.skipLink} href="#noi-dung">
         Bỏ qua để đến nội dung chính
       </a>
-      {before}
-      <RevealController rootId={ROOT_ID} />
       <LandingHeader />
-      <main id="noi-dung" tabIndex={-1} className={mainClassName}>
+      <main
+        id="noi-dung"
+        tabIndex={-1}
+        className={
+          mainClassName ? `${styles.inner} ${mainClassName}` : undefined
+        }
+      >
         {children}
       </main>
       <LandingFooter />

@@ -3,14 +3,11 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
-import {
-  LEARNER_REQUEST_HREF,
-  navLinks,
-  tutorCta,
-} from "@/features/landing/content";
+import { LEARNER_REQUEST_HREF, navLinks } from "@/features/landing/content";
+import { LOGIN_HREF } from "@/shared/config/site";
 
 import { BrandLogo } from "./brand-logo";
-import { ArrowUpRight, Close, Menu } from "./icons";
+import { Close, Menu } from "./icons";
 import styles from "./landing.module.css";
 
 export function LandingHeader() {
@@ -31,7 +28,7 @@ export function LandingHeader() {
   }, [open]);
 
   return (
-    <header className={styles.header}>
+    <header className={`${styles.theme} ${styles.header}`}>
       <div className={`${styles.shell} ${styles.headerInner}`}>
         <BrandLogo />
         <nav className={styles.navLinks} aria-label="Điều hướng trang chủ">
@@ -42,47 +39,39 @@ export function LandingHeader() {
           ))}
         </nav>
         <div className={styles.navActions}>
-          <Link className={styles.navTutor} href={tutorCta.href}>
-            Trở thành gia sư
+          <Link className={styles.login} href={LOGIN_HREF}>
+            Đăng nhập
           </Link>
-          <Link className={styles.navCta} href={LEARNER_REQUEST_HREF}>
-            Bắt đầu ngay <ArrowUpRight />
+          <Link
+            className={`${styles.button} ${styles.buttonSmall}`}
+            href={LEARNER_REQUEST_HREF}
+          >
+            Tìm gia sư
           </Link>
+          <button
+            ref={toggle}
+            type="button"
+            className={styles.menuToggle}
+            aria-expanded={open}
+            aria-controls={menuId}
+            aria-label={open ? "Đóng menu" : "Mở menu"}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <Close /> : <Menu />}
+          </button>
         </div>
-        <button
-          ref={toggle}
-          type="button"
-          className={styles.menuToggle}
-          aria-expanded={open}
-          aria-controls={menuId}
-          aria-label={open ? "Đóng menu" : "Mở menu"}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? <Close /> : <Menu />}
-        </button>
       </div>
       <nav
         id={menuId}
         className={styles.mobileNav}
-        data-open={open}
         hidden={!open}
         aria-label="Điều hướng trên điện thoại"
       >
-        {navLinks.map((link) => (
+        {[...navLinks, { href: LOGIN_HREF, label: "Đăng nhập" }].map((link) => (
           <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
             {link.label}
           </Link>
         ))}
-        <Link href={tutorCta.href} onClick={() => setOpen(false)}>
-          Trở thành gia sư
-        </Link>
-        <Link
-          className={styles.mobileNavCta}
-          href={LEARNER_REQUEST_HREF}
-          onClick={() => setOpen(false)}
-        >
-          Match gia sư ngay 🔥 <ArrowUpRight />
-        </Link>
       </nav>
     </header>
   );
