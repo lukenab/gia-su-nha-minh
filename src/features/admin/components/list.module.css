@@ -34,6 +34,20 @@
   color: var(--ink);
   font-weight: 600;
 }
+/* A clicked tab is selected at once, before its records arrive. */
+.tabs:has([data-pending]) a[aria-current="page"]:not(:has([data-pending])) {
+  border-bottom-color: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+.tabs a:has([data-pending]) {
+  border-bottom-color: var(--primary);
+  color: var(--ink);
+  font-weight: 600;
+}
+.tabs:has([data-pending]) ~ .frame {
+  opacity: 0.55;
+}
 .tabCount {
   min-width: 20px;
   padding: 0 6px;

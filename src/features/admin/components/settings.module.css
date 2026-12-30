@@ -50,6 +50,16 @@
 .railLink[aria-current] svg {
   color: var(--ink);
 }
+/* A clicked group is selected at once, before its panel arrives. */
+.rail:has([data-pending]) .railLink[aria-current]:not(:has([data-pending])) {
+  background: transparent;
+}
+.rail .railLink:has([data-pending]) {
+  background: var(--select);
+}
+.rail:has([data-pending]) + .panel {
+  opacity: 0.55;
+}
 .panel {
   min-width: 0;
   padding: 32px 40px 64px;

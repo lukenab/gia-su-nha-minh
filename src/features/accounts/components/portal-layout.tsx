@@ -6,7 +6,7 @@ import {
   AuthFrame,
   AuthPreferences,
 } from "@/features/admin-auth/components/auth-frame";
-import { brandFont } from "@/features/admin/fonts";
+import { brandFont } from "@/shared/brand/font";
 import { AdminLocaleProvider } from "@/features/admin/i18n/client";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";

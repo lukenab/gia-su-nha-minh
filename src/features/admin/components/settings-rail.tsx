@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, type ComponentType } from "react";
 
 import { useT } from "@/features/admin/i18n/client";
@@ -17,6 +16,7 @@ import {
   WorkflowIcon,
   type IconProps,
 } from "./icons";
+import { IntentLink, LinkPending } from "./intent-link";
 import styles from "./settings.module.css";
 
 const ICONS: Record<SettingsTab, ComponentType<IconProps>> = {
@@ -50,16 +50,18 @@ export function SettingsRail({ active }: { active: SettingsTab }) {
       {SETTINGS_TABS.map((tab) => {
         const Icon = ICONS[tab];
         return (
-          <Link
+          <IntentLink
             key={tab}
             href={settingsTabHref(tab)}
             className={styles.railLink}
             aria-current={tab === active ? "page" : undefined}
             scroll={false}
+            preload
           >
             <Icon />
             {t[tab]}
-          </Link>
+            <LinkPending />
+          </IntentLink>
         );
       })}
     </nav>

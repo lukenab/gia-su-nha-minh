@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { LEARNER_REQUEST_HREF, navLinks } from "@/features/landing/content";
-import { useFreshPrefetch } from "@/features/landing/use-fresh-prefetch";
+import { useFreshPrefetch } from "@/shared/lib/use-fresh-prefetch";
 import { LOGIN_HREF } from "@/shared/config/site";
 
 import { BrandLogo } from "./brand-logo";

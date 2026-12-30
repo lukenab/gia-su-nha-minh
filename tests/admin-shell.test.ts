@@ -224,3 +224,33 @@ test("text on primary buttons and the avatar has a contrast of 4.5:1", () => {
   for (const name of ["--button", "--button-hover"])
     assert.ok(contrast("#fff", values(auth, name)[0]!) >= 4.5);
 });
+
+test("public pages do not load the admin font", () => {
+  const src = new URL("../src/", import.meta.url);
+  for (const file of [
+    "shared/brand/brand-lockup.tsx",
+    "features/admin-auth/components/auth-layout.tsx",
+    "features/accounts/components/portal-layout.tsx",
+    "features/landing/components/site-shell.tsx",
+  ])
+    assert.doesNotMatch(
+      readFileSync(new URL(file, src), "utf8"),
+      /@\/features\/admin\/fonts/,
+      file,
+    );
+});
+
+test("tabs show which one was clicked before the records arrive", () => {
+  const read = (path: string) =>
+    readFileSync(
+      new URL(`../src/features/admin/components/${path}`, import.meta.url),
+      "utf8",
+    );
+  for (const [component, css] of [
+    ["list-view.tsx", "list.module.css"],
+    ["settings-rail.tsx", "settings.module.css"],
+  ] as const) {
+    assert.match(read(component), /<LinkPending \/>\s*<\/IntentLink>/);
+    assert.match(read(css), /:has\(\[data-pending\]\)/);
+  }
+});

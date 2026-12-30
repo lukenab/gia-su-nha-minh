@@ -17,6 +17,7 @@ import { useAdminLocale, useT } from "@/features/admin/i18n/client";
 import { convertedPage, type AdminPageKey } from "@/features/admin/i18n/routes";
 import { initialsOf, settingsTabHref } from "@/features/admin/settings-page";
 import { BrandLockup } from "@/shared/brand/brand-lockup";
+import { useFreshPrefetch } from "@/shared/lib/use-fresh-prefetch";
 
 import styles from "./admin.module.css";
 import { Breadcrumb } from "./breadcrumb";
@@ -39,6 +40,7 @@ import {
   type IconProps,
 } from "./icons";
 import { IntentLink } from "./intent-link";
+import { KeepFresh } from "./keep-fresh";
 import { NotificationMenu } from "./notification-menu";
 import { SHELL_INIT_SCRIPT } from "./shell-preferences";
 import { useAdminSummary, type NavCounts } from "./use-admin-summary";
@@ -134,12 +136,14 @@ function NavLink({
   item,
   variant,
   counts,
+  preload,
   iconsOnly = false,
   onNavigate,
 }: {
   item: NavItem;
   variant: "nav" | "tab";
   counts: NavCounts | null;
+  preload: boolean;
   iconsOnly?: boolean;
   onNavigate?: () => void;
 }) {
@@ -154,6 +158,7 @@ function NavLink({
       aria-current={isActive(item, pathname) ? "page" : undefined}
       title={iconsOnly || text !== names.title ? names.title : undefined}
       onClick={onNavigate}
+      preload={preload && pathname !== item.href}
     >
       <Icon />
       <NavLabel text={text} title={names.title} />
@@ -167,12 +172,14 @@ function Sidebar({
   toggle,
   onNavigate,
   counts,
+  preload,
   iconsOnly,
 }: {
   accountMenu: ReactNode;
   toggle?: ReactNode;
   onNavigate?: () => void;
   counts: NavCounts | null;
+  preload: boolean;
   iconsOnly?: boolean;
 }) {
   const t = useT().shell;
@@ -200,6 +207,7 @@ function Sidebar({
                     item={item}
                     variant="nav"
                     counts={counts}
+                    preload={preload}
                     iconsOnly={iconsOnly}
                     onNavigate={onNavigate}
                   />
@@ -298,6 +306,8 @@ export function AdminShell({
   const { theme, toggleTheme } = useAdminTheme();
   const { collapsed, toggleCollapsed } = useSidebarCollapsed();
   const summary = useAdminSummary();
+  // Links that are not on screen (hidden sidebar, closed drawer) do not load.
+  const preload = useFreshPrefetch() === true;
   useListRows();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -372,6 +382,9 @@ export function AdminShell({
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: SHELL_INIT_SCRIPT }}
       />
+      <Suspense fallback={null}>
+        <KeepFresh />
+      </Suspense>
       <a className={styles.skip} href="#admin-main">
         {t.skip}
       </a>
@@ -395,6 +408,7 @@ export function AdminShell({
             </button>
           }
           counts={summary.counts}
+          preload={preload}
           iconsOnly={collapsed}
         />
       </aside>
@@ -420,6 +434,7 @@ export function AdminShell({
           accountMenu={accountMenu(styles.brand)}
           onNavigate={closeDrawer}
           counts={summary.counts}
+          preload={preload}
         />
       </dialog>
 
@@ -495,6 +510,7 @@ export function AdminShell({
             item={item}
             variant="tab"
             counts={summary.counts}
+            preload={preload}
           />
         ))}
       </nav>
