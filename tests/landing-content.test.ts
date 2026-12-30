@@ -21,27 +21,52 @@ test("CTAs point to the existing form routes", () => {
   assert.ok(existsSync(join(root, "src/app/become-a-tutor/page.tsx")));
 });
 
-test("hero uses the approved headline, shortcuts, and trust copy", () => {
+test("the home page uses the approved copy", () => {
   const content = readFileSync(join(landingDir, "content.ts"), "utf8");
   for (const phrase of [
-    "GIA SƯ TIẾNG ANH 1 KÈM 1 · CẦN THƠ",
+    "Gia sư tiếng Anh 1 kèm 1 tại Cần Thơ",
     "Học tiếng Anh",
     "theo nhịp của bạn.",
     "Chia sẻ mục tiêu, lịch học và ngân sách.",
-    "Bạn muốn học gì?",
     "Gửi yêu cầu tìm gia sư",
-    "Xem quy trình",
-    "Phản hồi mọi yêu cầu",
-    "Hồ sơ đã kiểm tra",
-    "Danh tính, chứng chỉ, kinh nghiệm",
-    "Online hoặc trực tiếp tại Cần Thơ",
+    "Từ yêu cầu đến buổi học đầu tiên",
+    "Phản hồi trong 24 giờ",
+    "Hồ sơ gia sư được kiểm tra",
+    "Bạn là người quyết định",
+    "Gia sư không phải trả phí kết nối.",
   ]) {
     assert.ok(content.includes(phrase), `Missing approved copy: ${phrase}`);
   }
-  assert.doesNotMatch(
-    content,
-    /Muốn nói chuyện tự tin 💬|Match gia sư ngay 🔥/,
+});
+
+test("landing copy keeps the formal voice", () => {
+  const content = readFileSync(join(landingDir, "content.ts"), "utf8");
+  assert.doesNotMatch(content, /\b(rep|verify|match|buddy)\b/i);
+  assert.doesNotMatch(content, /(^|\s)nha([\s.,!?"]|$)/m);
+  for (const { file, text } of sources)
+    assert.doesNotMatch(text, /\p{Emoji_Presentation}/u, `${file} has emoji`);
+});
+
+test("the home page and the terms state the same agreed fee", () => {
+  const site = readFileSync(join(root, "src/shared/config/site.ts"), "utf8");
+  assert.match(site, /PUBLIC_CONNECTION_FEE = "50\.000đ"/);
+  for (const file of [
+    "src/features/landing/content.ts",
+    "src/app/terms/page.tsx",
+  ]) {
+    const text = readFileSync(join(root, file), "utf8");
+    assert.match(text, /\{PUBLIC_CONNECTION_FEE\}/, file);
+    assert.match(text, /sau khi( cả)?\s+(cả )?hai bên xác nhận/, file);
+  }
+});
+
+test("every section named in the menus is on the home page", () => {
+  const text = sources.map((source) => source.text).join("\n");
+  const targets = new Set(
+    [...text.matchAll(/"\/#([a-z-]+)"/g)].map((m) => m[1]),
   );
+  assert.ok(targets.size >= 4);
+  for (const id of targets) assert.ok(text.includes(`id="${id}"`), id);
 });
 
 test("legal pages linked from the landing page exist", () => {

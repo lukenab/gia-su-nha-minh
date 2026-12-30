@@ -24,7 +24,7 @@ export function SuccessPanel({
       <h2>{title}</h2>
       <p>{text}</p>
       <div className={styles.code}>
-        <small>MÃ CỦA BẠN</small>
+        <small>Mã của bạn</small>
         <strong>{referenceCode}</strong>
         <span>Vui lòng lưu lại mã này để tiện trao đổi với đội ngũ.</span>
       </div>

@@ -6,7 +6,7 @@
   align-items: center;
   gap: 10px;
   font-size: 14.5px;
-  color: #3f4a66;
+  color: var(--ink);
   cursor: pointer;
 }
 .checkbox input {
@@ -45,7 +45,7 @@
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  border: 1px solid #dde4f3;
+  border: 1px solid var(--field);
   border-radius: 10px;
   background: #fff;
   cursor: pointer;
@@ -55,7 +55,7 @@
   background: var(--primary-soft);
 }
 .scheduleCell:focus-within {
-  outline: 3px solid #7b9aff;
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 .scheduleCell input {
@@ -68,12 +68,11 @@
 .subhead {
   margin: 8px 0 -6px;
   padding-top: 22px;
-  border-top: 1px solid #e3e9f6;
-  color: var(--primary-strong);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 /* ------------------------------ certificates ------------------------------ */
@@ -93,9 +92,9 @@
   align-items: flex-end;
   gap: 12px;
   padding: 14px;
-  border: 1.5px solid #e3e9f6;
+  border: 1px solid var(--rule);
   border-radius: 14px;
-  background: #f8faff;
+  background: #f7faff;
 }
 .certificateRow > div {
   flex: 1 1 160px;
@@ -120,7 +119,7 @@
 }
 .add {
   width: fit-content;
-  border: 1.5px dashed #b9c6ea;
+  border: 1.5px dashed var(--field-strong);
   background: #fff;
   color: var(--primary-strong);
 }
@@ -139,7 +138,7 @@
 .add:focus-visible,
 .remove:focus-visible,
 .edit:focus-visible {
-  outline: 3px solid #7b9aff;
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -158,10 +157,10 @@
   width: 120px;
   height: 120px;
   overflow: hidden;
-  border: 1.5px dashed #c9d4ef;
+  border: 1.5px dashed var(--field-strong);
   border-radius: 16px;
-  background: #f6f8fd;
-  color: #8a94a8;
+  background: #f7faff;
+  color: var(--muted);
   font-size: 13px;
 }
 .photoPreview img {
@@ -177,7 +176,7 @@
 .photoTips {
   margin: 0;
   padding-left: 18px;
-  color: #66718b;
+  color: var(--muted);
   font-size: 13.5px;
   line-height: 1.6;
 }
@@ -198,12 +197,12 @@
 }
 .fileInput:focus-visible + .add,
 .photoActions:has(.fileInput:focus-visible) .add {
-  outline: 3px solid #7b9aff;
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 .counter {
   margin: 6px 0 0;
-  color: #66718b;
+  color: var(--muted);
   font-size: 13px;
   text-align: right;
 }
@@ -230,12 +229,12 @@
   color: var(--ink);
 }
 .reviewTop span {
-  color: #66718b;
+  color: var(--muted);
   font-size: 14px;
 }
 .review {
   padding: 16px 18px;
-  border: 1.5px solid #e3e9f6;
+  border: 1px solid var(--field);
   border-radius: 14px;
 }
 .reviewHead {
@@ -252,7 +251,7 @@
 }
 .edit {
   min-height: 36px;
-  border: 1.5px solid #dde4f3;
+  border: 1px solid var(--field);
   background: #fff;
   color: var(--primary-strong);
 }
@@ -265,11 +264,11 @@
   grid-template-columns: 170px minmax(0, 1fr);
   gap: 4px 14px;
   padding: 8px 0;
-  border-top: 1px solid #eef1f8;
+  border-top: 1px solid var(--rule);
   font-size: 14.5px;
 }
 .review dt {
-  color: #66718b;
+  color: var(--muted);
 }
 .review dd {
   margin: 0;
@@ -293,7 +292,7 @@
 /* Accuracy and verification statement above the submit button. */
 .declaration {
   margin: 0;
-  color: #66718b;
+  color: var(--muted);
   font-size: 13.5px;
   line-height: 1.6;
 }

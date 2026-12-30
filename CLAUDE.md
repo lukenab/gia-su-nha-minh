@@ -214,5 +214,4 @@ Sao chép `.env.example` thành `.env.local` rồi điền giá trị. Không co
 - Trang tìm kiếm (`/admin/search`) chỉ có tiếng Anh.
 - Người học và gia sư chưa tự đóng được tài khoản; nhóm đóng giúp ở trang `/admin/accounts` khi có yêu cầu.
 - Danh sách quản trị viên chỉ xem được trên web; thêm, bớt bằng `ADMIN_ALLOWED_EMAILS` và `scripts/create-admin.mjs`.
-- Trang công khai chưa có nút "Đăng nhập".
 - Kiểu danh sách có chọn dòng (`record-list.tsx` và các file liên quan) không còn trang nào dùng.

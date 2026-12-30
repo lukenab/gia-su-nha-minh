@@ -3,7 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LegalPage } from "@/features/landing/components/legal-page";
-import { PRIVACY_HREF, site } from "@/shared/config/site";
+import {
+  PRIVACY_HREF,
+  PUBLIC_CONNECTION_FEE,
+  site,
+} from "@/shared/config/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -15,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Điều khoản sử dụng" updated="21/10/2026">
+    <LegalPage title="Điều khoản sử dụng" updated="30/12/2026">
       <p>
         Khi sử dụng website hoặc gửi biểu mẫu, bạn đồng ý cung cấp thông tin
         chính xác và tuân thủ các điều khoản dưới đây.
@@ -33,8 +37,12 @@ export default function TermsPage() {
       <p>
         Học phí, lịch học, phương thức thanh toán và các điều kiện liên quan do
         người học và gia sư trao đổi, thống nhất trực tiếp trước khi bắt đầu
-        học. Nếu Gia Sư Nhà Mình áp dụng bất kỳ khoản phí dịch vụ nào, thông tin
-        sẽ được thông báo rõ trước khi bạn đồng ý sử dụng.
+        học.
+      </p>
+      <p>
+        Người học trả phí kết nối {PUBLIC_CONNECTION_FEE} một lần, sau khi cả
+        hai bên xác nhận sẽ học. Gia sư không phải trả phí kết nối. Mọi thay đổi
+        về mức phí sẽ được thông báo rõ trước khi bạn đồng ý sử dụng.
       </p>
 
       <h2>3. Trách nhiệm của người gửi thông tin</h2>

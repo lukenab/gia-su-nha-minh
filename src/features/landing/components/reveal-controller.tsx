@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useReducedMotion } from "@/features/landing/hooks/use-reduced-motion";
 
 /**
- * Enables blur/fade-in reveals for elements marked with `data-reveal`.
+ * Marks `data-reveal` elements with `data-in` once they scroll into view.
  * Content stays visible without JavaScript or with reduced motion, because
  * the hidden starting state only applies once `data-motion="on"` is set.
  */
@@ -29,7 +29,7 @@ export function RevealController({ rootId }: { rootId: string }) {
           }
         }
       },
-      { rootMargin: "0px 0px -12% 0px", threshold: 0.15 },
+      { rootMargin: "0px 0px -10% 0px", threshold: 0.12 },
     );
     root
       .querySelectorAll("[data-reveal]:not([data-in])")

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-import { ArrowUpRight, Check } from "@/features/landing/components/icons";
+import { PaperPlane } from "@/features/landing/components/art";
+import { ArrowRight, Check } from "@/features/landing/components/icons";
 
 import styles from "./form.module.css";
 
@@ -22,13 +23,12 @@ type WizardProps = {
   onNext: () => void;
   submitting: boolean;
   submitLabel: string;
-  submitNote?: string;
   formError?: string;
   children: React.ReactNode;
 };
 
 /**
- * Multi-step form frame: progress indicator, step heading and navigation.
+ * Multi-step form on a notebook sheet: progress indicator, step heading and navigation.
  * Moving between steps focuses the new heading so keyboard and screen reader
  * users land at the start of the step.
  */
@@ -40,7 +40,6 @@ export function Wizard({
   onNext,
   submitting,
   submitLabel,
-  submitNote,
   formError,
   children,
 }: WizardProps) {
@@ -68,6 +67,7 @@ export function Wizard({
         onNext();
       }}
     >
+      <PaperPlane className={styles.plane} />
       <ol className={styles.progress} aria-label="Tiến độ">
         {steps.map((item, index) => (
           <li
@@ -86,23 +86,11 @@ export function Wizard({
           </li>
         ))}
       </ol>
-      <div
-        className={styles.progressBar}
-        role="progressbar"
-        aria-label="Tiến độ hoàn thành"
-        aria-valuemin={1}
-        aria-valuemax={steps.length}
-        aria-valuenow={current + 1}
-        aria-valuetext={`Bước ${current + 1} trên ${steps.length}`}
-      >
-        <span style={{ width: `${((current + 1) / steps.length) * 100}%` }} />
-      </div>
-
       <div className={styles.stepHead}>
-        <small>
-          Bước {current + 1}/{steps.length}
-        </small>
         <h2 ref={heading} tabIndex={-1}>
+          <span className={styles.srOnly}>
+            Bước {current + 1}/{steps.length}:{" "}
+          </span>
           {step.title}
         </h2>
         <p>{step.description}</p>
@@ -118,10 +106,6 @@ export function Wizard({
         </p>
       )}
 
-      {isLast && submitNote && (
-        <p className={styles.submitNote}>{submitNote}</p>
-      )}
-
       <div className={styles.nav}>
         {current > 0 ? (
           <button type="button" className={styles.back} onClick={onBack}>
@@ -132,7 +116,7 @@ export function Wizard({
         )}
         <button type="submit" className={styles.next} disabled={submitting}>
           {submitting ? "Đang gửi…" : isLast ? submitLabel : "Tiếp tục"}
-          {!submitting && <ArrowUpRight />}
+          {!submitting && <ArrowRight />}
         </button>
       </div>
     </form>

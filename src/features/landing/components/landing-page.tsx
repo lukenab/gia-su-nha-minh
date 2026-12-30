@@ -1,23 +1,29 @@
 import { Audience } from "./audience";
+import { Commitments } from "./commitments";
 import { Faq } from "./faq";
 import { FinalCta } from "./final-cta";
 import { Hero } from "./hero";
 import { Journey } from "./journey";
-import { Manifesto } from "./manifesto";
-import { ScrollProgress } from "./scroll-progress";
-import { Showcase } from "./showcase";
+import styles from "./landing.module.css";
+import { RevealController } from "./reveal-controller";
 import { SiteShell } from "./site-shell";
+
+const HOME_ID = "trang-chu";
 
 export function LandingPage() {
   return (
-    <SiteShell before={<ScrollProgress />}>
-      <Hero />
-      <Manifesto />
-      <Journey />
-      <Showcase />
-      <Audience />
-      <Faq />
-      <FinalCta />
+    <SiteShell>
+      <RevealController rootId={HOME_ID} />
+      <div id={HOME_ID} className={styles.home}>
+        <Hero />
+        <Journey />
+        <Commitments />
+        <Audience />
+        <div className={styles.grid}>
+          <Faq />
+          <FinalCta />
+        </div>
+      </div>
     </SiteShell>
   );
 }

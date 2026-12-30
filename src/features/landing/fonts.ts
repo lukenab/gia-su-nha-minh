@@ -1,17 +1,10 @@
 import localFont from "next/font/local";
 
 /*
- * Self-hosted fonts for the landing page only. Files were subset to Latin,
+ * Self-hosted font for the public pages. Files were subset to Latin,
  * Latin Extended and Vietnamese (SIL Open Font License, Google Fonts).
  * Loaded locally so builds do not depend on network access.
  */
-export const displayFont = localFont({
-  src: "./fonts/SpaceGrotesk-Variable.woff2",
-  weight: "300 700",
-  variable: "--landing-font-display",
-  display: "swap",
-});
-
 export const bodyFont = localFont({
   src: [
     { path: "./fonts/BeVietnamPro-Regular.woff2", weight: "400" },
