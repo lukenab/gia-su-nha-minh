@@ -6,7 +6,7 @@ import {
   AuthFrame,
   AuthPreferences,
 } from "@/features/admin-auth/components/auth-frame";
-import { adminFontVariables } from "@/features/admin/fonts";
+import { brandFont } from "@/features/admin/fonts";
 import { AdminLocaleProvider } from "@/features/admin/i18n/client";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";
@@ -21,7 +21,7 @@ export async function PortalLayout({ children }: { children: ReactNode }) {
   const locale = await getAdminLocale();
   const t = adminMessages[locale].account;
   return (
-    <div className={adminFontVariables}>
+    <div className={brandFont.variable}>
       <AdminLocaleProvider locale={locale}>
         <AuthFrame className={styles.page}>
           <a className={styles.skip} href="#main">

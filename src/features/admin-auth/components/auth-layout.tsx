@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
-import { adminFontVariables } from "@/features/admin/fonts";
+import { brandFont } from "@/features/admin/fonts";
 import { AdminLocaleProvider } from "@/features/admin/i18n/client";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";
@@ -25,7 +25,7 @@ export async function AuthLayout({
   const locale = await getAdminLocale();
   const t = adminMessages[locale].auth;
   return (
-    <div className={adminFontVariables}>
+    <div className={brandFont.variable}>
       <AdminLocaleProvider locale={locale}>
         <AuthFrame>
           <NotebookArt notes={t.notes} />

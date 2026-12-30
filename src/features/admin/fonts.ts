@@ -1,20 +1,78 @@
 import localFont from "next/font/local";
 
 /*
- * Be Vietnam Pro (SIL Open Font License) for the admin area. Uses the same
- * self-hosted files as the public site (see features/landing/fonts.ts), so
- * no extra font files are stored and builds do not depend on network access.
+ * Two typefaces, both under the SIL Open Font License and self-hosted so
+ * builds do not depend on network access:
+ * - Inter for the admin pages.
+ * - Be Vietnam Pro for the brand name, the sign-in pages and the learner and
+ *   tutor pages, from the same files as the public site.
  */
-export const adminFont = localFont({
+export const brandFont = localFont({
   src: [
     { path: "../landing/fonts/BeVietnamPro-Regular.woff2", weight: "400" },
     { path: "../landing/fonts/BeVietnamPro-Medium.woff2", weight: "500" },
     { path: "../landing/fonts/BeVietnamPro-SemiBold.woff2", weight: "600" },
     { path: "../landing/fonts/BeVietnamPro-Bold.woff2", weight: "700" },
   ],
-  variable: "--admin-font",
+  variable: "--brand-font",
   display: "swap",
 });
 
-/** Class name that defines the font variable; put it on the admin root. */
-export const adminFontVariables = adminFont.variable;
+/*
+ * Inter comes as three subsets. They are separate families listed in order in
+ * `--body` (admin.module.css) and in toast.module.css; `unicode-range` makes
+ * the browser use each file only for its own letters.
+ */
+const interLatin = localFont({
+  src: "./fonts/Inter-Latin.woff2",
+  weight: "100 900",
+  variable: "--inter-latin",
+  display: "swap",
+  fallback: [],
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
+});
+
+const interVietnamese = localFont({
+  src: "./fonts/Inter-Vietnamese.woff2",
+  weight: "100 900",
+  variable: "--inter-vietnamese",
+  display: "swap",
+  fallback: [],
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB",
+    },
+  ],
+});
+
+const interLatinExt = localFont({
+  src: "./fonts/Inter-LatinExt.woff2",
+  weight: "100 900",
+  variable: "--inter-latin-ext",
+  display: "swap",
+  preload: false,
+  fallback: [],
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    },
+  ],
+});
+
+/** Class names that define the Inter variables; put them on the admin root. */
+export const adminFontVariables = [interLatin, interVietnamese, interLatinExt]
+  .map((font) => font.variable)
+  .join(" ");
