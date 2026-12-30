@@ -6,6 +6,7 @@ import { ActivateForm } from "@/features/accounts/components/activate-form";
 import { inspectInvite } from "@/features/accounts/server/accounts";
 import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import { AuthLayout } from "@/features/admin-auth/components/auth-layout";
+import { AuthNotice } from "@/features/admin-auth/components/auth-notice";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { GoogleSignIn } from "@/features/admin-auth/components/google-sign-in";
 import { googleIsConfigured } from "@/features/admin-auth/server/session";
@@ -61,7 +62,11 @@ export default async function ActivatePage({
     typeof params.error === "string" ? errors[params.error] : undefined;
   return (
     <AuthLayout title={t.title} description={t.description[invite.role]}>
-      {error && <AuthAlert tone="error">{error}</AuthAlert>}
+      {error && (
+        <AuthNotice tone="error" title={t.failed}>
+          {error}
+        </AuthNotice>
+      )}
       <dl className={styles.facts}>
         <div>
           <dt>{t.role}</dt>

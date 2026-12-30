@@ -19,6 +19,8 @@ const vi = {
     together: "cùng nhau",
   },
   login: {
+    failed: "Chưa đăng nhập được",
+    done: "Hoàn tất",
     title: "Đăng nhập",
     description: "Dành cho người học, gia sư và quản trị viên.",
     password: "Mật khẩu",
@@ -45,6 +47,7 @@ const vi = {
       "Chưa hỗ trợ đăng nhập bằng Google. Vui lòng dùng email và mật khẩu.",
   },
   forgot: {
+    failed: "Chưa gửi được liên kết",
     title: "Quên mật khẩu",
     description: "Nhập email của tài khoản để nhận liên kết đặt mật khẩu mới.",
     submit: "Gửi liên kết",
@@ -55,6 +58,7 @@ const vi = {
     again: "gửi lại",
   },
   reset: {
+    failed: "Chưa lưu được mật khẩu",
     title: "Đặt mật khẩu mới",
     firstTitle: "Tạo mật khẩu",
     description:
@@ -72,6 +76,7 @@ const vi = {
     requestNew: "Yêu cầu liên kết mới",
   },
   activate: {
+    failed: "Chưa kích hoạt được",
     title: "Kích hoạt tài khoản",
     description: {
       learner:
@@ -133,6 +138,8 @@ const en: typeof vi = {
     together: "with each other",
   },
   login: {
+    failed: "Could not sign in",
+    done: "Done",
     title: "Sign in",
     description: "For learners, tutors and administrators.",
     password: "Password",
@@ -159,6 +166,7 @@ const en: typeof vi = {
       "Signing in with Google is not available. Use your email and password.",
   },
   forgot: {
+    failed: "Link not sent",
     title: "Forgot password",
     description:
       "Enter your account email to receive a link for a new password.",
@@ -170,6 +178,7 @@ const en: typeof vi = {
     again: "send it again",
   },
   reset: {
+    failed: "Password not saved",
     title: "Set a new password",
     firstTitle: "Set up your password",
     description:
@@ -187,6 +196,7 @@ const en: typeof vi = {
     requestNew: "Request a new link",
   },
   activate: {
+    failed: "Not activated yet",
     title: "Activate your account",
     description: {
       learner:

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
 import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
+import { AuthToast } from "@/features/admin-auth/components/auth-toast";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { authErrorText } from "@/features/admin/i18n/auth-errors";
 import { useT } from "@/features/admin/i18n/client";
@@ -68,9 +69,9 @@ export function ForgotPasswordForm() {
     <>
       <form className={styles.form} onSubmit={submit}>
         {error && (
-          <AuthAlert tone="error">
+          <AuthToast tone="error" title={t.failed} onClose={() => setError("")}>
             {authErrorText(error, auth.errors)}
-          </AuthAlert>
+          </AuthToast>
         )}
         <div className={styles.field}>
           <label className={styles.label} htmlFor={`${id}-email`}>
@@ -88,6 +89,7 @@ export function ForgotPasswordForm() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             disabled={busy}
+            aria-invalid={error ? true : undefined}
           />
         </div>
         <button

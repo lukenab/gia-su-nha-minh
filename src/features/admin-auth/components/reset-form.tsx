@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 
-import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
+import { AuthToast } from "@/features/admin-auth/components/auth-toast";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { PasswordInput } from "@/features/admin-auth/components/password-input";
 import { authErrorText } from "@/features/admin/i18n/auth-errors";
@@ -53,7 +53,9 @@ export function ResetPasswordForm({
   return (
     <form className={styles.form} onSubmit={submit}>
       {error && (
-        <AuthAlert tone="error">{authErrorText(error, auth.errors)}</AuthAlert>
+        <AuthToast tone="error" title={t.failed} onClose={() => setError("")}>
+          {authErrorText(error, auth.errors)}
+        </AuthToast>
       )}
       {needsName && (
         <div className={styles.field}>

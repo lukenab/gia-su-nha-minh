@@ -499,59 +499,98 @@ html:has(.page[data-theme="dark"]) body {
   background: var(--primary-soft);
   color: var(--primary-strong);
 }
-.notice {
+/* Message at the top right, under the language and theme buttons. */
+.toast {
+  position: fixed;
+  top: 92px;
+  right: max(40px, env(safe-area-inset-right));
+  z-index: 5;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 22px;
-  padding: 12px 10px 12px 14px;
-  border: 1px solid;
-  border-radius: 12px;
+  gap: 12px;
+  width: 380px;
+  padding: 14px 10px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--sheet);
+  box-shadow: 0 14px 40px rgb(20 40 90 / 18%);
   font-size: 14px;
   line-height: 1.5;
+  text-align: left;
+  animation: toast-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.notice p {
-  flex: 1;
-  margin: 0;
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
 }
-.notice > svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-}
-.notice button {
+.toastIcon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-top: -3px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.7;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--good-soft);
+  color: var(--good);
 }
-.notice button:hover {
-  background: var(--hover);
-  opacity: 1;
-}
-.notice button svg {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-.noticeError {
-  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+.toast[data-tone="error"] .toastIcon {
   background: var(--danger-soft);
   color: var(--danger);
 }
-.noticeOk {
-  border-color: color-mix(in srgb, var(--good) 28%, transparent);
-  background: var(--good-soft);
-  color: var(--good);
+.toastIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.toast > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toast strong {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.toast p {
+  margin: 0;
+  color: var(--muted);
+}
+.toast button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.toast button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.toast button svg {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 640px) {
+  .toast {
+    top: 76px;
+    right: 14px;
+    left: 14px;
+    width: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
 }
 @media (max-width: 480px) {
   .page {

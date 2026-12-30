@@ -57,8 +57,16 @@ export default async function LoginPage({
 
   return (
     <AuthLayout title={t.title} description={t.description}>
-      {error && <AuthNotice tone="error">{error}</AuthNotice>}
-      {notice && <AuthNotice tone="ok">{notice}</AuthNotice>}
+      {error && (
+        <AuthNotice tone="error" title={t.failed}>
+          {error}
+        </AuthNotice>
+      )}
+      {notice && (
+        <AuthNotice tone="ok" title={t.done}>
+          {notice}
+        </AuthNotice>
+      )}
 
       {!adminIsConfigured() ? (
         <AuthAlert tone="info">{t.notConfigured}</AuthAlert>
