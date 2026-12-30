@@ -13,7 +13,7 @@ import styles from "./landing.module.css";
 
 export function LandingFooter() {
   return (
-    <footer className={`${styles.theme} ${styles.footer}`}>
+    <footer className={styles.footer}>
       <div className={`${styles.shell} ${styles.footerGrid}`}>
         <div className={styles.footerBrand}>
           <BrandLogo />

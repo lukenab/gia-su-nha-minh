@@ -14,7 +14,7 @@ export function LandingPage() {
   return (
     <SiteShell>
       <RevealController rootId={HOME_ID} />
-      <div id={HOME_ID} className={`${styles.theme} ${styles.home}`}>
+      <div id={HOME_ID} className={styles.home}>
         <Hero />
         <Journey />
         <Commitments />

@@ -102,6 +102,7 @@ export function ChoiceGroup(props: SingleProps | MultiProps) {
       <div
         className={variant === "chips" ? styles.chips : styles.cards}
         data-columns={columns}
+        data-multiple={props.multiple ? true : undefined}
       >
         {options.map((option) => (
           <label

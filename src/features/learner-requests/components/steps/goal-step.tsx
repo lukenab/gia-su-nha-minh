@@ -26,7 +26,7 @@ export function GoalStep({ s, errors, set }: StepProps) {
       />
       <ChoiceGroup
         id="lr-currentLevel"
-        className={styles.learnerLevelGroup}
+
         legend="Trình độ hiện tại của bạn"
         required
         variant="chips"

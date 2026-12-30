@@ -37,7 +37,7 @@ export function BasicsStep({ s, errors, set }: StepProps) {
         <TextField
           id="ta-email"
           label="Email"
-          hint="Dùng để gửi thông báo chính thức về hồ sơ."
+          hint="Dùng để gửi thông báo về hồ sơ."
           type="email"
           inputMode="email"
           autoComplete="email"

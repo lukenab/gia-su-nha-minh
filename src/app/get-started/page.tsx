@@ -30,16 +30,16 @@ export default async function GetStartedPage({
           text="Chia sẻ mục tiêu, lịch học và ngân sách dự kiến. Đội ngũ Gia Sư Nhà Mình sẽ xem xét yêu cầu và liên hệ để hỗ trợ bạn tìm gia sư phù hợp."
           points={[
             {
-              title: "Liên hệ trong 24 giờ",
-              text: "Đội ngũ xác nhận nhu cầu qua kênh liên hệ bạn chọn.",
+              title: "Phản hồi trong 24 giờ",
+              text: "Đội ngũ liên hệ qua kênh bạn chọn để xác nhận nhu cầu.",
             },
             {
-              title: "Hồ sơ được xem xét",
-              text: "Nhà Mình xem xét thông tin và tài liệu do gia sư cung cấp trước khi giới thiệu.",
+              title: "Hồ sơ gia sư được kiểm tra",
+              text: "Danh tính, chứng chỉ và kinh nghiệm được kiểm tra trước khi giới thiệu.",
             },
             {
-              title: "Bạn chủ động lựa chọn",
-              text: "Trao đổi về cách học, lịch học và học phí trước khi quyết định bắt đầu.",
+              title: "Bạn là người quyết định",
+              text: "Bạn trao đổi trực tiếp với gia sư trước khi đồng ý học.",
             },
           ]}
         />

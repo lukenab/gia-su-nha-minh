@@ -1,4 +1,4 @@
-import { bodyFont, displayFont } from "@/features/landing/fonts";
+import { bodyFont } from "@/features/landing/fonts";
 
 import { AdminShortcut } from "./admin-shortcut";
 import { LandingFooter } from "./landing-footer";
@@ -19,9 +19,7 @@ export function SiteShell({
   mainClassName?: string;
 }) {
   return (
-    <div
-      className={`${displayFont.variable} ${bodyFont.variable} ${styles.page}`}
-    >
+    <div className={`${bodyFont.variable} ${styles.page}`}>
       <a className={styles.skipLink} href="#noi-dung">
         Bỏ qua để đến nội dung chính
       </a>

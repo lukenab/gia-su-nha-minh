@@ -22,11 +22,6 @@ function Base({ children, ...props }: IconProps) {
   );
 }
 
-export const ArrowUpRight = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M7 17 17 7M8 7h9v9" />
-  </Base>
-);
 export const ArrowRight = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 12h14M13 6l6 6-6 6" />

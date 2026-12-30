@@ -28,7 +28,7 @@ export function LandingHeader() {
   }, [open]);
 
   return (
-    <header className={`${styles.theme} ${styles.header}`}>
+    <header className={styles.header}>
       <div className={`${styles.shell} ${styles.headerInner}`}>
         <BrandLogo />
         <nav className={styles.navLinks} aria-label="Điều hướng trang chủ">

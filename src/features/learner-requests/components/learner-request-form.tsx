@@ -82,7 +82,6 @@ export function LearnerRequestForm({ initialGoal }: { initialGoal?: string }) {
       onNext={next}
       submitting={submitting}
       submitLabel="Gửi yêu cầu"
-      submitNote="Không cần tạo tài khoản để gửi yêu cầu."
       formError={formError}
     >
       {step === 0 && <GoalStep {...stepProps} />}
