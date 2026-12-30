@@ -65,7 +65,7 @@ export function Breadcrumb({
         {group && (
           <li className={styles.crumbGroup}>
             {group}
-            <ChevronRightIcon size={15} />
+            <ChevronRightIcon size={13} />
           </li>
         )}
         <li className={styles.crumbPage}>
@@ -79,7 +79,7 @@ export function Breadcrumb({
         </li>
         {records.map(({ label: name, href }) => (
           <li key={href ?? "current"} className={styles.crumbRecord}>
-            <ChevronRightIcon size={15} />
+            <ChevronRightIcon size={13} />
             {href ? (
               <Link href={href}>{name}</Link>
             ) : (
