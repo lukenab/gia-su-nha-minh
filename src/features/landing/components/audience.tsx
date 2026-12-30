@@ -21,7 +21,7 @@ export function Audience() {
             <li key={group.title} data-reveal>
               <h3>{group.title}</h3>
               <p>{group.text}</p>
-              <Link className={styles.link} href={group.href}>
+              <Link className={styles.link} href={group.href} prefetch>
                 {group.cta} <ArrowRight />
               </Link>
             </li>

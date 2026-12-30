@@ -24,7 +24,11 @@ export function FinalCta() {
             </h2>
             <p>{finalCta.text}</p>
             <div className={styles.actions}>
-              <Link className={styles.button} href={LEARNER_REQUEST_HREF}>
+              <Link
+                className={styles.button}
+                href={LEARNER_REQUEST_HREF}
+                prefetch
+              >
                 {requestCta}
               </Link>
               <FacebookLink
