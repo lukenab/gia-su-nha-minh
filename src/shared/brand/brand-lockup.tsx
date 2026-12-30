@@ -1,4 +1,4 @@
-import { brandFont } from "@/features/admin/fonts";
+import { brandFont } from "@/shared/brand/font";
 
 import styles from "./brand-lockup.module.css";
 

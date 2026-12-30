@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
-import { brandFont } from "@/features/admin/fonts";
+import { brandFont } from "@/shared/brand/font";
 import { AdminLocaleProvider } from "@/features/admin/i18n/client";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";

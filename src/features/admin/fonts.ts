@@ -1,25 +1,12 @@
 import localFont from "next/font/local";
 
 /*
- * Two typefaces, both under the SIL Open Font License and self-hosted so
- * builds do not depend on network access:
- * - Inter for the admin pages.
- * - Be Vietnam Pro for the brand name, the sign-in pages and the learner and
- *   tutor pages, from the same files as the public site.
- */
-export const brandFont = localFont({
-  src: [
-    { path: "../landing/fonts/BeVietnamPro-Regular.woff2", weight: "400" },
-    { path: "../landing/fonts/BeVietnamPro-Medium.woff2", weight: "500" },
-    { path: "../landing/fonts/BeVietnamPro-SemiBold.woff2", weight: "600" },
-    { path: "../landing/fonts/BeVietnamPro-Bold.woff2", weight: "700" },
-  ],
-  variable: "--brand-font",
-  display: "swap",
-});
-
-/*
- * Inter comes as three subsets. They are separate families listed in order in
+ * Inter for the admin pages, under the SIL Open Font License and self-hosted
+ * so builds do not depend on network access. Next.js preloads every font of
+ * this file on each page that imports it, so the brand font has its own file
+ * (shared/brand/font.ts) and public pages do not download Inter.
+ *
+ * It comes as three subsets. They are separate families listed in order in
  * `--body` (admin.module.css) and in toast.module.css; `unicode-range` makes
  * the browser use each file only for its own letters.
  */
