@@ -82,20 +82,18 @@ async function AccountPanel() {
             t.method.last(formatDateTime(account.lastLoginAt))
           }
         >
-          <span className={styles.rowValue}>
-            {identity.method === "password"
-              ? t.method.password
-              : t.method.local}
-          </span>
+          <span className={styles.rowValue}>{t.method[account.method]}</span>
         </SettingRow>
-        <PasswordForm
-          email={account.email}
-          changedAt={
-            account.passwordUpdatedAt
-              ? formatDateTime(account.passwordUpdatedAt)
-              : null
-          }
-        />
+        {account.hasPassword && (
+          <PasswordForm
+            email={account.email}
+            changedAt={
+              account.passwordUpdatedAt
+                ? formatDateTime(account.passwordUpdatedAt)
+                : null
+            }
+          />
+        )}
       </SettingsCard>
     </>
   );

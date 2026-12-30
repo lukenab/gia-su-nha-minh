@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
+import { passwordProblem } from "../src/features/admin-auth/server/password.ts";
 import {
   parseThemePreference,
   resolveTheme,
@@ -10,6 +11,7 @@ import {
   SIDEBAR_KEY,
   THEME_KEY,
 } from "../src/features/admin/components/shell-preferences.ts";
+import { authErrorText } from "../src/features/admin/i18n/auth-errors.ts";
 import {
   adminLocaleCookie,
   parseAdminLocale,
@@ -35,7 +37,7 @@ test("language: Vietnamese unless a known language is stored", () => {
 test("language cookie: admin only, one year, Secure only on https", () => {
   assert.equal(
     adminLocaleCookie("en", true),
-    "gsnm-admin-lang=en; Path=/admin; Max-Age=31536000; SameSite=Lax; Secure",
+    "gsnm-admin-lang=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure",
   );
   assert.ok(!adminLocaleCookie("vi", false).includes("Secure"));
 });
@@ -87,6 +89,29 @@ test("display choices fall back to the defaults and shape the overview address",
   );
 });
 
+test("sign-in errors are shown in the chosen language", () => {
+  const { errors } = adminMessages.vi.auth;
+  const text = (error?: string) => authErrorText(error, errors);
+  assert.equal(text("The email or password is incorrect."), errors.wrong);
+  assert.match(
+    text(
+      "Too many failed sign-ins. Try again in 12 minutes or reset your password.",
+    ),
+    /sau 12 phút/,
+  );
+  assert.equal(text(passwordProblem("ngắn")!), errors.tooShort);
+  assert.equal(text(passwordProblem("a".repeat(129))!), errors.tooLong);
+  assert.equal(text(passwordProblem("1".repeat(12))!), errors.tooEasy);
+  assert.equal(
+    text(passwordProblem("xin chào tra 2026", "tra@example.com")!),
+    errors.containsEmail,
+  );
+  assert.equal(text("This account is suspended."), errors.suspended);
+  assert.equal(text("network"), errors.network);
+  for (const unknown of [undefined, "Something else"])
+    assert.equal(text(unknown), errors.unavailable);
+});
+
 test("avatar letters come from the first and last word", () => {
   assert.equal(initialsOf("Nguyễn Thanh Trà"), "NT");
   assert.equal(initialsOf(" trà "), "TR");
@@ -95,6 +120,7 @@ test("avatar letters come from the first and last word", () => {
 test("only translated pages get a header title and the chosen language", () => {
   assert.equal(convertedPage("/admin/settings"), "settings");
   assert.equal(convertedPage("/admin"), "overview");
+  assert.equal(convertedPage("/admin/accounts/abc"), "accounts");
   for (const path of ["/admin/search", "/admin/settings/x"])
     assert.equal(convertedPage(path), null);
 });

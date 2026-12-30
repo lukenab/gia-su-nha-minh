@@ -252,6 +252,13 @@
   color: var(--danger);
   font-size: var(--text-sm);
 }
+/* Plain information above a table, in place of the toolbar. */
+.info {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 .notice a {
   font-weight: 600;
   text-decoration: underline;
@@ -374,6 +381,10 @@
   font-weight: 500;
   white-space: nowrap;
 }
+/* A role is one short label: it never breaks over two lines on a phone. */
+.tag.role {
+  white-space: nowrap;
+}
 .tagBlue {
   background: var(--tag-blue-soft);
   color: var(--tag-blue);
@@ -481,20 +492,6 @@
 }
 .pager > p {
   margin-right: auto;
-}
-.pageSize {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.pageSize select {
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
 }
 .pageNav {
   display: inline-flex;

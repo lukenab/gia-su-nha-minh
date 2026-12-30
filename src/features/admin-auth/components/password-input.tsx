@@ -3,6 +3,8 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 
+import { useT } from "@/features/admin/i18n/client";
+
 import styles from "./auth.module.css";
 
 /** Password field with show/hide and a Caps Lock warning. */
@@ -27,6 +29,7 @@ export function PasswordInput({
   autoFocus?: boolean;
   placeholder?: string;
 }) {
+  const t = useT().auth;
   const [visible, setVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const checkCaps = (event: KeyboardEvent<HTMLInputElement>) =>
@@ -57,7 +60,7 @@ export function PasswordInput({
           type="button"
           className={styles.reveal}
           onClick={() => setVisible((current) => !current)}
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? t.hidePassword : t.showPassword}
           aria-pressed={visible}
           disabled={disabled}
         >
@@ -66,7 +69,7 @@ export function PasswordInput({
       </div>
       {capsLock && (
         <p className={styles.caps} role="status">
-          Caps Lock is on.
+          {t.capsLock}
         </p>
       )}
     </>

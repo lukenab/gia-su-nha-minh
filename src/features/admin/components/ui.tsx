@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { FileSearch, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
+import type { AccountState } from "@/features/accounts/manage";
 import type { AdminLocale } from "@/features/admin/i18n/locale";
 import type { Paged } from "@/features/admin/types";
 
@@ -108,6 +109,40 @@ export function StatusBadge({
     <span className={styles.status}>
       <StatusIcon step={steps[kind][value] ?? "stopped"} />
       {statusLabel(kind, value, statusLabelSet(locale))}
+    </span>
+  );
+}
+
+const accountSteps: Record<AccountState, StatusStep> = {
+  needs: "new",
+  waiting: "progress",
+  active: "done",
+  suspended: "stopped",
+};
+
+/** State of a learner or tutor account, with what it is waiting for. */
+export function AccountBadge({
+  state,
+  hint,
+  late = false,
+  children,
+}: {
+  state: AccountState;
+  hint?: string;
+  late?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span className={styles.statusCell}>
+      <span className={styles.status}>
+        <StatusIcon step={accountSteps[state]} />
+        {children}
+      </span>
+      {hint && (
+        <span className={`${styles.slaText} ${late ? styles.slaOverdue : ""}`}>
+          {hint}
+        </span>
+      )}
     </span>
   );
 }

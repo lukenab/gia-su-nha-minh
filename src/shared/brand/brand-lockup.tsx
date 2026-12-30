@@ -1,4 +1,4 @@
-import { adminFont } from "@/features/admin/fonts";
+import { brandFont } from "@/features/admin/fonts";
 
 import styles from "./brand-lockup.module.css";
 
@@ -12,7 +12,7 @@ export function BrandLockup({
 }) {
   return (
     <span
-      className={`${adminFont.variable} ${styles.lockup}`}
+      className={`${brandFont.variable} ${styles.lockup}`}
       data-tone={tone}
       aria-hidden="true"
     >

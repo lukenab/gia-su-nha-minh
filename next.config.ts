@@ -23,10 +23,22 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/dieu-khoan", destination: "/terms", permanent: true },
-      // Easy-to-guess entry points for the team. They only forward to the
-      // admin area, which still requires a signed-in, allow-listed account.
-      { source: "/login", destination: "/admin/login", permanent: false },
-      { source: "/signin", destination: "/admin/login", permanent: false },
+      // The sign-in pages used to be inside the admin area. The query is kept,
+      // so password links that were already sent still work.
+      { source: "/admin/login", destination: "/login", permanent: false },
+      {
+        source: "/admin/forgot-password",
+        destination: "/forgot-password",
+        permanent: false,
+      },
+      {
+        source: "/admin/reset-password",
+        destination: "/reset-password",
+        permanent: false,
+      },
+      // Easy-to-guess entry points. The admin area still requires a
+      // signed-in, allow-listed account.
+      { source: "/signin", destination: "/login", permanent: false },
       { source: "/dashboard", destination: "/admin", permanent: false },
     ];
   },

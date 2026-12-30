@@ -1,0 +1,177 @@
+/*
+ * What learners and tutors see on their own page. Every query starts from
+ * the records of the signed-in account. The other side's contact details are
+ * only read for connections both sides agreed to, and are gone again when
+ * the connection ends. Internal notes, history and reviews never leave here.
+ */
+import "server-only";
+import type { TutorChange } from "../portal.ts";
+
+import { connectToDatabase } from "../../../shared/server/mongodb.ts";
+import { Connection } from "../../admin/server/connection-model.ts";
+import { currentFeeAmount } from "../../admin/server/settings.ts";
+import { connectionFee } from "../../admin/settings.ts";
+import { LearnerRequest } from "../../learner-requests/server/model.ts";
+import {
+  saveAccepting,
+  saveSchedule,
+} from "../../tutor-applications/server/availability.ts";
+import { TutorApplication } from "../../tutor-applications/server/model.ts";
+
+export type PortalAccount = {
+  role: "learner" | "tutor";
+  records: string[];
+};
+
+/** Both sides agreed, and nobody ended the connection since. */
+const agreed = {
+  confirmedAt: { $ne: null },
+  status: { $in: ["CONFIRMED", "STARTED"] },
+};
+
+type Row = Record<string, unknown>;
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+const list = (value: unknown) =>
+  Array.isArray(value) ? value.map((item) => String(item)) : [];
+const amount = (value: unknown) => (typeof value === "number" ? value : null);
+
+const contactOf = (row: Row) => ({
+  name: text(row.fullName),
+  phone: text(row.phone),
+  email: text(row.email),
+  channel: text(row.preferredChannel),
+});
+
+const needsOf = (row: Row) => ({
+  goal: text(row.goal),
+  level: text(row.currentLevel),
+  format: text(row.format),
+  slots: list(row.availabilitySlots),
+  availability: text(row.availability),
+  budget: amount(row.budgetMax),
+});
+
+const teachingOf = (row: Row) => ({
+  areas: list(row.teachingAreas),
+  otherArea: text(row.otherTeachingArea),
+  experience: text(row.experience),
+  format: text(row.format),
+  slots: list(row.availabilitySlots),
+  fee: amount(row.expectedFee),
+});
+
+async function byId(find: Promise<unknown>) {
+  const rows = (await find) as (Row & { _id: unknown })[];
+  return new Map(rows.map((row) => [String(row._id), row]));
+}
+
+export async function getLearnerPortal(account: PortalAccount) {
+  if (account.role !== "learner") throw new Error("Not a learner account");
+  await connectToDatabase();
+  const [connections, requests, feeAmount] = await Promise.all([
+    Connection.find({ ...agreed, request: { $in: account.records } })
+      .select(
+        "request tutor status statusUpdatedAt confirmedAt paymentStatus feeAmount",
+      )
+      .sort({ confirmedAt: -1 })
+      .lean(),
+    LearnerRequest.find({ _id: { $in: account.records } })
+      .select(
+        "goal currentLevel format availabilitySlots availability budgetMax",
+      )
+      .sort({ createdAt: -1 })
+      .lean(),
+    currentFeeAmount(),
+  ]);
+  const tutors = await byId(
+    TutorApplication.find({ _id: { $in: connections.map((c) => c.tutor) } })
+      .select(
+        "fullName phone email preferredChannel teachingAreas otherTeachingArea experience format availabilitySlots expectedFee",
+      )
+      .lean(),
+  );
+  const needs = new Map(
+    requests.map((request) => [String(request._id), needsOf(request)]),
+  );
+  return {
+    connections: connections.map((connection) => {
+      const tutor = tutors.get(String(connection.tutor));
+      return {
+        id: String(connection._id),
+        started: connection.status === "STARTED",
+        status: String(connection.status),
+        updatedAt: new Date(connection.statusUpdatedAt).toISOString(),
+        paid: connection.paymentStatus === "PAID",
+        fee: connectionFee(connection, { feeAmount }),
+        tutor: tutor ? { ...contactOf(tutor), ...teachingOf(tutor) } : null,
+        needs: needs.get(String(connection.request)) ?? null,
+      };
+    }),
+    /** The latest request, shown when there is no connection. */
+    latestNeeds: requests[0] ? needsOf(requests[0]) : null,
+  };
+}
+
+export async function getTutorPortal(account: PortalAccount) {
+  if (account.role !== "tutor") throw new Error("Not a tutor account");
+  await connectToDatabase();
+  const [tutor, connections] = await Promise.all([
+    TutorApplication.findOne({ _id: { $in: account.records } })
+      .select(
+        "fullName status acceptingStudents teachingAreas otherTeachingArea experience format availabilitySlots expectedFee",
+      )
+      .sort({ createdAt: -1 })
+      .lean(),
+    Connection.find({ ...agreed, tutor: { $in: account.records } })
+      .select("request status")
+      .sort({ confirmedAt: -1 })
+      .lean(),
+  ]);
+  if (!tutor) return null;
+  const learners = await byId(
+    LearnerRequest.find({ _id: { $in: connections.map((c) => c.request) } })
+      .select("fullName phone email preferredChannel goal")
+      .lean(),
+  );
+  return {
+    name: text(tutor.fullName),
+    status: text(tutor.status),
+    approved: tutor.status === "ELIGIBLE",
+    accepting: tutor.acceptingStudents === true,
+    teaching: teachingOf(tutor),
+    learners: connections.flatMap((connection) => {
+      const learner = learners.get(String(connection.request));
+      return learner
+        ? [
+            {
+              id: String(connection._id),
+              status: String(connection.status),
+              goal: text(learner.goal),
+              ...contactOf(learner),
+            },
+          ]
+        : [];
+    }),
+  };
+}
+
+/** Saves a tutor's own choice; false when it changed elsewhere meanwhile. */
+export async function changeOwnAvailability(
+  account: PortalAccount,
+  change: TutorChange,
+) {
+  if (account.role !== "tutor") return false;
+  await connectToDatabase();
+  const tutor = await TutorApplication.findOne({
+    _id: { $in: account.records },
+  })
+    .select("fullName")
+    .sort({ createdAt: -1 })
+    .lean();
+  if (!tutor) return false;
+  const id = String(tutor._id);
+  const approved = { status: "ELIGIBLE" };
+  return "slots" in change
+    ? saveSchedule(id, change, tutor.fullName, approved)
+    : saveAccepting(id, change, tutor.fullName, approved);
+}

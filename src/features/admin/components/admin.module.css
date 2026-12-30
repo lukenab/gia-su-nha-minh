@@ -1,7 +1,7 @@
 /*
  * /admin styles. Scoped with CSS Modules; colours follow the public site
- * (blue and orange from the logo) on a neutral grey palette. The font is Be
- * Vietnam Pro; the dropdown follows the project management system.
+ * (blue and orange from the logo) on a neutral grey palette. The font is
+ * Inter; the dropdown follows the project management system.
  */
 
 .root {
@@ -32,6 +32,10 @@
   --danger: #b4261d;
   --danger-soft: #fdeae8;
   --neutral-soft: #f3f3f1;
+  /* Navigation: names, group headings, icons. The open page uses --ink. */
+  --nav-text: #4a4a4a;
+  --nav-heading: #707070;
+  --nav-icon: #878787;
   /* Status icons: new, in progress, done, stopped. */
   --status-new: #c47600;
   --status-progress: #2d6fd2;
@@ -50,7 +54,9 @@
   --tag-green-soft: #e5f5ec;
   --tag-olive: #575c12;
   --tag-olive-soft: #f3f4da;
-  --body: var(--admin-font), "Segoe UI", Arial, sans-serif;
+  --body:
+    var(--inter-latin), var(--inter-vietnamese), var(--inter-latin-ext),
+    "Segoe UI", Arial, sans-serif;
   --display: var(--body);
   --sidebar: 272px;
   --header-height: 58px;
@@ -278,7 +284,7 @@ html:has(.root[data-theme="dark"]) body {
 }
 .navHeading {
   padding: 14px 11px 6px;
-  color: var(--muted);
+  color: var(--nav-heading);
   font-size: var(--text-sm);
 }
 .navList {
@@ -297,7 +303,7 @@ html:has(.root[data-theme="dark"]) body {
   min-height: 40px;
   padding: 0 8px 0 11px;
   border-radius: 10px;
-  color: var(--ink);
+  color: var(--nav-text);
   font-size: var(--text-lg);
   font-weight: 500;
 }
@@ -317,7 +323,8 @@ html:has(.root[data-theme="dark"]) body {
 .navLink svg,
 .tab svg {
   flex: none;
-  color: var(--muted);
+  color: var(--nav-icon);
+  stroke-width: 1.5;
 }
 .navLink svg {
   width: 20px;
@@ -344,6 +351,9 @@ html:has(.root[data-theme="dark"]) body {
 .tab[aria-current="page"] {
   background: var(--select);
 }
+.navLink:hover,
+.navLink[aria-current="page"],
+.tab[aria-current="page"],
 .navLink:hover svg,
 .navLink[aria-current="page"] svg,
 .tab[aria-current="page"] svg {
@@ -442,7 +452,7 @@ html:has(.root[data-theme="dark"]) body {
   min-width: 0;
   min-height: 50px;
   border-radius: 9px;
-  color: var(--ink);
+  color: var(--nav-text);
   font-size: 11.5px;
   font-weight: 500;
   line-height: 1.4;
@@ -517,11 +527,11 @@ html:has(.root[data-theme="dark"]) body {
 .breadcrumb ol {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-lg);
+  font-size: var(--text-sm);
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -529,14 +539,11 @@ html:has(.root[data-theme="dark"]) body {
   display: flex;
   align-items: center;
   flex: none;
-  gap: 8px;
+  gap: 6px;
   color: var(--muted);
 }
 .breadcrumb svg {
   flex: none;
-}
-.breadcrumb a {
-  font-weight: 500;
 }
 .breadcrumb a:hover {
   color: var(--ink);
@@ -545,7 +552,7 @@ html:has(.root[data-theme="dark"]) body {
 .root .breadcrumb [aria-current="page"] {
   color: var(--ink);
   font-size: inherit;
-  font-weight: 600;
+  font-weight: 500;
   line-height: inherit;
 }
 .breadcrumb .crumbRecord {
@@ -564,8 +571,12 @@ html:has(.root[data-theme="dark"]) body {
 /* Phones: only the page, on two lines if needed; records keep a back link. */
 @media (max-width: 640px) {
   .breadcrumb ol {
+    font-size: var(--text-lg);
     white-space: normal;
     text-wrap: balance;
+  }
+  .root .breadcrumb [aria-current="page"] {
+    font-weight: 600;
   }
   .breadcrumb .crumbRecord {
     display: none;
@@ -1830,6 +1841,9 @@ a.stat:hover {
   --danger: #ffa8a0;
   --danger-soft: #47201d;
   --neutral-soft: #1b1e22;
+  --nav-text: #b9bcc2;
+  --nav-heading: #8f939a;
+  --nav-icon: #868a92;
   --status-new: #f0a53a;
   --status-progress: #5b95ea;
   --status-done: #2fa879;

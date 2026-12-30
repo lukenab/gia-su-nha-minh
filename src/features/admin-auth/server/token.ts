@@ -49,8 +49,12 @@ export function isAllowedEmail(email: string) {
 
 /* ---------------------------- sign-in methods ---------------------------- */
 
+/** Both keys come from the Google Cloud console; without them no button. */
 export function googleIsConfigured() {
-  return false;
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() &&
+    process.env.GOOGLE_CLIENT_SECRET?.trim(),
+  );
 }
 
 /**
@@ -93,6 +97,20 @@ export function displayNameFor(name: unknown, email: string) {
 
 function sign(payload: string, key: string) {
   return createHmac("sha256", key).update(payload).digest("hex");
+}
+
+/**
+ * Signature for a purpose other than the admin session. The purpose is part
+ * of the signed text, so a value made for one use is not valid for another.
+ */
+export function signText(purpose: string, text: string) {
+  const key = secret();
+  return key ? sign(`${purpose}:${text}`, key) : null;
+}
+
+export function sameText(left: string, right: string) {
+  const [a, b] = [Buffer.from(left), Buffer.from(right)];
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 const LOCAL_EMAIL = "local@localhost";
@@ -152,7 +170,7 @@ export function readAdminSession(value?: string): AdminIdentity | null {
   if (method === "local") {
     return localLoginEnabled() ? localIdentity() : null;
   }
-  if (method !== "password") return null;
+  if (method !== "password" && method !== "google") return null;
   const email = normalizeEmail(data.e);
   if (!email || !isAllowedEmail(email)) return null;
   return { email, operator: displayNameFor(data.n, email), method };

@@ -1,0 +1,604 @@
+/* Pages of signed-in learners and tutors. Colours are those of the admin. */
+
+.page {
+  --ink: #1c1e22;
+  --muted: #63666d;
+  --line: #e7e7e4;
+  --line-strong: #d5d5d1;
+  --ground: #f7f7f7;
+  --surface: #fff;
+  --sheet: #fff;
+  --hover: rgb(28 30 34 / 6%);
+  --shadow: 0 1px 2px rgb(20 20 20 / 7%);
+  --primary: #2d6fd2;
+  --primary-strong: #2058b0;
+  --primary-soft: #e9f1fd;
+  --good: #12704a;
+  --good-soft: #e5f5ec;
+  --danger: #b4261d;
+  --status-new: #c47600;
+  --status-progress: #2d6fd2;
+  --status-done: #0f8a5f;
+  --status-stopped: #85888f;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  color-scheme: light;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--brand-font), "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.page[data-theme="dark"] {
+  --ink: #f0f1f3;
+  --muted: #a5a9b2;
+  --line: #2d3138;
+  --line-strong: #434851;
+  --ground: #191b1f;
+  --surface: #21242a;
+  --sheet: #3a3f48;
+  --hover: rgb(255 255 255 / 8%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --primary: #4f8ee8;
+  --primary-strong: #a5c6fb;
+  --primary-soft: #1d2f4b;
+  --good: #83d9ae;
+  --good-soft: #173527;
+  --danger: #ffa8a0;
+  --status-new: #f0a53a;
+  --status-progress: #5b95ea;
+  --status-done: #2fa879;
+  --status-stopped: #8b8f98;
+
+  color-scheme: dark;
+}
+html:has(.page[data-theme="dark"]) body {
+  background: #191b1f;
+}
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+.page :where(h1, h2, h3, p, dl, dd, ol, ul) {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+}
+.page :where(ol, ul) {
+  list-style: none;
+}
+.page :where(a) {
+  color: var(--primary-strong);
+  text-underline-offset: 3px;
+}
+.page :focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.main:focus {
+  outline: none;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.skip {
+  position: absolute;
+  top: -60px;
+  left: 12px;
+  z-index: 3;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--ground);
+}
+.page .skip {
+  color: var(--ground);
+}
+.skip:focus {
+  top: 12px;
+}
+
+/* --------------------------------- header --------------------------------- */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.header > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 1120px;
+  margin: auto;
+  padding: 10px 32px;
+}
+.header > div > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: auto;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.page .button {
+  color: var(--ink);
+}
+.button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--ground);
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.wide {
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* ---------------------------------- page ---------------------------------- */
+
+.main {
+  max-width: 1120px;
+  margin: auto;
+  padding: 30px 32px 48px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.headingIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.headingIcon[data-tone="green"] {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.heading h1 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin-top: 5px;
+  color: var(--muted);
+}
+.chooser {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.chooser a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.chooser a[aria-current] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-weight: 500;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 18px;
+  align-items: start;
+}
+.columns > div {
+  min-width: 0;
+}
+.card {
+  margin-bottom: 18px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.card h2,
+.card h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.note,
+.footnote {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.footnote {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.person {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fee {
+  margin-top: 6px;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.empty {
+  padding: 14px 0 8px;
+}
+.empty h1 {
+  font-size: 18px;
+}
+.empty p {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+/* Label above value, two in a row. */
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 32px;
+  margin-top: 14px;
+}
+.facts > div {
+  min-width: 0;
+}
+.facts > [data-wide] {
+  grid-column: 1 / -1;
+}
+.facts dt,
+.contact dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.facts dd {
+  margin-top: 2px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.contact {
+  margin: 6px 0 -10px;
+}
+.contact > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  min-height: 46px;
+  padding: 10px 0;
+}
+.contact > div + div {
+  border-top: 1px solid var(--line);
+}
+.contact dd {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------- steps --------------------------------- */
+
+.steps {
+  display: flex;
+}
+.steps li {
+  position: relative;
+  flex: 1;
+  padding-right: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.steps li > span {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 9px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+.steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  right: 0;
+  left: 28px;
+  height: 2px;
+  background: var(--line-strong);
+}
+.steps [data-done]:not(:last-child)::before {
+  background: #2d6fd2;
+}
+.steps [data-done] > span {
+  border-color: #2d6fd2;
+  background: #2d6fd2;
+  color: #fff;
+}
+.steps [aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.steps [aria-current] > span {
+  border-color: var(--primary);
+  color: var(--primary-strong);
+}
+.next {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+}
+.page .next {
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.next svg {
+  flex: none;
+  color: var(--primary-strong);
+}
+
+/* ---------------------------------- tutor --------------------------------- */
+
+.learners {
+  margin: 6px 0 -10px;
+}
+.learners li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 0;
+}
+.learners li + li {
+  border-top: 1px solid var(--line);
+}
+.learners li > svg {
+  flex: none;
+  color: var(--muted);
+}
+.learners li > div {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.learners strong {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.learners div span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.learners .reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.reach a {
+  overflow-wrap: anywhere;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.chips button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.chips button:hover {
+  border-color: var(--muted);
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.taking {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 10px;
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--status-stopped);
+  cursor: pointer;
+}
+/* A taller area to press than what is drawn. */
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: -9px 0;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+.switch[aria-checked="true"] {
+  background: #2d6fd2;
+}
+.switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+/* Keeps its line, so the card does not jump when a message appears; part of
+   the line sits in the padding of the card. */
+.saveState {
+  min-height: 21px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.page .saveState {
+  margin: 6px 0 -14px;
+}
+.saveState.problem {
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch::after {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .switch {
+    border: 1px solid ButtonText;
+  }
+  .switch::after {
+    background: ButtonText;
+  }
+  .switch[aria-checked="true"] {
+    background: Highlight;
+  }
+}
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 640px) {
+  .header > div {
+    gap: 6px;
+    padding: 8px 14px;
+  }
+  /* Only the mark fits next to the controls. */
+  .header > div > a {
+    width: 29px;
+    overflow: hidden;
+  }
+  .header .button {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .main {
+    padding: 18px 14px 28px;
+  }
+  .heading {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .headingIcon {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+  }
+  .heading h1 {
+    font-size: 20px;
+  }
+  .card {
+    padding: 18px 16px;
+  }
+  .facts {
+    gap: 14px 16px;
+  }
+  .steps {
+    flex-direction: column;
+  }
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 0 12px;
+  }
+  .steps li:last-child {
+    padding-bottom: 0;
+  }
+  .steps li > span {
+    margin: 0;
+  }
+  .steps li:not(:last-child)::before {
+    top: 28px;
+    right: auto;
+    bottom: 0;
+    left: 13px;
+    width: 2px;
+    height: auto;
+  }
+}

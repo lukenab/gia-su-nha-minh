@@ -33,11 +33,10 @@ import { optionLabels, statusLabelSet } from "@/features/admin/i18n/format";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";
 import { labelOf, tutorFormatLabels } from "@/features/admin/labels";
+import { getDisplayPreferences } from "@/features/admin/server/preferences";
 import { countTutorTabs, listTutors } from "@/features/admin/server/queries";
 import { missingReviews, reviewChecks } from "@/features/admin/server/service";
 import {
-  PAGE_SIZE,
-  PAGE_SIZES,
   TUTOR_STAGES,
   parseTutorListParams,
   type TutorStage,
@@ -58,7 +57,8 @@ export default async function TutorsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requireAdminPage();
-  const params = parseTutorListParams(await searchParams);
+  const { rows } = await getDisplayPreferences();
+  const params = parseTutorListParams(await searchParams, rows);
   const locale = await getAdminLocale();
   const { tutors: t, records, shell } = adminMessages[locale];
   const labels = optionLabels(locale);
@@ -81,7 +81,6 @@ export default async function TutorsPage({
     accepting: params.accepting,
     area: params.area,
     format: params.format,
-    size: params.size === PAGE_SIZE ? undefined : params.size,
   };
   const activeStage =
     params.stage ??
@@ -183,8 +182,7 @@ export default async function TutorsPage({
                 total={data.result.total}
                 page={data.result.page}
                 pages={data.result.pages}
-                size={params.size}
-                sizes={PAGE_SIZES}
+                rows={params.size}
                 noun={[t.noun.one, t.noun.many]}
               />
             }

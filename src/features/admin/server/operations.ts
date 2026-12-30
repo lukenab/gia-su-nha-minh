@@ -17,6 +17,7 @@ import { assertAdminActor } from "../../admin-auth/server/actor.ts";
 import { allowedEmails } from "../../admin-auth/server/token.ts";
 import { AdminUser } from "../../admin-auth/server/user-model.ts";
 import { LearnerRequest } from "../../learner-requests/server/model.ts";
+import { saveAccepting } from "../../tutor-applications/server/availability.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
 import { connectionFee, paymentHistoryText } from "../settings.ts";
 import { Connection } from "./connection-model.ts";
@@ -45,7 +46,8 @@ export async function listOperators(actor: AdminActor) {
   await connectToDatabase();
   const users = await AdminUser.find({
     email: { $in: [...allowedEmails()] },
-    passwordHash: { $ne: null },
+    // People who have an account: a password, or a sign-in with Google.
+    $or: [{ passwordHash: { $ne: null } }, { lastLoginMethod: "google" }],
   })
     .select("email name")
     .lean();
@@ -141,33 +143,7 @@ export async function setAvailability(
   actor: AdminActor,
 ): Promise<ServiceResult> {
   assertAdminActor(actor);
-  await connectToDatabase();
-  const filter =
-    input.expected === null
-      ? { _id: id, acceptingStudents: { $exists: false } }
-      : { _id: id, acceptingStudents: input.expected };
-  const result = await TutorApplication.updateOne(filter, {
-    $set: {
-      acceptingStudents: input.accepting,
-      availabilityUpdatedAt: new Date(),
-      availabilityUpdatedBy: actor.operator,
-    },
-    $push: {
-      statusHistory: {
-        from:
-          input.expected === null
-            ? "Availability not confirmed"
-            : input.expected
-              ? "Taking learners"
-              : "Paused",
-        to: input.accepting ? "Taking learners" : "Paused",
-        at: new Date(),
-        by: actor.operator,
-        note: "Availability updated",
-      },
-    },
-  });
-  return result.matchedCount ? ok() : stale();
+  return (await saveAccepting(id, input, actor.operator)) ? ok() : stale();
 }
 
 export async function confirmParty(

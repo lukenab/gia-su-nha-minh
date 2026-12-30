@@ -61,6 +61,11 @@ export async function getAdminSettings(
   return loadSettingsOnce();
 }
 
+/** The current connection fee, for the page of a learner who owes it. */
+export async function currentFeeAmount() {
+  return (await loadSettingsOnce()).feeAmount;
+}
+
 export async function updateAdminSettings(
   input: z.infer<typeof updateAdminSettingsSchema>,
   actor: AdminActor,

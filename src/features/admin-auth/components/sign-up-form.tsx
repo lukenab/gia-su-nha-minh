@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
-import { AuthAlert } from "@/features/admin-auth/components/auth-layout";
+import { AuthAlert } from "@/features/admin-auth/components/auth-alert";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { GoogleIcon } from "@/features/admin-auth/components/google-icon";
 
@@ -20,7 +20,7 @@ export function SignUpForm() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/password/forgot", {
+      const response = await fetch("/api/auth/password/forgot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -60,7 +60,7 @@ export function SignUpForm() {
           .
         </p>
         <p className={styles.cardFooter}>
-          <Link className={styles.textLink} href="/admin/login">
+          <Link className={styles.textLink} href="/login">
             Quay lại đăng nhập
           </Link>
         </p>
@@ -104,7 +104,7 @@ export function SignUpForm() {
         </button>
       </form>
       <div className={styles.divider}>Hoặc tiếp tục với</div>
-      <form action="/api/admin/auth/google" method="get">
+      <form action="/api/auth/google" method="get">
         <button type="submit" className={`${styles.button} ${styles.outline}`}>
           <GoogleIcon />
           Google
@@ -112,7 +112,7 @@ export function SignUpForm() {
       </form>
       <p className={styles.cardFooter}>
         Đã có tài khoản?{" "}
-        <Link className={styles.textLink} href="/admin/login">
+        <Link className={styles.textLink} href="/login">
           Đăng nhập
         </Link>
       </p>

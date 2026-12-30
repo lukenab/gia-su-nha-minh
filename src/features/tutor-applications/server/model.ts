@@ -84,6 +84,10 @@ const tutorApplicationSchema = new Schema(
     internalNote: { type: String, default: "" },
     internalNoteUpdatedAt: { type: Date, default: null },
     internalNoteUpdatedBy: { type: String, default: "" },
+    // Set when the team closed the account of this person. The record then no
+    // longer counts as waiting for an account.
+    accountClosedAt: { type: Date, default: null },
+    accountClosedBy: { type: String, default: "" },
   },
   { timestamps: true, collection: "tutor_applications" },
 );

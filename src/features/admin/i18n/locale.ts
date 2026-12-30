@@ -1,6 +1,7 @@
 /*
- * Admin display language. The choice is a cookie, so the server already
- * renders the right language; public pages never read it.
+ * Display language of the admin area and the sign-in pages. The choice is a
+ * cookie, so the server already renders the right language; the public site
+ * never reads it.
  */
 import { adminCookie } from "../preferences.ts";
 
@@ -19,7 +20,11 @@ export function parseAdminLocale(
   );
 }
 
-/** Value for `document.cookie`; `secure` must be false on plain http. */
+/**
+ * Value for `document.cookie`; `secure` must be false on plain http. Browsers
+ * send the cookie of the longer path first and Next.js keeps the last one, so
+ * this one also wins over a choice saved earlier with the path /admin.
+ */
 export function adminLocaleCookie(locale: AdminLocale, secure: boolean) {
-  return adminCookie(ADMIN_LOCALE_COOKIE, locale, secure);
+  return adminCookie(ADMIN_LOCALE_COOKIE, locale, secure, "/");
 }

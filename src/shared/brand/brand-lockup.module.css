@@ -5,7 +5,7 @@
   flex: none;
   gap: 10px;
   white-space: nowrap;
-  font-family: var(--admin-font), "Segoe UI", Arial, sans-serif;
+  font-family: var(--brand-font), "Segoe UI", Arial, sans-serif;
   text-align: left;
 }
 .mark {

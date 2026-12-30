@@ -1,5 +1,8 @@
 import type { AdminLocale } from "../locale.ts";
 
+import { account } from "./account.ts";
+import { accounts } from "./accounts.ts";
+import { auth } from "./auth.ts";
 import { connections } from "./connections.ts";
 import { overview } from "./overview.ts";
 import { records } from "./records.ts";
@@ -10,6 +13,7 @@ import { tutors } from "./tutors.ts";
 
 /** One entry per area; each area file holds both languages side by side. */
 export type AdminMessages = {
+  auth: typeof auth.vi;
   shell: typeof shell.vi;
   overview: typeof overview.vi;
   settings: typeof settings.vi;
@@ -17,10 +21,13 @@ export type AdminMessages = {
   requests: typeof requests.vi;
   tutors: typeof tutors.vi;
   connections: typeof connections.vi;
+  account: typeof account.vi;
+  accounts: typeof accounts.vi;
 };
 
 export const adminMessages: Record<AdminLocale, AdminMessages> = {
   vi: {
+    auth: auth.vi,
     shell: shell.vi,
     overview: overview.vi,
     settings: settings.vi,
@@ -28,8 +35,11 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     requests: requests.vi,
     tutors: tutors.vi,
     connections: connections.vi,
+    account: account.vi,
+    accounts: accounts.vi,
   },
   en: {
+    auth: auth.en,
     shell: shell.en,
     overview: overview.en,
     settings: settings.en,
@@ -37,5 +47,7 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     requests: requests.en,
     tutors: tutors.en,
     connections: connections.en,
+    account: account.en,
+    accounts: accounts.en,
   },
 };

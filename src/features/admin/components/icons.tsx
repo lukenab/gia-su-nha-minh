@@ -1,7 +1,8 @@
 /*
  * Admin icons. Path data from Hugeicons Free 4.5.2
  * (https://hugeicons.com), MIT License, Copyright (c) 2025 Hugeicons.
- * SidebarToggleIcon and InfoIcon are drawn for this project.
+ * HomeIcon, RequestsIcon, TutorsIcon, SidebarToggleIcon, InfoIcon, MailIcon
+ * and LockIcon are drawn for this project.
  * Decorative only: the control or link around an icon carries the label.
  */
 import type { ReactNode } from "react";
@@ -36,8 +37,8 @@ function Icon({
 export function HomeIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M3 11.9896V14.5C3 17.7998 3 19.4497 4.02513 20.4749C5.05025 21.5 6.70017 21.5 10 21.5H14C17.2998 21.5 18.9497 21.5 19.9749 20.4749C21 19.4497 21 17.7998 21 14.5V11.9896C21 10.3083 21 9.46773 20.6441 8.74005C20.2882 8.01237 19.6247 7.49628 18.2976 6.46411L16.2976 4.90855C14.2331 3.30285 13.2009 2.5 12 2.5C10.7991 2.5 9.76689 3.30285 7.70242 4.90855L5.70241 6.46411C4.37533 7.49628 3.71179 8.01237 3.3559 8.74005C3 9.46773 3 10.3083 3 11.9896Z" />
-      <path d="M15 21.5V16.5C15 15.0858 15 14.3787 14.5607 13.9393C14.1213 13.5 13.4142 13.5 12 13.5C10.5858 13.5 9.87868 13.5 9.43934 13.9393C9 14.3787 9 15.0858 9 16.5V21.5" />
+      <path d="M10.2 3.6a2.8 2.8 0 0 1 3.6 0l5 4.1A3.2 3.2 0 0 1 20 10.2V17a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 17v-6.8a3.2 3.2 0 0 1 1.2-2.5z" />
+      <path d="M9 15.9c.9.7 1.9 1 3 1s2.1-.3 3-1" />
     </Icon>
   );
 }
@@ -45,9 +46,8 @@ export function HomeIcon(props: IconProps) {
 export function RequestsIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M8 17H16" />
-      <path d="M8 13H12" />
-      <path d="M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5M20 10.6569V14C20 17.7712 20 19.6569 18.8284 20.8284C17.6569 22 15.7712 22 12 22C8.22876 22 6.34315 22 5.17157 20.8284C4 19.6569 4 17.7712 4 14V9.45584C4 6.21082 4 4.58831 4.88607 3.48933C5.06508 3.26731 5.26731 3.06508 5.48933 2.88607C6.58831 2 8.21082 2 11.4558 2C12.1614 2 12.5141 2 12.8372 2.11401C12.9044 2.13772 12.9702 2.165 13.0345 2.19575C13.3436 2.34355 13.593 2.593 14.0919 3.09188L18.8284 7.82843C19.4065 8.40649 19.6955 8.69552 19.8478 9.06306C20 9.4306 20 9.83935 20 10.6569Z" />
+      <path d="M13.5 3h-5A3.5 3.5 0 0 0 5 6.5v11A3.5 3.5 0 0 0 8.5 21h7a3.5 3.5 0 0 0 3.5-3.5v-9z" />
+      <path d="M13.5 3v3A2.5 2.5 0 0 0 16 8.5h3M9 12.7h2.5M9 16.5h6" />
     </Icon>
   );
 }
@@ -55,10 +55,9 @@ export function RequestsIcon(props: IconProps) {
 export function TutorsIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M18.5 7C18.5 9.20914 16.7091 11 14.5 11C12.2909 11 10.5 9.20914 10.5 7C10.5 4.79086 12.2909 3 14.5 3C16.7091 3 18.5 4.79086 18.5 7Z" />
-      <path d="M8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5" />
-      <path d="M14.5 14C9.8125 14 7 16.5 7 19C7 20.1046 7.83947 21 8.875 21H20.125C21.1605 21 22 20.1046 22 19C22 16.5 19.1875 14 14.5 14Z" />
-      <path d="M4 19.9992H3.5C2.67157 19.9992 2 19.2317 2 18.2849C2 16.673 3.27307 15.0612 5.5 14.3613" />
+      <circle cx="9.7" cy="7" r="3.5" />
+      <rect x="3" y="13.5" width="13.4" height="7" rx="3.5" />
+      <path d="M15.3 3.7a3.5 3.5 0 0 1 0 6.6M18.6 13.8a3.5 3.5 0 0 1 0 6.4" />
     </Icon>
   );
 }
@@ -226,6 +225,24 @@ export function SortIcon(props: IconProps) {
       <path d="M17 19L17 4" />
       <path d="M10 6.99998C10 6.99998 7.79053 4.00001 6.99998 4C6.20942 3.99999 4 7 4 7" />
       <path d="M20 17C20 17 17.7905 20 17 20C16.2094 20 14 17 14 17" />
+    </Icon>
+  );
+}
+
+export function MailIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="2.5" y="4.5" width="19" height="15" rx="3.5" />
+      <path d="M3.2 8.2l7.1 4.7a3.2 3.2 0 0 0 3.4 0l7.1-4.7" />
+    </Icon>
+  );
+}
+
+export function LockIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="10" width="16" height="11" rx="3.5" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2" />
     </Icon>
   );
 }

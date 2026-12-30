@@ -34,7 +34,7 @@ async function waitUntilReady(url: string, child: ChildProcess) {
 }
 
 /** Production server on a temporary in-memory MongoDB. Needs `next build`. */
-export async function startTestApp() {
+export async function startTestApp({ google = false } = {}) {
   const mongo = await MongoMemoryServer.create();
   const port = await availablePort();
   const base = `http://127.0.0.1:${port}`;
@@ -42,17 +42,25 @@ export async function startTestApp() {
   const mongoUri = mongo.getUri("gsnm_admin_e2e");
   const child = spawn(
     process.execPath,
-    ["node_modules/next/dist/bin/next", "start", "-p", String(port)],
+    [
+      ...(google ? ["--import", "./tests/support/fake-google.mjs"] : []),
+      "node_modules/next/dist/bin/next",
+      "start",
+      "-p",
+      String(port),
+    ],
     {
       cwd: process.cwd(),
       env: {
         ...process.env,
         MONGODB_URI: mongoUri,
         RESEND_API_KEY: "",
-        GOOGLE_CLIENT_ID: "",
-        GOOGLE_CLIENT_SECRET: "",
+        GOOGLE_CLIENT_ID: google ? "test-client" : "",
+        GOOGLE_CLIENT_SECRET: google ? "test-secret" : "",
         APP_URL: base,
-        ADMIN_ALLOWED_EMAILS: "tra@example.com",
+        ADMIN_ALLOWED_EMAILS: google
+          ? "tra@example.com, luke@example.com"
+          : "tra@example.com",
         ADMIN_SESSION_SECRET: randomBytes(48).toString("hex"),
       },
       stdio: "ignore",
@@ -70,7 +78,7 @@ export async function startTestApp() {
   await setup.close();
 
   async function login(email = "tra@example.com", secret = password) {
-    const response = await fetch(`${base}/api/admin/login`, {
+    const response = await fetch(`${base}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password: secret }),

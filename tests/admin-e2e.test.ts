@@ -73,7 +73,7 @@ test(
           redirect: "manual",
         });
         assert.equal(response.status, 307, path);
-        assert.match(response.headers.get("location") ?? "", /\/admin\/login/);
+        assert.match(response.headers.get("location") ?? "", /^\/login/);
       }
 
       // Wrong passwords and people outside the allow-list get the same answer.
@@ -93,13 +93,40 @@ test(
       assert.equal(local.status, 404);
       // Asking for a reset link never reveals whether the email is on the team.
       for (const email of ["tra@example.com", "stranger@example.com"]) {
-        const forgot = await fetch(`${app.base}/api/admin/password/forgot`, {
+        const forgot = await fetch(`${app.base}/api/auth/password/forgot`, {
           method: "POST",
           headers: json,
           body: JSON.stringify({ email }),
         });
         assert.ok([200, 503].includes(forgot.status));
       }
+
+      // Addresses from before the sign-in pages were shared keep their query.
+      for (const path of ["login", "forgot-password", "reset-password"]) {
+        const moved = await fetch(`${app.base}/admin/${path}?token=x`, {
+          redirect: "manual",
+        });
+        assert.equal(moved.status, 307, path);
+        assert.equal(moved.headers.get("location"), `/${path}?token=x`);
+      }
+
+      // Signed-out pages follow the language chosen in the admin area.
+      for (const [path, vi, en] of [
+        ["login", "Đăng nhập", "Sign in"],
+        ["forgot-password", "Quên mật khẩu", "Forgot password"],
+        ["reset-password?token=x", "Liên kết không còn hiệu lực", "This link"],
+      ] as const)
+        for (const [lang, title] of [
+          ["vi", vi],
+          ["en", en],
+        ] as const) {
+          const shown = await fetch(`${app.base}/${path}`, {
+            headers: { Cookie: `gsnm-admin-lang=${lang}` },
+          });
+          const html = await shown.text();
+          assert.equal(html.match(/<h1/g)?.length, 1, path);
+          assert.match(html, new RegExp(`<h1[^>]*>${title}`), path);
+        }
 
       const { response, cookie } = await app.login();
       assert.equal(response.status, 200);
@@ -363,14 +390,20 @@ test(
         })
       ).text();
       assert.ok(receiptCsv.includes("PAID") && receiptCsv.includes("50000"));
-      assert.equal(
-        (await fetch(`${app.base}/api/admin/auth/google`)).status,
-        410,
+      // Without Google keys there is no button and the address explains why.
+      assert.doesNotMatch(
+        await (await fetch(`${app.base}/login`)).text(),
+        /Tiếp tục với Google/,
       );
-      assert.equal(
-        (await fetch(`${app.base}/api/admin/auth/google/callback`)).status,
-        410,
-      );
+      for (const path of ["google", "google/callback"]) {
+        const off = await fetch(`${app.base}/api/auth/${path}`, {
+          redirect: "manual",
+        });
+        assert.equal(
+          off.headers.get("location"),
+          `${app.base}/login?error=google_unavailable`,
+        );
+      }
       const detail = await fetch(
         `${app.base}/admin/connections/${connectionId}`,
         { headers: { Cookie: cookie } },
@@ -463,7 +496,7 @@ test(
       );
       assert.match(
         (await profile({})).headers.get("location") ?? "",
-        /\/admin\/login/,
+        /^\/login/,
       );
 
       // The header shows where a record sits, with one h1 per page.

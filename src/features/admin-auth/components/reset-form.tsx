@@ -2,9 +2,11 @@
 
 import { useId, useState, type FormEvent } from "react";
 
-import { AuthAlert } from "@/features/admin-auth/components/auth-layout";
+import { AuthToast } from "@/features/admin-auth/components/auth-toast";
 import styles from "@/features/admin-auth/components/auth.module.css";
 import { PasswordInput } from "@/features/admin-auth/components/password-input";
+import { authErrorText } from "@/features/admin/i18n/auth-errors";
+import { useT } from "@/features/admin/i18n/client";
 
 export function ResetPasswordForm({
   token,
@@ -13,49 +15,52 @@ export function ResetPasswordForm({
   token: string;
   needsName: boolean;
 }) {
+  const { auth } = useT();
+  const t = auth.reset;
   const id = useId();
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  /** API answer or error name; put into words when shown. */
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (password.length < 10)
-      return setError("The password needs at least 10 characters.");
-    if (password !== confirm)
-      return setError("The two passwords do not match.");
+    if (password.length < 10) return setError("tooShort");
+    if (password !== confirm) return setError("mismatch");
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/password/reset", {
+      const response = await fetch("/api/auth/password/reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password, name }),
       });
       if (response.ok) {
-        window.location.assign("/admin/login?status=password_set");
+        window.location.assign("/login?status=password_set");
         return;
       }
       const data = await response.json().catch(() => ({}));
-      setError(data.error ?? "Could not set the password. Please try again.");
+      setError(String(data.error || "unavailable"));
     } catch {
-      setError(
-        "Could not reach the server. Check your connection and try again.",
-      );
+      setError("network");
     }
     setBusy(false);
   }
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      {error && <AuthAlert tone="error">{error}</AuthAlert>}
+      {error && (
+        <AuthToast tone="error" title={t.failed} onClose={() => setError("")}>
+          {authErrorText(error, auth.errors)}
+        </AuthToast>
+      )}
       {needsName && (
         <div className={styles.field}>
           <label className={styles.label} htmlFor={`${id}-name`}>
-            Display name
+            {t.name}
           </label>
           <input
             id={`${id}-name`}
@@ -71,13 +76,13 @@ export function ResetPasswordForm({
             aria-describedby={`${id}-name-hint`}
           />
           <p id={`${id}-name-hint`} className={styles.hint}>
-            Shown in the handling history, for example “Thanh Trà”.
+            {t.nameHint}
           </p>
         </div>
       )}
       <div className={styles.field}>
         <label className={styles.label} htmlFor={`${id}-password`}>
-          New password
+          {t.password}
         </label>
         <PasswordInput
           id={`${id}-password`}
@@ -90,7 +95,7 @@ export function ResetPasswordForm({
       </div>
       <div className={styles.field}>
         <label className={styles.label} htmlFor={`${id}-confirm`}>
-          Confirm password
+          {t.confirm}
         </label>
         <PasswordInput
           id={`${id}-confirm`}
@@ -106,7 +111,7 @@ export function ResetPasswordForm({
         className={`${styles.button} ${styles.primary}`}
         disabled={busy}
       >
-        {busy ? "Saving..." : "Save password"}
+        {busy ? t.submitting : t.submit}
       </button>
     </form>
   );

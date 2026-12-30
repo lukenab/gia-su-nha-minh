@@ -8,7 +8,7 @@ const vi = {
     appearance: "Giao diện",
     workflow: "Quy trình",
     notifications: "Thông báo",
-    account: "Tài khoản",
+    account: "Tài khoản của tôi",
   },
   about: {
     appearance: "Các lựa chọn được lưu trên trình duyệt này.",
@@ -117,6 +117,7 @@ const vi = {
     method: {
       title: "Phương thức đăng nhập",
       password: "Email và mật khẩu",
+      google: "Tài khoản Google",
       local: "Đăng nhập cục bộ",
       last: (time: string) => `Đăng nhập gần nhất: ${time}.`,
     },
@@ -166,7 +167,7 @@ const en: typeof vi = {
     appearance: "Appearance",
     workflow: "Workflow",
     notifications: "Notifications",
-    account: "Account",
+    account: "My account",
   },
   about: {
     appearance: "These choices are saved in this browser.",
@@ -273,6 +274,7 @@ const en: typeof vi = {
     method: {
       title: "Sign-in method",
       password: "Email and password",
+      google: "Google account",
       local: "Local sign-in",
       last: (time) => `Last sign-in: ${time}.`,
     },

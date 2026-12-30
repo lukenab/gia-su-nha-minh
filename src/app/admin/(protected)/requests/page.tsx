@@ -36,6 +36,7 @@ import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";
 import { labelOf } from "@/features/admin/labels";
 import { listOperators } from "@/features/admin/server/operations";
+import { getDisplayPreferences } from "@/features/admin/server/preferences";
 import {
   countRequestTabs,
   listRequests,
@@ -43,8 +44,6 @@ import {
 import { getAdminSettings } from "@/features/admin/server/settings";
 import { responseSlaMs } from "@/features/admin/settings";
 import {
-  PAGE_SIZE,
-  PAGE_SIZES,
   REQUEST_STAGES,
   UNASSIGNED,
   parseRequestListParams,
@@ -66,7 +65,8 @@ export default async function RequestsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requireAdminPage();
-  const params = parseRequestListParams(await searchParams);
+  const { rows } = await getDisplayPreferences();
+  const params = parseRequestListParams(await searchParams, rows);
   const locale = await getAdminLocale();
   const { requests: t, records, shell } = adminMessages[locale];
   const labels = optionLabels(locale);
@@ -94,7 +94,6 @@ export default async function RequestsPage({
     assignedTo: params.assignedTo,
     goal: params.goal,
     format: params.format,
-    size: params.size === PAGE_SIZE ? undefined : params.size,
   };
   const exact = params.overdue ? "NEW" : params.status;
   const activeStage =
@@ -202,8 +201,7 @@ export default async function RequestsPage({
                 total={data.result.total}
                 page={data.result.page}
                 pages={data.result.pages}
-                size={params.size}
-                sizes={PAGE_SIZES}
+                rows={params.size}
                 noun={[t.noun.one, t.noun.many]}
               />
             }

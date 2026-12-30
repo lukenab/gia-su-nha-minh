@@ -37,7 +37,7 @@ async function withDatabase(run: () => Promise<void>) {
 }
 
 /** Captures the reset link printed in development instead of emailed. */
-async function captureLink(run: () => Promise<void>) {
+async function captureLink(run: () => Promise<unknown>) {
   const original = console.info;
   let link = "";
   console.info = (message: string) => {
@@ -191,6 +191,24 @@ test("Google sign-ins keep a chosen name and record the method", async () => {
     const saved = await AdminUser.findOne({ email: "tra@example.com" }).lean();
     assert.equal(saved?.lastLoginMethod, "google");
     assert.equal(saved?.passwordHash, null);
+
+    // Without a password they can still be given requests to handle.
+    const { listOperators } =
+      await import("../src/features/admin/server/operations.ts");
+    const { createAdminActor } =
+      await import("../src/features/admin-auth/server/actor.ts");
+    assert.deepEqual(await listOperators(createAdminActor("Thanh Trà")), [
+      { email: "tra@example.com", name: "Thanh Trà" },
+    ]);
+    const { getAccount, updateDisplayName } =
+      await import("../src/features/admin-auth/server/account.ts");
+    const identity = {
+      email: "tra@example.com",
+      operator: "Thanh Trà",
+      method: "google" as const,
+    };
+    assert.equal((await getAccount(identity)).hasPassword, false);
+    assert.equal((await updateDisplayName(identity, "Trà")).ok, true);
   });
 });
 

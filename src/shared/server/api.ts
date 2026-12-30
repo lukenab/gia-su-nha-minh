@@ -46,6 +46,21 @@ export async function readJsonBody(
   }
 }
 
+/**
+ * For state-changing calls with a session cookie, on top of SameSite: false
+ * when the browser says the request comes from another site.
+ */
+export function isSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  if (!origin || !host) return true;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 /** Reference code such as GSNM-20261021-1A2B3C4D (prefix varies by form). */
 export function createReferenceCode(prefix: "GSNM" | "GSNM-GS") {
   const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");

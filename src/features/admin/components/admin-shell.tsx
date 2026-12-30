@@ -43,6 +43,7 @@ import { NotificationMenu } from "./notification-menu";
 import { SHELL_INIT_SCRIPT } from "./shell-preferences";
 import { useAdminSummary, type NavCounts } from "./use-admin-summary";
 import { useAdminTheme } from "./use-admin-theme";
+import { useListRows } from "./use-list-rows";
 import { useSidebarCollapsed } from "./use-sidebar-collapsed";
 
 type NavItem = {
@@ -69,6 +70,7 @@ const WORKFLOW: NavItem[] = [
   { page: "connections", href: "/admin/connections", icon: ConnectionsIcon },
 ];
 const SYSTEM: NavItem[] = [
+  { page: "accounts", href: "/admin/accounts", icon: UserIcon },
   { page: "settings", href: "/admin/settings", icon: SettingsIcon },
 ];
 
@@ -79,7 +81,7 @@ const GROUPS: { heading?: "workflow" | "system"; items: NavItem[] }[] = [
 ];
 /** Reached from the header search only, so it is not in the navigation. */
 const SEARCH_HREF = "/admin/search";
-/** Bottom bar on phones; settings are in the account menu there. */
+/** Bottom bar on phones; accounts and settings are in the brand menu there. */
 const TABS = [OVERVIEW, ...WORKFLOW];
 
 function isActive(item: NavItem, pathname: string) {
@@ -256,6 +258,7 @@ function AccountMenu({
             icon: UserIcon,
             href: settingsTabHref("account"),
           },
+          { label: t.accounts, icon: TutorsIcon, href: "/admin/accounts" },
           { label: t.settings, icon: SettingsIcon, href: "/admin/settings" },
           {
             label: t.publicSite,
@@ -295,6 +298,7 @@ export function AdminShell({
   const { theme, toggleTheme } = useAdminTheme();
   const { collapsed, toggleCollapsed } = useSidebarCollapsed();
   const summary = useAdminSummary();
+  useListRows();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
@@ -334,7 +338,7 @@ export function AdminShell({
     try {
       const response = await fetch("/api/admin/logout", { method: "POST" });
       if (!response.ok) throw new Error("logout failed");
-      window.location.assign("/admin/login?status=signed_out");
+      window.location.assign("/login?status=signed_out");
     } catch {
       setSignOutFailed(true);
       setSigningOut(false);

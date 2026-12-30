@@ -32,15 +32,12 @@ import {
 import { moneyText, statusLabelSet } from "@/features/admin/i18n/format";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";
+import { getDisplayPreferences } from "@/features/admin/server/preferences";
 import {
   countConnectionTabs,
   listConnections,
 } from "@/features/admin/server/queries";
-import {
-  PAGE_SIZE,
-  PAGE_SIZES,
-  parseConnectionListParams,
-} from "@/features/admin/validation";
+import { parseConnectionListParams } from "@/features/admin/validation";
 import { connectionStatuses } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +50,8 @@ export default async function ConnectionsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requireAdminPage();
-  const params = parseConnectionListParams(await searchParams);
+  const { rows } = await getDisplayPreferences();
+  const params = parseConnectionListParams(await searchParams, rows);
   const locale = await getAdminLocale();
   const { connections: t, records, shell } = adminMessages[locale];
   let data: {
@@ -74,7 +72,6 @@ export default async function ConnectionsPage({
     q: params.q,
     status: params.status,
     confirmed: params.confirmed,
-    size: params.size === PAGE_SIZE ? undefined : params.size,
   };
   const filtered = Boolean(params.q || params.status || params.confirmed);
   const now = renderTime();
@@ -145,8 +142,7 @@ export default async function ConnectionsPage({
                 total={data.result.total}
                 page={data.result.page}
                 pages={data.result.pages}
-                size={params.size}
-                sizes={PAGE_SIZES}
+                rows={params.size}
                 noun={[t.noun.one, t.noun.many]}
               />
             }

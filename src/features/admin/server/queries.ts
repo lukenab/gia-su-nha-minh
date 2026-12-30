@@ -49,7 +49,7 @@ import {
 import { Connection } from "./connection-model.ts";
 import { getAdminSettings } from "./settings.ts";
 
-function paged<T>(
+export function paged<T>(
   items: T[],
   total: number,
   page: number,
@@ -68,7 +68,7 @@ function paged<T>(
 }
 
 /** Clamp a requested page to the last real page for the given total. */
-function clampPage(page: number, total: number, size: number) {
+export function clampPage(page: number, total: number, size: number) {
   return Math.min(page, Math.max(1, Math.ceil(total / size)));
 }
 

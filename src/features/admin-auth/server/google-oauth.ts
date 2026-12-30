@@ -12,7 +12,18 @@ const ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 
 export const OAUTH_COOKIE = "gsnm_oauth";
 export const NEXT_COOKIE = "gsnm_next";
-export const OAUTH_COOKIE_SECONDS = 10 * 60;
+/** Token of the activation link, when the person came from there. */
+export const INVITE_COOKIE = "gsnm_invite";
+const OAUTH_COOKIE_SECONDS = 10 * 60;
+
+/** Lax, because Google sends the browser back from another site. */
+export const oauthCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/api/auth",
+  maxAge: OAUTH_COOKIE_SECONDS,
+};
 
 const random = (bytes = 32) => randomBytes(bytes).toString("base64url");
 
@@ -24,6 +35,13 @@ export function createOAuthRequest() {
     verifier,
     challenge: createHash("sha256").update(verifier).digest("base64url"),
   };
+}
+
+/** `state.nonce.verifier` of the attempt this browser started, or null. */
+export function readOAuthCookie(value = "") {
+  const [state, nonce, verifier, ...rest] = value.split(".");
+  if (!state || !nonce || !verifier || rest.length) return null;
+  return { state, nonce, verifier };
 }
 
 export function buildAuthorizeUrl(input: {
@@ -136,4 +154,4 @@ export function appOrigin(request: Request) {
   return new URL(request.url).origin;
 }
 
-export const googleCallbackPath = "/api/admin/auth/google/callback";
+export const googleCallbackPath = "/api/auth/google/callback";

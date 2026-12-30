@@ -14,7 +14,9 @@
   background: #2d3138;
   color: #fff;
   box-shadow: 0 6px 24px #00000026;
-  font-family: var(--admin-font), "Segoe UI", Arial, sans-serif;
+  font-family:
+    var(--inter-latin), var(--inter-vietnamese), var(--inter-latin-ext),
+    "Segoe UI", Arial, sans-serif;
   font-size: 13px;
   line-height: 1.5;
   animation: toast-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);

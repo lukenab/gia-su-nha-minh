@@ -12,10 +12,9 @@ import {
   learnerStatuses,
   tutorStatuses,
 } from "../../shared/lib/workflow.ts";
-
-/** Rows per list page; 25 by default, as in most admin tables. */
-export const PAGE_SIZES = [25, 50, 100] as const;
-export const PAGE_SIZE: number = PAGE_SIZES[0];
+import { accountStates } from "../accounts/manage.ts";
+import { accountRoles } from "../accounts/roles.ts";
+import { ROW_COUNTS, parseRowCount } from "./preferences.ts";
 
 export const objectIdSchema = z.string().regex(/^[a-f0-9]{24}$/i);
 
@@ -81,9 +80,12 @@ function parsePage(params: Params) {
   return Number.isFinite(page) && page >= 1 ? Math.min(page, 10_000) : 1;
 }
 
-function parsePageSize(params: Params) {
-  const size = Number(single(params, "size"));
-  return (PAGE_SIZES as readonly number[]).includes(size) ? size : PAGE_SIZE;
+/**
+ * Page links name their number of rows, so the next page starts where this
+ * one ends even when the window has changed; other links use the preferred one.
+ */
+function parseRows(params: Params, preferred: number): number {
+  return parseRowCount(single(params, "rows")) ?? preferred;
 }
 
 function parseQuery(params: Params) {
@@ -111,10 +113,13 @@ export type TutorStage = keyof typeof TUTOR_STAGES;
 /** `assignedTo` value for requests nobody handles yet. */
 export const UNASSIGNED = "none";
 
-export function parseRequestListParams(params: Params) {
+export function parseRequestListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
   return {
     page: parsePage(params),
-    size: parsePageSize(params),
+    size: parseRows(params, rows),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), learnerStatuses),
     stage: oneOf(
@@ -132,10 +137,13 @@ export function parseRequestListParams(params: Params) {
   };
 }
 
-export function parseTutorListParams(params: Params) {
+export function parseTutorListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
   return {
     page: parsePage(params),
-    size: parsePageSize(params),
+    size: parseRows(params, rows),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), tutorStatuses),
     stage: oneOf(single(params, "stage"), [
@@ -165,10 +173,13 @@ export const CONNECTION_STAGES = {
 } as const;
 export type ConnectionStage = keyof typeof CONNECTION_STAGES;
 
-export function parseConnectionListParams(params: Params) {
+export function parseConnectionListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
   return {
     page: parsePage(params),
-    size: parsePageSize(params),
+    size: parseRows(params, rows),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), connectionStatuses),
     stage: oneOf(
@@ -178,6 +189,19 @@ export function parseConnectionListParams(params: Params) {
     confirmed: single(params, "confirmed") === "1",
     payment: oneOf(single(params, "payment"), PAYMENT_STATUSES),
     sort: oneOf(single(params, "sort"), ["oldest"] as const),
+  };
+}
+
+export function parseAccountListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
+  return {
+    page: parsePage(params),
+    size: parseRows(params, rows),
+    q: parseQuery(params),
+    state: oneOf(single(params, "state"), [...accountStates, "admins"]),
+    role: oneOf(single(params, "role"), accountRoles),
   };
 }
 
@@ -194,7 +218,7 @@ export function parseMatchParams(params: Params) {
 }
 
 /** Most rows one bulk action or selected export can name. */
-export const MAX_SELECTED: number = Math.max(...PAGE_SIZES);
+export const MAX_SELECTED = 100;
 
 /** Ids picked in a list (`?ids=a,b`); null when nothing was picked. */
 export function parseSelectedIds(params: Params) {

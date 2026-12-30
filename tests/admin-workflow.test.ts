@@ -6,6 +6,10 @@ import {
   compareTutor,
   passesHardCriteria,
 } from "../src/features/admin/matching.ts";
+import {
+  parseRowCount,
+  rowsForHeight,
+} from "../src/features/admin/preferences.ts";
 import { missingReviews } from "../src/features/admin/server/service.ts";
 import {
   RESPONSE_HOURS,
@@ -14,10 +18,10 @@ import {
   updateAdminSettingsSchema,
 } from "../src/features/admin/settings.ts";
 import {
-  PAGE_SIZE,
   createConnectionSchema,
   escapeRegex,
   learnerStatusChangeSchema,
+  parseAccountListParams,
   parseConnectionListParams,
   parseMatchParams,
   parseRequestListParams,
@@ -321,7 +325,7 @@ test("list query strings are sanitised", () => {
   assert.deepEqual(parseRequestListParams({}), {
     assignedTo: "",
     page: 1,
-    size: 25,
+    size: 10,
     q: "",
     status: undefined,
     stage: undefined,
@@ -355,9 +359,29 @@ test("list query strings are sanitised", () => {
     "STARTED",
   );
   assert.equal(parseMatchParams({ level: "1", all: "1" }).soft.level, true);
-  assert.equal(PAGE_SIZE, 25);
-  assert.equal(parseRequestListParams({ size: "100" }).size, 100);
-  assert.equal(parseRequestListParams({ size: "7" }).size, 25);
+  for (const parse of [
+    parseRequestListParams,
+    parseTutorListParams,
+    parseConnectionListParams,
+    parseAccountListParams,
+  ]) {
+    assert.equal(parse({}, 15).size, 15);
+    // A page link keeps its own number of rows; anything else is ignored.
+    assert.equal(parse({ page: "2", rows: "10" }, 20).size, 10);
+    assert.equal(parse({ rows: "500" }, 20).size, 20);
+    assert.equal(parse({ rows: "15.0" }).size, 10);
+  }
+});
+
+test("the number of rows follows the height of the window", () => {
+  const heights = [0, 641, 950, 1149, 1150, 1300, 1449, 1450, 2000];
+  assert.deepEqual(
+    heights.map(rowsForHeight),
+    [10, 10, 10, 10, 15, 15, 15, 20, 20],
+  );
+  assert.equal(parseRowCount("15"), 15);
+  for (const value of [undefined, null, "", "25", "abc"])
+    assert.equal(parseRowCount(value), null);
 });
 
 test("search text cannot inject regular expressions", () => {
