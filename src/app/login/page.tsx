@@ -80,7 +80,7 @@ export default async function LoginPage({
       <p className={styles.cardFooter}>
         {t.noAccount}
         <br />
-        <Link className={styles.textLink} href="/get-started">
+        <Link className={styles.textLink} href="/get-started" prefetch>
           {t.findTutor}
         </Link>{" "}
         {t.or}{" "}

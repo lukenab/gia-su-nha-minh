@@ -109,3 +109,21 @@ test("public landing does not expose internal tools or demo data", () => {
     );
   }
 });
+
+test("the sign-in and request pages load before they are opened", () => {
+  const header = readFileSync(
+    join(root, "src/features/landing/components/landing-header.tsx"),
+    "utf8",
+  );
+  assert.match(header, /href=\{LOGIN_HREF\}\s+prefetch=\{prefetch\}/);
+  assert.match(header, /href=\{LEARNER_REQUEST_HREF\}\s+prefetch=\{prefetch\}/);
+});
+
+test("the brand of the sign-in pages leads to the home page", () => {
+  const layout = readFileSync(
+    join(root, "src/features/admin-auth/components/auth-layout.tsx"),
+    "utf8",
+  );
+  assert.match(layout, /<Link href="\/"[^>]*>\s*<BrandLockup \/>/);
+  assert.doesNotMatch(layout, /<footer/);
+});

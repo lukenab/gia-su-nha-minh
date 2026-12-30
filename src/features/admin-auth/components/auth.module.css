@@ -34,7 +34,7 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 24px 40px;
+  padding: 14px 20px 24px;
   overflow: hidden;
   color-scheme: light;
   background:
@@ -94,11 +94,27 @@ html:has(.page[data-theme="dark"]) body {
   text-decoration: none;
 }
 
+/* Same place and size as the header of the public pages, so the brand does
+   not jump when moving between them. */
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  width: min(1200px, 100%);
+  margin-inline: auto;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.brand svg {
+  width: 34px;
+  height: 34px;
+}
+.brand span span {
+  font-size: 17px;
 }
 .preferences,
 .languages {
@@ -151,17 +167,6 @@ html:has(.page[data-theme="dark"]) body {
 [data-theme="dark"] .themeButton svg:last-child {
   display: block;
 }
-.bottom {
-  font-size: 14px;
-}
-.bottom a {
-  display: inline-block;
-  padding: 8px 0;
-  font-weight: 500;
-}
-.bottom a:hover {
-  text-decoration: underline;
-}
 
 /* --------------------------------- sheet --------------------------------- */
 
@@ -175,7 +180,7 @@ html:has(.page[data-theme="dark"]) body {
   box-shadow: var(--shadow);
 }
 .top + .card {
-  margin-block: max(40px, calc((100dvh - 760px) / 2)) auto;
+  margin-block: max(50px, calc((100dvh - 740px) / 2)) auto;
 }
 /* Spiral: wires above the edge, holes just below it. */
 .card::before {
@@ -592,10 +597,19 @@ html:has(.page[data-theme="dark"]) body {
     animation: none;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 760px) {
   .page {
-    padding: 16px;
+    padding-top: 10px;
   }
+  .brand svg {
+    width: 30px;
+    height: 30px;
+  }
+  .brand span span {
+    font-size: 15px;
+  }
+}
+@media (max-width: 480px) {
   .card {
     padding: 48px 22px 28px;
   }
@@ -611,7 +625,7 @@ html:has(.page[data-theme="dark"]) body {
     padding-bottom: 24px;
   }
   .page .top + .card {
-    margin-top: 26px;
+    margin-top: 36px;
   }
   .page .heading {
     margin-bottom: 18px;

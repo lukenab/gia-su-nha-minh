@@ -24,7 +24,11 @@ export function Hero() {
           </h1>
           <p className={styles.lead}>{hero.lead}</p>
           <div className={styles.actions}>
-            <Link className={styles.button} href={LEARNER_REQUEST_HREF}>
+            <Link
+              className={styles.button}
+              href={LEARNER_REQUEST_HREF}
+              prefetch
+            >
               {requestCta}
             </Link>
             <Link className={styles.link} href="/#quy-trinh">
@@ -36,7 +40,9 @@ export function Hero() {
             <ul aria-labelledby="hero-goals">
               {hero.goals.map((goal) => (
                 <li key={goal.href}>
-                  <Link href={goal.href}>{goal.label}</Link>
+                  <Link href={goal.href} prefetch>
+                    {goal.label}
+                  </Link>
                 </li>
               ))}
             </ul>
