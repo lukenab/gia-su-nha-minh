@@ -6,6 +6,7 @@ type Errors = AdminMessages["auth"]["errors"];
 const KNOWN: [RegExp, Exclude<keyof Errors, "locked">][] = [
   [/^Enter your email and password/, "missing"],
   [/^The email or password is incorrect/, "wrong"],
+  [/^This account is suspended/, "suspended"],
   [/^The link is not valid/, "link"],
   [/^Enter a display name/, "name"],
   [/needs at least \d+ characters/, "tooShort"],

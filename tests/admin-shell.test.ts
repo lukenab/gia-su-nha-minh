@@ -106,6 +106,7 @@ test("sign-in errors are shown in the chosen language", () => {
     text(passwordProblem("xin chào tra 2026", "tra@example.com")!),
     errors.containsEmail,
   );
+  assert.equal(text("This account is suspended."), errors.suspended);
   assert.equal(text("network"), errors.network);
   for (const unknown of [undefined, "Something else"])
     assert.equal(text(unknown), errors.unavailable);
@@ -119,6 +120,7 @@ test("avatar letters come from the first and last word", () => {
 test("only translated pages get a header title and the chosen language", () => {
   assert.equal(convertedPage("/admin/settings"), "settings");
   assert.equal(convertedPage("/admin"), "overview");
+  assert.equal(convertedPage("/admin/accounts/abc"), "accounts");
   for (const path of ["/admin/search", "/admin/settings/x"])
     assert.equal(convertedPage(path), null);
 });

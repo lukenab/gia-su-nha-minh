@@ -13,7 +13,8 @@ export type AccountAccess =
       /** Address of the activation page, without the site's origin. */
       path: string;
     }
-  | { state: "active"; email: string; at: string };
+  | { state: "active"; email: string; at: string }
+  | { state: "suspended"; email: string; at: string };
 
 export const issueAccountSchema = z.object({
   email: z.string().trim().min(1).max(120),

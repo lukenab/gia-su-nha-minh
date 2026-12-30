@@ -12,6 +12,8 @@ import {
   learnerStatuses,
   tutorStatuses,
 } from "../../shared/lib/workflow.ts";
+import { accountStates } from "../accounts/manage.ts";
+import { accountRoles } from "../accounts/roles.ts";
 
 /** Rows per list page. */
 export const PAGE_SIZE = 25;
@@ -172,6 +174,16 @@ export function parseConnectionListParams(params: Params) {
     confirmed: single(params, "confirmed") === "1",
     payment: oneOf(single(params, "payment"), PAYMENT_STATUSES),
     sort: oneOf(single(params, "sort"), ["oldest"] as const),
+  };
+}
+
+export function parseAccountListParams(params: Params) {
+  return {
+    page: parsePage(params),
+    size: PAGE_SIZE,
+    q: parseQuery(params),
+    state: oneOf(single(params, "state"), [...accountStates, "admins"]),
+    role: oneOf(single(params, "role"), accountRoles),
   };
 }
 

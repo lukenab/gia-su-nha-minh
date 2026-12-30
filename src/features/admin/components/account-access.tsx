@@ -24,6 +24,7 @@ const PILLS = {
   sent: "",
   unsent: styles.pillWarn,
   active: styles.pillGood,
+  suspended: styles.pillWarn,
 };
 
 export function AccountAccessPanel({
@@ -31,12 +32,15 @@ export function AccountAccessPanel({
   access,
   defaultEmail,
   canIssue,
+  listHref,
 }: {
   endpoint: string;
   access: AccountAccess;
   /** Email from the form the person sent; learners may have left it out. */
   defaultEmail: string;
   canIssue: boolean;
+  /** On the account's own page: where to go when the email changes it. */
+  listHref?: string;
 }) {
   const router = useRouter();
   const locale = usePageLocale();
@@ -77,6 +81,9 @@ export function AccountAccessPanel({
             ? t.sent
             : t.notEmailed,
       );
+      // A corrected email makes a new account, so this page is gone.
+      if (listHref && email.trim().toLowerCase() !== known)
+        router.replace(listHref);
       router.refresh();
     } else {
       setError(apiErrorText(result, locale));
@@ -93,8 +100,10 @@ export function AccountAccessPanel({
       </p>
       {known && <p className={styles.accessEmail}>{known}</p>}
       <p className={styles.blockHint}>
-        {access.state === "active"
-          ? t.activeSince(formatDateTime(access.at))
+        {access.state === "active" || access.state === "suspended"
+          ? (access.state === "active" ? t.activeSince : t.suspendedSince)(
+              formatDateTime(access.at),
+            )
           : waiting
             ? `${waiting.emailed ? "" : `${t.copyInstead} `}${t.until(formatDateTime(waiting.until))}`
             : access.state === "expired"
@@ -103,7 +112,7 @@ export function AccountAccessPanel({
                 ? t.willSend
                 : t.noEmail}
       </p>
-      {canIssue && access.state !== "active" && (
+      {canIssue && !["active", "suspended"].includes(access.state) && (
         <div className={styles.accessActions}>
           <button
             type="button"

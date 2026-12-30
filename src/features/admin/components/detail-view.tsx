@@ -24,7 +24,7 @@ import { adminMessages } from "@/features/admin/i18n/messages";
 import { formatDateTime } from "@/shared/lib/format";
 
 import { RecordCrumbs } from "./breadcrumb";
-import { CopyCode } from "./detail-controls";
+import { CopyButton, CopyCode } from "./detail-controls";
 import styles from "./detail.module.css";
 import { Ago } from "./list-view";
 
@@ -34,12 +34,15 @@ export function DetailHeader({
   back,
   title,
   code,
+  copyLabel,
   meta,
   actions,
 }: {
   back: { href: string; label: string };
   title: string;
   code: string;
+  /** When `code` is not a reference code, e.g. an email. */
+  copyLabel?: string;
   meta?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -56,7 +59,11 @@ export function DetailHeader({
           <h1>{title}</h1>
           <p className={styles.meta}>
             <span className={styles.code}>{code}</span>
-            <CopyCode value={code} />
+            {copyLabel ? (
+              <CopyButton value={code} label={copyLabel} />
+            ) : (
+              <CopyCode value={code} />
+            )}
             {meta && (
               <>
                 <span aria-hidden="true">·</span>
@@ -237,7 +244,9 @@ export function Activity({
   items,
   now,
   locale = "en",
+  title = adminMessages[locale].records.activity.title,
 }: {
+  title?: string;
   items: ActivityItem[];
   now: number;
   locale?: AdminLocale;
@@ -247,7 +256,7 @@ export function Activity({
     (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
   );
   return (
-    <Section title={t.title}>
+    <Section title={title}>
       {sorted.length ? (
         <ol className={styles.activity}>
           {sorted.map((item, index) => {

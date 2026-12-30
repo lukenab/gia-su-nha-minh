@@ -1,6 +1,7 @@
 import "server-only";
 import mongoose, { Schema } from "mongoose";
 
+import { accountActions } from "../manage.ts";
 import { accountRoles } from "../roles.ts";
 
 /*
@@ -8,6 +9,17 @@ import { accountRoles } from "../roles.ts";
  * Administrators are separate (`admin_users` and ADMIN_ALLOWED_EMAILS).
  * An account works once it is activated from the link the team sent.
  */
+const historyEntry = new Schema(
+  {
+    action: { type: String, enum: accountActions, required: true },
+    at: { type: Date, required: true },
+    /** Empty when the person did it, e.g. activating the account. */
+    by: { type: String, default: "" },
+    note: { type: String, default: "" },
+  },
+  { _id: false },
+);
+
 const accountSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true },
@@ -37,6 +49,9 @@ const accountSchema = new Schema(
     resetRequestedAt: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
     lastLoginMethod: { type: String, default: "" },
+    // While set, nobody can sign in and open sessions stop working.
+    suspendedAt: { type: Date, default: null },
+    history: { type: [historyEntry], default: [] },
   },
   { timestamps: true, collection: "accounts" },
 );

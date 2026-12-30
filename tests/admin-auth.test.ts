@@ -37,7 +37,7 @@ async function withDatabase(run: () => Promise<void>) {
 }
 
 /** Captures the reset link printed in development instead of emailed. */
-async function captureLink(run: () => Promise<void>) {
+async function captureLink(run: () => Promise<unknown>) {
   const original = console.info;
   let link = "";
   console.info = (message: string) => {

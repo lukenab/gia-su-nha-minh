@@ -38,6 +38,9 @@ const KNOWN: Record<string, ErrorKey> = {
   "This email belongs to a team member.": "accountTeam",
   "This email already has an account with another role.": "accountRole",
   "This person already has an active account.": "accountActive",
+  "The account is suspended.": "accountSuspended",
+  "A password link was requested less than a minute ago.": "accountTooSoon",
+  "The email could not be sent.": "accountNotEmailed",
 };
 
 function errorKey(result: { status: number; error: string }): ErrorKey {

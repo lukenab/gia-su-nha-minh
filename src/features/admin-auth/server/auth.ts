@@ -43,6 +43,8 @@ type UserDoc = {
   failedLoginCount?: number;
   lockedUntil?: Date | null;
   resetRequestedAt?: Date | null;
+  /** Learner and tutor accounts only. */
+  suspendedAt?: Date | null;
 };
 
 /** Where the accounts are kept and which of them may be used. */
@@ -126,6 +128,9 @@ export async function verifyLogin(
     );
     return { ok: false, status: 401, error: INVALID };
   }
+  // Said only to someone who knows the password.
+  if (user.suspendedAt)
+    return { ok: false, status: 403, error: "This account is suspended." };
 
   await model.updateOne(
     { _id: user._id },
@@ -142,18 +147,18 @@ export async function verifyLogin(
 }
 
 /**
- * Always resolves the same way whether or not the email may sign in, so the
- * form cannot be used to discover who is on the team.
+ * The public form must ignore the result: it always answers the same way, so
+ * it cannot be used to discover who has an account.
  */
 export async function requestPasswordReset(
   rawEmail: unknown,
   origin: string,
   { model, allowed, resettable, audience }: AccountStore = adminStore,
-) {
+): Promise<"sent" | "unsent" | "too_soon" | "no_account"> {
   const email = normalizeEmail(rawEmail);
-  if (!email || !allowed(email)) return;
+  if (!email || !allowed(email)) return "no_account";
   await connectToDatabase();
-  if (!(await model.exists({ email, ...resettable }))) return;
+  if (!(await model.exists({ email, ...resettable }))) return "no_account";
   await model.init(); // the unique email index guards the cooldown
 
   const now = new Date();
@@ -162,6 +167,7 @@ export async function requestPasswordReset(
   const updated = await model.findOneAndUpdate(
     {
       email,
+      ...resettable,
       $or: [
         { resetRequestedAt: null },
         { resetRequestedAt: { $lt: cooldownStart } },
@@ -177,10 +183,17 @@ export async function requestPasswordReset(
       },
     },
   );
-  if (!updated) return; // still inside the cooldown
+  if (!updated) return "too_soon"; // still inside the cooldown
 
   const link = `${origin}/reset-password?token=${encodeURIComponent(token)}`;
-  await sendPasswordResetEmail(email, link, RESET_TOKEN_MINUTES, audience);
+  return (await sendPasswordResetEmail(
+    email,
+    link,
+    RESET_TOKEN_MINUTES,
+    audience,
+  ))
+    ? "sent"
+    : "unsent";
 }
 
 export async function resetPassword(

@@ -41,6 +41,7 @@ const vi = {
       "Email Google này chưa có tài khoản. Vui lòng liên hệ nhóm để được hỗ trợ.",
     notActivated:
       "Tài khoản này chưa được kích hoạt. Vui lòng mở liên kết kích hoạt nhóm đã gửi.",
+    suspended: "Tài khoản này đang bị khóa. Vui lòng liên hệ nhóm.",
     googleCancelled: "Đã hủy đăng nhập bằng Google.",
     googleFailed: "Không thể đăng nhập bằng Google. Vui lòng thử lại.",
     googleUnavailable:
@@ -107,6 +108,7 @@ const vi = {
     unavailable: "Chưa thể xử lý yêu cầu. Vui lòng thử lại sau.",
     missing: "Nhập email và mật khẩu.",
     wrong: "Email hoặc mật khẩu không đúng.",
+    suspended: "Tài khoản này đang bị khóa. Vui lòng liên hệ nhóm.",
     locked: (minutes: number) =>
       `Đăng nhập sai quá nhiều lần. Thử lại sau ${minutes} phút hoặc đặt lại mật khẩu.`,
     link: "Liên kết không hợp lệ hoặc đã hết hạn.",
@@ -160,6 +162,7 @@ const en: typeof vi = {
       "This Google email does not have an account yet. Contact the team for help.",
     notActivated:
       "This account is not active yet. Open the activation link the team sent you.",
+    suspended: "This account is suspended. Please contact the team.",
     googleCancelled: "You cancelled signing in with Google.",
     googleFailed: "Could not sign in with Google. Please try again.",
     googleUnavailable:
@@ -226,6 +229,7 @@ const en: typeof vi = {
     unavailable: "Could not handle the request. Please try again later.",
     missing: "Enter your email and password.",
     wrong: "The email or password is incorrect.",
+    suspended: "This account is suspended. Please contact the team.",
     locked: (minutes) =>
       `Too many failed sign-ins. Try again in ${minutes} minutes or reset your password.`,
     link: "The link is not valid or has expired.",

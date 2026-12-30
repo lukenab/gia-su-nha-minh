@@ -3,6 +3,7 @@
  * reading the signed-in person. Issuing them is in ./access.ts.
  */
 import "server-only";
+import type { AccountHistoryEntry } from "../manage.ts";
 import type { AccountRole } from "../roles.ts";
 
 import { connectToDatabase } from "../../../shared/server/mongodb.ts";
@@ -39,16 +40,23 @@ export type AccountDoc = {
   inviteNonce?: string;
   inviteExpiresAt?: Date | null;
   invitedAt?: Date | null;
+  invitedBy?: string;
   inviteEmailed?: boolean;
   activatedAt?: Date | null;
+  passwordHash?: string | null;
   passwordUpdatedAt?: Date | null;
+  lastLoginAt?: Date | null;
+  lastLoginMethod?: string;
+  suspendedAt?: Date | null;
+  history?: AccountHistoryEntry[];
+  createdAt?: Date;
 };
 
 const accountStore: AccountStore = {
   model: Account,
   allowed: () => true,
   // Someone who activated with Google may add a password the same way.
-  resettable: { activatedAt: { $ne: null } },
+  resettable: { activatedAt: { $ne: null }, suspendedAt: null },
   audience: "account",
 };
 
@@ -91,6 +99,7 @@ async function activate(token: string, changes: Record<string, unknown>) {
       inviteTokenHash: null,
       inviteExpiresAt: null,
     },
+    $push: { history: { action: "activated", at: now } },
   }).lean()) as AccountDoc | null;
   return account && String(account._id);
 }
@@ -153,16 +162,20 @@ export async function signInWithPassword(
 
 export async function signInWithGoogle(
   email: string,
-): Promise<{ id: string } | { error: "not_allowed" | "not_activated" }> {
+): Promise<
+  { id: string } | { error: "not_allowed" | "not_activated" | "suspended" }
+> {
   await connectToDatabase();
   const account = (await Account.findOneAndUpdate(
-    { email, activatedAt: { $ne: null } },
+    { email, activatedAt: { $ne: null }, suspendedAt: null },
     { $set: { lastLoginAt: new Date(), lastLoginMethod: "google" } },
   ).lean()) as AccountDoc | null;
   if (account) return { id: String(account._id) };
-  return {
-    error: (await Account.exists({ email })) ? "not_activated" : "not_allowed",
-  };
+  const other = (await Account.findOne({ email })
+    .select("suspendedAt")
+    .lean()) as AccountDoc | null;
+  if (!other) return { error: "not_allowed" };
+  return { error: other.suspendedAt ? "suspended" : "not_activated" };
 }
 
 export async function findSignedInAccount(session: {
@@ -173,6 +186,7 @@ export async function findSignedInAccount(session: {
   const account = (await Account.findOne({
     _id: session.id,
     activatedAt: { $ne: null },
+    suspendedAt: null,
   }).lean()) as AccountDoc | null;
   // A new password ends the sessions opened before it.
   if (
@@ -197,6 +211,10 @@ export async function requestAnyPasswordReset(email: unknown, origin: string) {
     : accountStore;
   await requestPasswordReset(email, origin, store);
 }
+
+/** The same link, sent because an administrator asked for it. */
+export const sendAccountPasswordLink = (email: string, origin: string) =>
+  requestPasswordReset(email, origin, accountStore);
 
 export async function inspectAnyResetToken(token: unknown) {
   return (

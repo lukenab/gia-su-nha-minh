@@ -42,6 +42,7 @@ export default async function LoginPage({
   const errors: Record<string, string> = {
     not_allowed: t.googleNotAllowed,
     not_activated: t.notActivated,
+    suspended: t.suspended,
     google_cancelled: t.googleCancelled,
     google_failed: t.googleFailed,
     google_unavailable: t.googleUnavailable,

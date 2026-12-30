@@ -21,6 +21,7 @@ const vi = {
     },
     tutors: { title: "Hồ sơ gia sư", nav: "Hồ sơ gia sư", tab: "Gia sư" },
     connections: { title: "Kết nối", nav: "Kết nối", tab: "Kết nối" },
+    accounts: { title: "Tài khoản", nav: "Tài khoản", tab: "Tài khoản" },
     settings: { title: "Cài đặt", nav: "Cài đặt", tab: "Cài đặt" },
   },
   badge: {
@@ -63,7 +64,8 @@ const vi = {
     label: "Tài khoản",
     /** Starts with the visible name of the button. */
     trigger: (name: string) => `Gia Sư Nhà Mình. Tài khoản của ${name}`,
-    profile: "Tài khoản",
+    profile: "Tài khoản của tôi",
+    accounts: "Quản lý tài khoản",
     settings: "Cài đặt",
     publicSite: "Trang công khai",
     newTab: "(mở trong thẻ mới)",
@@ -103,6 +105,7 @@ const en: typeof vi = {
       nav: "Connections",
       tab: "Connections",
     },
+    accounts: { title: "Accounts", nav: "Accounts", tab: "Accounts" },
     settings: { title: "Settings", nav: "Settings", tab: "Settings" },
   },
   badge: {
@@ -144,7 +147,8 @@ const en: typeof vi = {
   account: {
     label: "Account",
     trigger: (name) => `Gia Sư Nhà Mình. Account options for ${name}`,
-    profile: "Account",
+    profile: "My account",
+    accounts: "Manage accounts",
     settings: "Settings",
     publicSite: "Public site",
     newTab: "(opens in a new tab)",

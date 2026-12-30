@@ -49,8 +49,17 @@ export async function getAccess(
   }).lean()) as unknown as AccountDoc[];
   const account =
     accounts.find((item) => item.activatedAt) ?? accounts[0] ?? null;
-  if (!account) return { state: "none" };
+  return account ? accessOf(account) : { state: "none" };
+}
+
+export function accessOf(account: AccountDoc): AccountAccess {
   const { email } = account;
+  if (account.suspendedAt)
+    return {
+      state: "suspended",
+      email,
+      at: account.suspendedAt.toISOString(),
+    };
   if (account.activatedAt)
     return { state: "active", email, at: account.activatedAt.toISOString() };
   const until = account.inviteExpiresAt;
@@ -110,9 +119,15 @@ async function issue(
 
   // A returning learner keeps the account, so there is nothing to activate.
   if (existing?.activatedAt) {
+    if (existing.suspendedAt) return fail(409, "The account is suspended.");
     await Account.updateOne(
-      { _id: existing._id },
-      { $addToSet: { records: record } },
+      { _id: existing._id, records: { $ne: record } },
+      {
+        $addToSet: { records: record },
+        $push: {
+          history: { action: "linked", at: new Date(), by: actor.operator },
+        },
+      },
     );
     await dropOthers();
     return { ok: true, data: { state: "active", emailed: false } };
@@ -135,6 +150,13 @@ async function issue(
           inviteEmailed: false,
         },
         $addToSet: { records: record },
+        $push: {
+          history: {
+            action: existing ? "resent" : "issued",
+            at: now,
+            by: actor.operator,
+          },
+        },
       },
       { upsert: true },
     );

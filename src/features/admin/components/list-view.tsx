@@ -101,14 +101,17 @@ export function PrimaryCell({
   title,
   icon: Icon,
 }: {
-  href: string;
+  /** Left out for a row that has no page of its own. */
+  href?: string;
   title: ReactNode;
   icon?: IconType;
 }) {
-  const link = (
+  const link = href ? (
     <IntentLink href={href} className={styles.rowLink}>
       {title}
     </IntentLink>
+  ) : (
+    <strong>{title}</strong>
   );
   if (!Icon) return link;
   return (
@@ -159,6 +162,23 @@ export function SubjectTags({
           +{rest}
         </span>
       )}
+    </span>
+  );
+}
+
+/** Whether an account belongs to a learner or a tutor. */
+export function RoleTag({
+  role,
+  children,
+}: {
+  role: "learner" | "tutor";
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`${styles.tag} ${styles.role} ${role === "learner" ? styles.tagBlue : styles.tagPurple}`}
+    >
+      {children}
     </span>
   );
 }

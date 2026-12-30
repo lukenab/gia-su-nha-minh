@@ -178,6 +178,68 @@ test(
         (await page(`/admin/tutors/${two}`, admin)).html,
         /Đã kích hoạt/,
       );
+
+      // The accounts page: administrators only, and suspending works at once.
+      const listed = (await page("/admin/accounts", admin)).html;
+      assert.match(listed, /one@example\.com/);
+      const path = /\/admin\/accounts\/[a-f0-9]{24}/;
+      const target = path.exec(
+        (await page("/admin/accounts?q=one%40example.com", admin)).html,
+      )?.[0];
+      assert.ok(target);
+      for (const cookie of ["", signedIn.cookie])
+        for (const url of ["/admin/accounts", target])
+          assert.match(locationOf((await page(url, cookie)).response), /login/);
+      const manage = (
+        body: unknown,
+        cookie: string,
+        origin = app.base,
+        url = target,
+      ) =>
+        fetch(`${app.base}/api${url}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: origin,
+            Cookie: cookie,
+          },
+          body: JSON.stringify(body),
+        });
+      const suspend = { action: "suspend", reason: "Kiểm thử" };
+      assert.equal((await manage(suspend, "")).status, 401);
+      assert.equal((await manage(suspend, signedIn.cookie)).status, 401);
+      assert.equal(
+        (await manage(suspend, admin, "https://evil.example")).status,
+        403,
+      );
+      assert.equal((await manage({ action: "suspend" }, admin)).status, 400);
+      assert.equal(
+        (await manage(suspend, admin, app.base, "/admin/accounts/x")).status,
+        404,
+      );
+      assert.equal(
+        (await page("/account", signedIn.cookie)).response.status,
+        200,
+      );
+      assert.equal((await manage(suspend, admin)).status, 200);
+      assert.equal(
+        (await page("/account", signedIn.cookie)).response.status,
+        307,
+      );
+      assert.equal(
+        (await app.login("one@example.com", password)).response.status,
+        403,
+      );
+      assert.match((await page(target, admin)).html, /Đã khóa/);
+      assert.equal((await manage({ action: "close" }, admin)).status, 200);
+      // The page streams behind loading.tsx, so a missing record is told by its
+      // content, not by the status code.
+      assert.doesNotMatch((await page(target, admin)).html, /one@example\.com/);
+      assert.doesNotMatch(
+        (await page("/admin/accounts?state=suspended", admin)).html,
+        /one@example\.com/,
+      );
+      assert.equal((await manage(suspend, admin)).status, 404);
     } finally {
       await app.stop();
     }

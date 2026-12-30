@@ -69,6 +69,7 @@ const WORKFLOW: NavItem[] = [
   { page: "connections", href: "/admin/connections", icon: ConnectionsIcon },
 ];
 const SYSTEM: NavItem[] = [
+  { page: "accounts", href: "/admin/accounts", icon: UserIcon },
   { page: "settings", href: "/admin/settings", icon: SettingsIcon },
 ];
 
@@ -79,7 +80,7 @@ const GROUPS: { heading?: "workflow" | "system"; items: NavItem[] }[] = [
 ];
 /** Reached from the header search only, so it is not in the navigation. */
 const SEARCH_HREF = "/admin/search";
-/** Bottom bar on phones; settings are in the account menu there. */
+/** Bottom bar on phones; accounts and settings are in the brand menu there. */
 const TABS = [OVERVIEW, ...WORKFLOW];
 
 function isActive(item: NavItem, pathname: string) {
@@ -256,6 +257,7 @@ function AccountMenu({
             icon: UserIcon,
             href: settingsTabHref("account"),
           },
+          { label: t.accounts, icon: TutorsIcon, href: "/admin/accounts" },
           { label: t.settings, icon: SettingsIcon, href: "/admin/settings" },
           {
             label: t.publicSite,

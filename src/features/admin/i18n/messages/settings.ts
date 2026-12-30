@@ -8,7 +8,7 @@ const vi = {
     appearance: "Giao diện",
     workflow: "Quy trình",
     notifications: "Thông báo",
-    account: "Tài khoản",
+    account: "Tài khoản của tôi",
   },
   about: {
     appearance: "Các lựa chọn được lưu trên trình duyệt này.",
@@ -167,7 +167,7 @@ const en: typeof vi = {
     appearance: "Appearance",
     workflow: "Workflow",
     notifications: "Notifications",
-    account: "Account",
+    account: "My account",
   },
   about: {
     appearance: "These choices are saved in this browser.",
