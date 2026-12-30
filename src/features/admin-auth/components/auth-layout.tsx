@@ -30,7 +30,9 @@ export async function AuthLayout({
         <AuthFrame>
           <NotebookArt notes={t.notes} />
           <header className={styles.top}>
-            <BrandLockup />
+            <Link href="/" className={styles.brand} aria-label={t.home}>
+              <BrandLockup />
+            </Link>
             <AuthPreferences />
           </header>
           <main className={styles.card} aria-labelledby="auth-title">
@@ -40,9 +42,6 @@ export async function AuthLayout({
             </div>
             {children}
           </main>
-          <footer className={styles.bottom}>
-            <Link href="/">{t.publicSite}</Link>
-          </footer>
         </AuthFrame>
       </AdminLocaleProvider>
     </div>
