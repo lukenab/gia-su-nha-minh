@@ -449,11 +449,6 @@
   color: var(--muted);
   font-size: 18px;
 }
-.fine {
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 15px;
-}
 .goals {
   margin-top: 32px;
 }
@@ -1060,9 +1055,6 @@
   }
   .actions .button {
     width: 100%;
-  }
-  .fine {
-    margin-top: 4px;
   }
   .sample {
     padding: 30px 0 0;

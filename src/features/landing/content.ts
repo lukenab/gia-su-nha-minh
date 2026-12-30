@@ -37,7 +37,6 @@ export const hero = {
   titleMarked: "theo nhịp của bạn.",
   lead: "Chia sẻ mục tiêu, lịch học và ngân sách. Gia Sư Nhà Mình xem xét nhu cầu và giới thiệu gia sư phù hợp để bạn chủ động lựa chọn.",
   secondaryCta: "Xem cách hoạt động",
-  note: "Không cần tạo tài khoản.",
   goalsLabel: "Bạn muốn học gì?",
   /** Each shortcut opens the request form with the goal preselected. */
   goals: (

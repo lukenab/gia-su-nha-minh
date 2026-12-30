@@ -31,7 +31,6 @@ export function Hero() {
               {hero.secondaryCta} <ArrowRight />
             </Link>
           </div>
-          <p className={styles.fine}>{hero.note}</p>
           <div className={styles.goals}>
             <p id="hero-goals">{hero.goalsLabel}</p>
             <ul aria-labelledby="hero-goals">

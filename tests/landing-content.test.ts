@@ -29,7 +29,6 @@ test("the home page uses the approved copy", () => {
     "theo nhịp của bạn.",
     "Chia sẻ mục tiêu, lịch học và ngân sách.",
     "Gửi yêu cầu tìm gia sư",
-    "Không cần tạo tài khoản.",
     "Từ yêu cầu đến buổi học đầu tiên",
     "Phản hồi trong 24 giờ",
     "Hồ sơ gia sư được kiểm tra",
