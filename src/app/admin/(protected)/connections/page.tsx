@@ -36,11 +36,7 @@ import {
   countConnectionTabs,
   listConnections,
 } from "@/features/admin/server/queries";
-import {
-  PAGE_SIZE,
-  PAGE_SIZES,
-  parseConnectionListParams,
-} from "@/features/admin/validation";
+import { parseConnectionListParams } from "@/features/admin/validation";
 import { connectionStatuses } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +70,6 @@ export default async function ConnectionsPage({
     q: params.q,
     status: params.status,
     confirmed: params.confirmed,
-    size: params.size === PAGE_SIZE ? undefined : params.size,
   };
   const filtered = Boolean(params.q || params.status || params.confirmed);
   const now = renderTime();
@@ -145,8 +140,6 @@ export default async function ConnectionsPage({
                 total={data.result.total}
                 page={data.result.page}
                 pages={data.result.pages}
-                size={params.size}
-                sizes={PAGE_SIZES}
                 noun={[t.noun.one, t.noun.many]}
               />
             }

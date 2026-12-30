@@ -482,20 +482,6 @@
 .pager > p {
   margin-right: auto;
 }
-.pageSize {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.pageSize select {
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-}
 .pageNav {
   display: inline-flex;
   align-items: center;

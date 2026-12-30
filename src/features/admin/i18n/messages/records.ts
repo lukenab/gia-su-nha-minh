@@ -129,7 +129,6 @@ const vi = {
   pager: {
     range: (first: number, last: number, total: number, noun: string) =>
       `${first}–${last} trong ${total} ${noun}`,
-    size: "Số dòng mỗi trang",
     label: "Phân trang",
     page: (page: number, pages: number) => `Trang ${page}/${pages}`,
     previous: "Trang trước",
@@ -298,7 +297,6 @@ const en: typeof vi = {
   },
   pager: {
     range: (first, last, total, noun) => `${first}–${last} of ${total} ${noun}`,
-    size: "Rows per page",
     label: "Pagination",
     page: (page, pages) => `Page ${page} of ${pages}`,
     previous: "Previous page",

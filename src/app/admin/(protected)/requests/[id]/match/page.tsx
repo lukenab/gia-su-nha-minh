@@ -215,8 +215,6 @@ export default async function MatchPage({
           total={result.total}
           page={result.page}
           pages={result.pages}
-          size={10}
-          sizes={[10]}
           noun={[t.noun.one, t.noun.many]}
         />
       </section>

@@ -36,8 +36,6 @@ import { labelOf, tutorFormatLabels } from "@/features/admin/labels";
 import { countTutorTabs, listTutors } from "@/features/admin/server/queries";
 import { missingReviews, reviewChecks } from "@/features/admin/server/service";
 import {
-  PAGE_SIZE,
-  PAGE_SIZES,
   TUTOR_STAGES,
   parseTutorListParams,
   type TutorStage,
@@ -81,7 +79,6 @@ export default async function TutorsPage({
     accepting: params.accepting,
     area: params.area,
     format: params.format,
-    size: params.size === PAGE_SIZE ? undefined : params.size,
   };
   const activeStage =
     params.stage ??
@@ -183,8 +180,6 @@ export default async function TutorsPage({
                 total={data.result.total}
                 page={data.result.page}
                 pages={data.result.pages}
-                size={params.size}
-                sizes={PAGE_SIZES}
                 noun={[t.noun.one, t.noun.many]}
               />
             }

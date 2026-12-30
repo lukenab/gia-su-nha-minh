@@ -13,9 +13,8 @@ import {
   tutorStatuses,
 } from "../../shared/lib/workflow.ts";
 
-/** Rows per list page; 25 by default, as in most admin tables. */
-export const PAGE_SIZES = [25, 50, 100] as const;
-export const PAGE_SIZE: number = PAGE_SIZES[0];
+/** Rows per list page. */
+export const PAGE_SIZE = 25;
 
 export const objectIdSchema = z.string().regex(/^[a-f0-9]{24}$/i);
 
@@ -81,11 +80,6 @@ function parsePage(params: Params) {
   return Number.isFinite(page) && page >= 1 ? Math.min(page, 10_000) : 1;
 }
 
-function parsePageSize(params: Params) {
-  const size = Number(single(params, "size"));
-  return (PAGE_SIZES as readonly number[]).includes(size) ? size : PAGE_SIZE;
-}
-
 function parseQuery(params: Params) {
   return (single(params, "q") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
 }
@@ -114,7 +108,7 @@ export const UNASSIGNED = "none";
 export function parseRequestListParams(params: Params) {
   return {
     page: parsePage(params),
-    size: parsePageSize(params),
+    size: PAGE_SIZE,
     q: parseQuery(params),
     status: oneOf(single(params, "status"), learnerStatuses),
     stage: oneOf(
@@ -135,7 +129,7 @@ export function parseRequestListParams(params: Params) {
 export function parseTutorListParams(params: Params) {
   return {
     page: parsePage(params),
-    size: parsePageSize(params),
+    size: PAGE_SIZE,
     q: parseQuery(params),
     status: oneOf(single(params, "status"), tutorStatuses),
     stage: oneOf(single(params, "stage"), [
@@ -168,7 +162,7 @@ export type ConnectionStage = keyof typeof CONNECTION_STAGES;
 export function parseConnectionListParams(params: Params) {
   return {
     page: parsePage(params),
-    size: parsePageSize(params),
+    size: PAGE_SIZE,
     q: parseQuery(params),
     status: oneOf(single(params, "status"), connectionStatuses),
     stage: oneOf(
@@ -194,7 +188,7 @@ export function parseMatchParams(params: Params) {
 }
 
 /** Most rows one bulk action or selected export can name. */
-export const MAX_SELECTED: number = Math.max(...PAGE_SIZES);
+export const MAX_SELECTED = 100;
 
 /** Ids picked in a list (`?ids=a,b`); null when nothing was picked. */
 export function parseSelectedIds(params: Params) {

@@ -356,8 +356,7 @@ test("list query strings are sanitised", () => {
   );
   assert.equal(parseMatchParams({ level: "1", all: "1" }).soft.level, true);
   assert.equal(PAGE_SIZE, 25);
-  assert.equal(parseRequestListParams({ size: "100" }).size, 100);
-  assert.equal(parseRequestListParams({ size: "7" }).size, 25);
+  assert.equal(parseRequestListParams({ size: "100" }).size, 25);
 });
 
 test("search text cannot inject regular expressions", () => {

@@ -43,8 +43,6 @@ import {
 import { getAdminSettings } from "@/features/admin/server/settings";
 import { responseSlaMs } from "@/features/admin/settings";
 import {
-  PAGE_SIZE,
-  PAGE_SIZES,
   REQUEST_STAGES,
   UNASSIGNED,
   parseRequestListParams,
@@ -94,7 +92,6 @@ export default async function RequestsPage({
     assignedTo: params.assignedTo,
     goal: params.goal,
     format: params.format,
-    size: params.size === PAGE_SIZE ? undefined : params.size,
   };
   const exact = params.overdue ? "NEW" : params.status;
   const activeStage =
@@ -202,8 +199,6 @@ export default async function RequestsPage({
                 total={data.result.total}
                 page={data.result.page}
                 pages={data.result.pages}
-                size={params.size}
-                sizes={PAGE_SIZES}
                 noun={[t.noun.one, t.noun.many]}
               />
             }
