@@ -42,7 +42,7 @@ Mỗi quy tắc chỉ ghi ở một nơi. Khi code và tài liệu khác nhau, c
 | `learner_requests` | Yêu cầu của người học |
 | `tutor_applications`, `tutor_photos` | Hồ sơ và ảnh gia sư |
 | `connections` | Kết nối giữa người học và gia sư, xác nhận, thu phí, lịch sử |
-| `accounts` | Tài khoản người học và gia sư |
+| `accounts` | Tài khoản người học và gia sư, kèm trạng thái khóa và lịch sử |
 | `admin_users` | Tài khoản quản trị viên |
 | `admin_settings` | Hạn liên hệ và phí kết nối của nhóm |
 
@@ -64,7 +64,7 @@ Hai loại phiên tách biệt. Phiên của người học hoặc gia sư khôn
 3. Quản trị viên kiểm tra danh tính, chứng chỉ, kinh nghiệm rồi duyệt hồ sơ gia sư.
 4. Quản trị viên chọn gia sư phù hợp và tạo kết nối.
 5. Người học và gia sư lần lượt xác nhận đồng ý. Khi đủ hai xác nhận, phí đến hạn.
-6. Nhóm cấp tài khoản qua email: gia sư sau khi được duyệt, người học sau khi hai bên đồng ý.
+6. Nhóm cấp tài khoản qua email: gia sư sau khi được duyệt, người học sau khi hai bên đồng ý. Trang `/admin/accounts` dùng để theo dõi, gửi liên kết đặt lại mật khẩu, khóa, mở khóa và đóng tài khoản.
 7. Ghi nhận đã bắt đầu học và đã thu phí.
 
 ### Trạng thái
@@ -212,6 +212,7 @@ Sao chép `.env.example` thành `.env.local` rồi điền giá trị. Không co
 ## 8. Giới hạn hiện tại
 
 - Trang tìm kiếm (`/admin/search`) chỉ có tiếng Anh.
-- Chưa có nút tự đóng tài khoản; nhóm xử lý thủ công khi có yêu cầu.
+- Người học và gia sư chưa tự đóng được tài khoản; nhóm đóng giúp ở trang `/admin/accounts` khi có yêu cầu.
+- Danh sách quản trị viên chỉ xem được trên web; thêm, bớt bằng `ADMIN_ALLOWED_EMAILS` và `scripts/create-admin.mjs`.
 - Trang công khai chưa có nút "Đăng nhập".
 - Kiểu danh sách có chọn dòng (`record-list.tsx` và các file liên quan) không còn trang nào dùng.
