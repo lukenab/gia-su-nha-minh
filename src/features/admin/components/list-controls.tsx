@@ -21,7 +21,10 @@ function useHrefWith() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    if (!keepPage) next.delete("page");
+    if (!keepPage) {
+      next.delete("page");
+      next.delete("rows");
+    }
     const query = next.toString();
     return query ? `${pathname}?${query}` : pathname;
   };
@@ -171,13 +174,14 @@ export function ListToolbar({
   );
 }
 
-/** Table footer: the visible range, rows per page and previous/next. */
+/** Table footer: the visible range and previous/next. */
 export function ListPager({
   first,
   last,
   total,
   page,
   pages,
+  rows,
   noun,
 }: {
   first: number;
@@ -185,10 +189,14 @@ export function ListPager({
   total: number;
   page: number;
   pages: number;
+  /** Rows of this page, where the number depends on the window. */
+  rows?: number;
   noun: [singular: string, plural: string];
 }) {
   const hrefWith = useHrefWith();
   const t = usePageT().records.pager;
+  const pageHref = (target: number) =>
+    hrefWith({ page: String(target), rows: rows ? String(rows) : null }, true);
   const word = total === 1 ? noun[0] : noun[1];
 
   return (
@@ -197,11 +205,7 @@ export function ListPager({
       <nav className={styles.pageNav} aria-label={t.label}>
         <span>{t.page(page, pages)}</span>
         {page > 1 ? (
-          <Link
-            href={hrefWith({ page: String(page - 1) }, true)}
-            aria-label={t.previous}
-            rel="prev"
-          >
+          <Link href={pageHref(page - 1)} aria-label={t.previous} rel="prev">
             <ChevronLeft size={16} aria-hidden="true" />
           </Link>
         ) : (
@@ -210,11 +214,7 @@ export function ListPager({
           </span>
         )}
         {page < pages ? (
-          <Link
-            href={hrefWith({ page: String(page + 1) }, true)}
-            aria-label={t.next}
-            rel="next"
-          >
+          <Link href={pageHref(page + 1)} aria-label={t.next} rel="next">
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
         ) : (

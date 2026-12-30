@@ -414,14 +414,13 @@ test("lists are paged from the database and searchable", async () => {
 
     const first = await listRequests(WHO, params(1));
     assert.equal(first.total, 45);
-    assert.equal(first.items.length, 25);
-    assert.equal(first.pages, 2);
-    assert.equal((await listRequests(WHO, params(2))).items.length, 20);
+    assert.equal(first.items.length, 10);
+    assert.equal(first.pages, 5);
+    assert.equal((await listRequests(WHO, params(5))).items.length, 5);
     // A page past the end falls back to the last real page.
-    assert.equal((await listRequests(WHO, params(99))).page, 2);
-    // The number of rows is fixed: an old link with a size changes nothing.
-    const wide = await listRequests(WHO, params(1, { size: "50" }));
-    assert.deepEqual([wide.items.length, wide.pages], [25, 2]);
+    assert.equal((await listRequests(WHO, params(99))).page, 5);
+    const wide = await listRequests(WHO, params(3, { rows: "20" }));
+    assert.deepEqual([wide.items.length, wide.pages], [5, 3]);
 
     const found = await listRequests(WHO, params(1, { q: "đặc biệt" }));
     assert.equal(found.total, 1);

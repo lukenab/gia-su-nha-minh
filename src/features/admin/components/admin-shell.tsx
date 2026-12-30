@@ -43,6 +43,7 @@ import { NotificationMenu } from "./notification-menu";
 import { SHELL_INIT_SCRIPT } from "./shell-preferences";
 import { useAdminSummary, type NavCounts } from "./use-admin-summary";
 import { useAdminTheme } from "./use-admin-theme";
+import { useListRows } from "./use-list-rows";
 import { useSidebarCollapsed } from "./use-sidebar-collapsed";
 
 type NavItem = {
@@ -297,6 +298,7 @@ export function AdminShell({
   const { theme, toggleTheme } = useAdminTheme();
   const { collapsed, toggleCollapsed } = useSidebarCollapsed();
   const summary = useAdminSummary();
+  useListRows();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);

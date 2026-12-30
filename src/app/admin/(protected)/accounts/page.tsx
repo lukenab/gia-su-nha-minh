@@ -38,6 +38,7 @@ import {
 } from "@/features/admin/components/ui";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";
+import { getDisplayPreferences } from "@/features/admin/server/preferences";
 import { parseAccountListParams } from "@/features/admin/validation";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +52,8 @@ export default async function AccountsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requireAdminPage();
-  const params = parseAccountListParams(await searchParams);
+  const { rows } = await getDisplayPreferences();
+  const params = parseAccountListParams(await searchParams, rows);
   const locale = await getAdminLocale();
   const { accounts: t, shell } = adminMessages[locale];
   const showAdmins = params.state === "admins";
@@ -198,6 +200,7 @@ export default async function AccountsPage({
                   total={data.result.total}
                   page={data.result.page}
                   pages={data.result.pages}
+                  rows={params.size}
                   noun={[t.noun.one, t.noun.many]}
                 />
               }

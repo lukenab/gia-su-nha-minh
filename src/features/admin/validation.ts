@@ -14,9 +14,7 @@ import {
 } from "../../shared/lib/workflow.ts";
 import { accountStates } from "../accounts/manage.ts";
 import { accountRoles } from "../accounts/roles.ts";
-
-/** Rows per list page. */
-export const PAGE_SIZE = 25;
+import { ROW_COUNTS, parseRowCount } from "./preferences.ts";
 
 export const objectIdSchema = z.string().regex(/^[a-f0-9]{24}$/i);
 
@@ -82,6 +80,14 @@ function parsePage(params: Params) {
   return Number.isFinite(page) && page >= 1 ? Math.min(page, 10_000) : 1;
 }
 
+/**
+ * Page links name their number of rows, so the next page starts where this
+ * one ends even when the window has changed; other links use the preferred one.
+ */
+function parseRows(params: Params, preferred: number): number {
+  return parseRowCount(single(params, "rows")) ?? preferred;
+}
+
 function parseQuery(params: Params) {
   return (single(params, "q") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
 }
@@ -107,10 +113,13 @@ export type TutorStage = keyof typeof TUTOR_STAGES;
 /** `assignedTo` value for requests nobody handles yet. */
 export const UNASSIGNED = "none";
 
-export function parseRequestListParams(params: Params) {
+export function parseRequestListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
   return {
     page: parsePage(params),
-    size: PAGE_SIZE,
+    size: parseRows(params, rows),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), learnerStatuses),
     stage: oneOf(
@@ -128,10 +137,13 @@ export function parseRequestListParams(params: Params) {
   };
 }
 
-export function parseTutorListParams(params: Params) {
+export function parseTutorListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
   return {
     page: parsePage(params),
-    size: PAGE_SIZE,
+    size: parseRows(params, rows),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), tutorStatuses),
     stage: oneOf(single(params, "stage"), [
@@ -161,10 +173,13 @@ export const CONNECTION_STAGES = {
 } as const;
 export type ConnectionStage = keyof typeof CONNECTION_STAGES;
 
-export function parseConnectionListParams(params: Params) {
+export function parseConnectionListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
   return {
     page: parsePage(params),
-    size: PAGE_SIZE,
+    size: parseRows(params, rows),
     q: parseQuery(params),
     status: oneOf(single(params, "status"), connectionStatuses),
     stage: oneOf(
@@ -177,10 +192,13 @@ export function parseConnectionListParams(params: Params) {
   };
 }
 
-export function parseAccountListParams(params: Params) {
+export function parseAccountListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
   return {
     page: parsePage(params),
-    size: PAGE_SIZE,
+    size: parseRows(params, rows),
     q: parseQuery(params),
     state: oneOf(single(params, "state"), [...accountStates, "admins"]),
     role: oneOf(single(params, "role"), accountRoles),
