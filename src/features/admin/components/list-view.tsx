@@ -11,7 +11,7 @@ import { formatDateTime } from "@/shared/lib/format";
 
 import type { IconProps } from "./icons";
 
-import { IntentLink } from "./intent-link";
+import { IntentLink, LinkPending } from "./intent-link";
 import styles from "./list.module.css";
 
 export { styles as listStyles };
@@ -36,6 +36,7 @@ export function ListTabs({ label, tabs }: { label: string; tabs: ListTab[] }) {
         >
           {tab.label}
           <span className={styles.tabCount}>{tab.count}</span>
+          <LinkPending />
         </IntentLink>
       ))}
     </nav>
