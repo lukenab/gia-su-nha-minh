@@ -4,6 +4,8 @@
  */
 const vi = {
   metaTitle: "Quản trị | Gia Sư Nhà Mình",
+  /** The brand, which leads to the overview. */
+  home: "Gia Sư Nhà Mình, về trang Tổng quan",
   skip: "Chuyển đến nội dung chính",
   breadcrumb: "Đường dẫn",
   nav: {
@@ -65,8 +67,8 @@ const vi = {
   },
   account: {
     label: "Tài khoản",
-    /** Starts with the visible name of the button. */
-    trigger: (name: string) => `Gia Sư Nhà Mình. Tài khoản của ${name}`,
+    /** Contains the visible name of the button. */
+    trigger: (name: string) => `Tài khoản của ${name}`,
     profile: "Tài khoản của tôi",
     accounts: "Quản lý tài khoản",
     settings: "Cài đặt",
@@ -88,6 +90,7 @@ const vi = {
 
 const en: typeof vi = {
   metaTitle: "Admin | Gia Sư Nhà Mình",
+  home: "Gia Sư Nhà Mình, overview",
   skip: "Skip to main content",
   breadcrumb: "Breadcrumb",
   nav: {
@@ -152,7 +155,7 @@ const en: typeof vi = {
   },
   account: {
     label: "Account",
-    trigger: (name) => `Gia Sư Nhà Mình. Account options for ${name}`,
+    trigger: (name) => `Account of ${name}`,
     profile: "My account",
     accounts: "Manage accounts",
     settings: "Settings",

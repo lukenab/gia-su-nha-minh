@@ -193,7 +193,7 @@ html:has(.root[data-theme="dark"]) body {
     background: var(--side);
   }
   .root[data-collapsed="true"] {
-    --sidebar: 72px;
+    --sidebar: 66px;
   }
   .root::after {
     content: "";
@@ -239,7 +239,6 @@ html:has(.root[data-theme="dark"]) body {
   flex: none;
   gap: 6px;
 }
-/* The brand opens the account menu. */
 .brand,
 .headerBrand {
   display: flex;
@@ -273,6 +272,16 @@ html:has(.root[data-theme="dark"]) body {
 .headerBrand[aria-expanded="true"] {
   border-color: var(--line-strong);
   color: var(--ink);
+}
+/* In the admin the brand has no frame: it is a link to the overview. */
+.brandLink.brandLink,
+.brandLink.brandLink:hover {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.brandLink.brand {
+  padding-left: 4px;
 }
 /* Sidebar navigation: quiet text, neutral selection, count badges. */
 .nav {
@@ -375,52 +384,111 @@ html:has(.root[data-theme="dark"]) body {
   color: var(--danger);
   font-weight: 600;
 }
-/* Icons only: names stay available as tooltips and to screen readers. */
+/*
+ * Icons only: names stay available as tooltips and to screen readers. The
+ * icons keep their place while the bar narrows and the words fade, so the
+ * narrow bar is exactly as wide as an icon with its padding on both sides.
+ */
 @media (min-width: 960px) {
-  .root[data-collapsed="true"] .sidebarHead {
-    flex-direction: column;
+  .sidebar .sidebarInner {
+    overflow-x: hidden;
+  }
+  .sidebar .sidebarHead {
+    position: relative;
+    align-items: flex-start;
+    height: 48px;
+  }
+  .sidebar .sidebarHead > .iconButton {
+    position: absolute;
+    top: 24px;
+    right: 0;
+    translate: 0 -50%;
+  }
+  .sidebar .brand:has(~ .iconButton) {
+    margin-right: 44px;
+  }
+  .sidebar .brand,
+  .sidebar .navLabel {
+    overflow: hidden;
+    text-overflow: clip;
+  }
+  .sidebar .navHeading {
+    white-space: nowrap;
+  }
+  .sidebar .navBadge {
+    position: absolute;
+    top: calc(50% - 10.5px);
+    right: 8px;
+  }
+  .sidebar .navLabel:has(~ .navBadge) {
+    padding-right: 28px;
+  }
+  .root[data-collapsed="true"] .sidebar .sidebarHead {
+    height: 92px;
+  }
+  .root[data-collapsed="true"] .sidebar .sidebarHead > .iconButton {
+    top: 72px;
+    right: 2px;
   }
   .root[data-collapsed="true"] .sidebar .brand {
-    flex: none;
-    justify-content: center;
-    width: 48px;
-    padding: 0;
-  }
-  .root[data-collapsed="true"] .sidebar .brand > svg {
-    display: none;
-  }
-  .root[data-collapsed="true"] .sidebar .navLink {
-    justify-content: center;
-    min-height: 44px;
-    padding: 0;
-  }
-  .root[data-collapsed="true"] .sidebar .navGroup + .navGroup {
-    margin: 9px 6px 0;
-    padding-top: 9px;
-  }
-  .root[data-collapsed="true"] .sidebar .navGroup + .navGroup .navList {
-    margin: 0 -6px;
+    margin-right: 0;
   }
   .root[data-collapsed="true"] .sidebar .navBadge {
-    position: absolute;
-    top: 1px;
+    top: 0;
     right: 0;
     padding: 0 4px;
     font-size: 11px;
     line-height: 16px;
   }
-  /* The visible name of the lockup, headings and labels: read, not shown. */
-  .root[data-collapsed="true"] .sidebar .brand > span > span {
-    display: none;
-  }
-  .root[data-collapsed="true"] .sidebar .navHeading {
-    display: none;
-  }
+  .root[data-collapsed="true"] .sidebar .brand > span > span,
+  .root[data-collapsed="true"] .sidebar .navHeading > span,
   .root[data-collapsed="true"] .sidebar .navLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip: rect(0, 0, 0, 0);
+    opacity: 0;
+  }
+}
+@media (min-width: 960px) and (pointer: coarse) {
+  .root[data-collapsed="true"] .sidebar .sidebarHead > .iconButton {
+    right: -1px;
+  }
+}
+/* Everything that depends on the width of the bar moves in one rhythm. */
+@media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
+  .root {
+    --slide: 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .root::after {
+    transition: inset var(--slide);
+  }
+  .sidebar {
+    transition: width var(--slide);
+  }
+  .body {
+    transition: margin-left var(--slide);
+  }
+  .sidebar .sidebarHead {
+    transition: height var(--slide);
+  }
+  .sidebar .brand {
+    transition: margin var(--slide);
+  }
+  .sidebar .sidebarHead > .iconButton {
+    transition:
+      top var(--slide),
+      right var(--slide),
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+  .sidebar .navBadge {
+    transition:
+      top var(--slide),
+      right var(--slide),
+      font-size var(--slide),
+      line-height var(--slide);
+  }
+  .sidebar .brand > span > span,
+  .sidebar .navHeading > span,
+  .sidebar .navLabel {
+    transition: opacity 140ms ease;
   }
 }
 
@@ -1987,6 +2055,80 @@ a.stat:hover {
 }
 .dropdownDanger[aria-disabled="true"] {
   color: color-mix(in srgb, var(--danger) 55%, var(--muted));
+}
+/* The signed-in person, at the end of the header. */
+.account {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 10px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  cursor: pointer;
+}
+.account:hover,
+.account[aria-expanded="true"] {
+  background: var(--hover);
+}
+.accountInitials {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--avatar);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.accountName {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.accountChevron {
+  flex: none;
+  color: var(--muted);
+}
+@media (pointer: coarse) {
+  .account {
+    height: 44px;
+  }
+}
+/* Only the round letters, like the other buttons of the header. */
+@media (max-width: 767px) {
+  .account {
+    justify-content: center;
+    min-width: 38px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  .accountInitials {
+    width: 32px;
+    height: 32px;
+    font-size: 12.5px;
+  }
+  .accountName,
+  .accountChevron {
+    display: none;
+  }
+}
+@media (max-width: 767px) and (pointer: coarse) {
+  .account {
+    min-width: 44px;
+  }
 }
 .accountDropdown {
   width: 272px;

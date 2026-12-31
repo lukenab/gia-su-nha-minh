@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Suspense,
@@ -25,7 +26,7 @@ import { DropdownMenu } from "./dropdown-menu";
 import { HeaderSearch } from "./header-search";
 import {
   CalendarIcon,
-  ChevronsIcon,
+  ChevronDownIcon,
   CloseIcon,
   ConnectionsIcon,
   ExternalLinkIcon,
@@ -97,7 +98,7 @@ const GROUPS: {
 ];
 /** Reached from the header search only, so it is not in the navigation. */
 const SEARCH_HREF = "/admin/search";
-/** Bottom bar on phones; accounts and settings are in the brand menu there. */
+/** Bottom bar on phones; accounts and settings are in the account menu there. */
 const TABS = [OVERVIEW, ...WORKFLOW, ...TRAINING];
 
 function isActive(item: NavItem, pathname: string) {
@@ -181,15 +182,26 @@ function NavLink({
   );
 }
 
+/** The brand leads to the overview. */
+function Brand({ className }: { className: string }) {
+  return (
+    <Link
+      href="/admin"
+      className={`${className} ${styles.brandLink}`}
+      aria-label={useT().shell.home}
+    >
+      <BrandLockup />
+    </Link>
+  );
+}
+
 function Sidebar({
-  accountMenu,
   toggle,
   onNavigate,
   counts,
   preload,
   iconsOnly,
 }: {
-  accountMenu: ReactNode;
   toggle?: ReactNode;
   onNavigate?: () => void;
   counts: NavCounts | null;
@@ -200,7 +212,7 @@ function Sidebar({
   return (
     <div className={styles.sidebarInner}>
       <div className={styles.sidebarHead}>
-        {accountMenu}
+        <Brand className={styles.brand ?? ""} />
         {toggle}
       </div>
       <nav className={styles.nav} aria-label={t.nav.label}>
@@ -235,15 +247,13 @@ function Sidebar({
   );
 }
 
-/** Opens from the brand: at the top of the sidebar, and in the header below 960px. */
+/** The signed-in person, at the end of the header; phones show no name. */
 function AccountMenu({
-  className,
   operator,
   email,
   signingOut,
   onSignOut,
 }: {
-  className: string;
   operator: string;
   email: string;
   signingOut: boolean;
@@ -254,12 +264,14 @@ function AccountMenu({
     <DropdownMenu
       label={t.label}
       triggerLabel={t.trigger(operator)}
-      triggerClassName={className}
-      align="start"
+      triggerClassName={styles.account ?? ""}
       trigger={
         <>
-          <BrandLockup />
-          <ChevronsIcon size={16} />
+          <span className={styles.accountInitials} aria-hidden="true">
+            {initialsOf(operator)}
+          </span>
+          <span className={styles.accountName}>{operator}</span>
+          <ChevronDownIcon size={16} className={styles.accountChevron} />
         </>
       }
       header={
@@ -369,17 +381,6 @@ export function AdminShell({
     }
   }
 
-  const accountMenu = (className: string) => (
-    <AccountMenu
-      key={pathname}
-      className={className}
-      operator={operator}
-      email={email}
-      signingOut={signingOut}
-      onSignOut={signOut}
-    />
-  );
-
   return (
     // The script below may set the theme and sidebar width before hydration.
     <div
@@ -408,7 +409,6 @@ export function AdminShell({
         aria-label={t.sidebar.label}
       >
         <Sidebar
-          accountMenu={accountMenu(styles.brand)}
           toggle={
             <button
               type="button"
@@ -445,7 +445,6 @@ export function AdminShell({
           <CloseIcon />
         </button>
         <Sidebar
-          accountMenu={accountMenu(styles.brand)}
           onNavigate={closeDrawer}
           counts={summary.counts}
           preload={preload}
@@ -466,7 +465,7 @@ export function AdminShell({
           >
             <Menu size={19} strokeWidth={1.6} aria-hidden="true" />
           </button>
-          {accountMenu(styles.headerBrand)}
+          <Brand className={styles.headerBrand ?? ""} />
           <Breadcrumb
             label={t.breadcrumb}
             group={openGroup?.heading && t.nav[openGroup.heading]}
@@ -497,6 +496,13 @@ export function AdminShell({
                 <MoonIcon className={styles.moon} />
               </span>
             </button>
+            <AccountMenu
+              key={pathname}
+              operator={operator}
+              email={email}
+              signingOut={signingOut}
+              onSignOut={signOut}
+            />
           </div>
         </header>
         {signOutFailed && (
