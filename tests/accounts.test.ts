@@ -377,8 +377,8 @@ test("contact details only while both sides agree, and only their own", async ()
       await getLearnerPortal(pair.learner),
       await getTutorPortal(pair.tutor),
     ] as const;
-    assert.equal(unpaid[0].connections[0]!.tutor?.contact, null);
-    assert.equal(unpaid[0].connections[0]!.paid, false);
+    assert.equal(unpaid[0].courses[0]!.tutor?.contact, null);
+    assert.equal(unpaid[0].courses[0]!.paid, false);
     assert.equal(unpaid[1]!.learners[0]!.contact, null);
     assert.doesNotMatch(
       JSON.stringify(unpaid),
@@ -391,16 +391,16 @@ test("contact details only while both sides agree, and only their own", async ()
     );
     const learner = await getLearnerPortal(pair.learner);
     assert.deepEqual(
-      learner.connections.map((connection) => connection.id),
+      learner.courses.map((course) => course.id),
       [pair.id],
     );
-    const [connection] = learner.connections;
-    assert.equal(connection!.tutor?.contact?.phone, "0900000000");
-    assert.equal(connection!.tutor?.contact?.email, "tutor@example.com");
-    assert.deepEqual([connection!.fee, connection!.paid], [50_000, true]);
+    const [course] = learner.courses;
+    assert.equal(course!.tutor?.contact?.phone, "0900000000");
+    assert.equal(course!.tutor?.contact?.email, "tutor@example.com");
+    assert.deepEqual([course!.fee, course!.paid], [50_000, true]);
     assert.equal(
-      (await getLearnerPortal(other.learner)).connections[0]!.started,
-      true,
+      (await getLearnerPortal(other.learner)).courses[0]!.id,
+      other.id,
     );
     const tutor = await getTutorPortal(pair.tutor);
     assert.deepEqual(
@@ -412,7 +412,7 @@ test("contact details only while both sides agree, and only their own", async ()
     // Undoing the payment hides the contact details again.
     await Connection.updateOne({ _id: pair.id }, { paymentStatus: "UNPAID" });
     assert.equal(
-      (await getLearnerPortal(pair.learner)).connections[0]!.tutor?.contact,
+      (await getLearnerPortal(pair.learner)).courses[0]!.tutor?.contact,
       null,
     );
     assert.equal(
@@ -431,8 +431,7 @@ test("contact details only while both sides agree, and only their own", async ()
     ] as const) {
       await Connection.updateOne({ _id: pair.id }, { status, confirmedAt });
       const hidden = await getLearnerPortal(pair.learner);
-      assert.deepEqual(hidden.connections, []);
-      assert.equal(hidden.latestNeeds?.goal, "ielts");
+      assert.deepEqual(hidden.courses, []);
       assert.deepEqual((await getTutorPortal(pair.tutor))!.learners, []);
     }
 

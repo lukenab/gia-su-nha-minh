@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { Account } from "../src/features/accounts/server/model.ts";
+import { hashPassword } from "../src/features/admin-auth/server/password.ts";
+import { Connection } from "../src/features/admin/server/connection-model.ts";
+import { StudyClass } from "../src/features/classes/server/model.ts";
+import { LearnerRequest } from "../src/features/learner-requests/server/model.ts";
 import { TutorApplication } from "../src/features/tutor-applications/server/model.ts";
 import {
   begin,
@@ -305,6 +310,178 @@ test(
         /one@example\.com/,
       );
       assert.equal((await manage(suspend, admin)).status, 404);
+    } finally {
+      await app.stop();
+    }
+  },
+);
+
+test(
+  "a learner account: its own class, requests to the tutor, nothing else",
+  { timeout: 90_000 },
+  async () => {
+    const app = await startTestApp();
+    try {
+      const db = await mongoose.createConnection(app.mongoUri).asPromise();
+      const model = <T>(source: mongoose.Model<T>) =>
+        db.model<T>(source.modelName, source.schema);
+      const now = Date.now();
+      const password = "bến Ninh Kiều lúc 6 giờ";
+      const passwordHash = await hashPassword(password);
+      const activated = new Date(now - 60_000);
+      const tutor = await model(TutorApplication).create({
+        referenceCode: "T-7",
+        fullName: "Gia sư T-7",
+        phone: "0900000007",
+        email: "gs7@example.com",
+        preferredChannel: "zalo",
+        teachingAreas: ["ielts"],
+        learnerLevels: ["basic"],
+        experience: "one_to_two",
+        format: "online",
+        availabilitySlots: ["weekday_evening"],
+        consentAt: activated,
+        status: "ELIGIBLE",
+      });
+      const learner = async (code: string, email: string, paid: boolean) => {
+        const request = await model(LearnerRequest).create({
+          referenceCode: code,
+          fullName: `Học viên ${code}`,
+          phone: "0900000001",
+          email,
+          goal: "ielts",
+          currentLevel: "basic",
+          format: "online",
+          availability: "Tối",
+          consentAt: activated,
+        });
+        const connection = await model(Connection).create({
+          request: request._id,
+          tutor: tutor._id,
+          requestCode: code,
+          tutorCode: "T-7",
+          status: "CONFIRMED",
+          statusUpdatedAt: activated,
+          statusUpdatedBy: "Tester",
+          confirmedAt: activated,
+          paymentStatus: paid ? "PAID" : "UNPAID",
+          createdBy: "Tester",
+        });
+        await model(Account).create({
+          email,
+          role: "learner",
+          name: `Học viên ${code}`,
+          records: [request._id],
+          activatedAt: activated,
+          passwordHash,
+          passwordUpdatedAt: activated,
+        });
+        return { request: request._id, connection: connection._id };
+      };
+      const one = await learner("L-1", "hv1@example.com", true);
+      await learner("L-2", "hv2@example.com", false);
+      const study = await model(StudyClass).create({
+        ...one,
+        tutor: tutor._id,
+        goal: "ielts",
+        target: "IELTS 6.5",
+        format: "online",
+        place: "https://meet.example.com/lop",
+        minutes: 90,
+        scale: 9,
+        slots: [{ weekday: 2, time: "18:00" }],
+        lessons: [
+          { at: new Date(now - 86_400_000), status: "absent" },
+          { at: new Date(now + 2 * 86_400_000), plan: "Speaking Part 2" },
+        ],
+        remarks: [
+          { at: activated, improve: "Luyện âm cuối", private: false },
+          { at: activated, improve: "chuyện riêng", private: true },
+        ],
+        createdBy: "Tester",
+      });
+      await db.close();
+
+      const { cookie } = await app.login("hv1@example.com", password);
+      const { cookie: other } = await app.login("hv2@example.com", password);
+      const { cookie: admin } = await app.login();
+      const page = async (path: string, as = "") => {
+        const response = await fetch(app.base + path, {
+          headers: { Cookie: as },
+          redirect: "manual",
+        });
+        return { response, html: await response.text() };
+      };
+      for (const [path, text] of [
+        ["/account", /Speaking Part 2/],
+        ["/account/schedule", /Xin nghỉ/],
+        ["/account/syllabus", /Chưa có lộ trình/],
+        ["/account/results", /Luyện âm cuối/],
+        ["/account/class", /0900000007/],
+      ] as const) {
+        const { html } = await page(path, cookie);
+        assert.match(html, text, path);
+        assert.doesNotMatch(html, /chuyện riêng|Học viên L-2/, path);
+        assert.equal(
+          new URL(locationOf((await page(path)).response), app.base).pathname,
+          "/login",
+        );
+      }
+      // Before the fee is paid: the steps, but no way to reach the tutor. The
+      // class of someone else in the address changes nothing.
+      const waiting = await page(`/account/class?class=${study._id}`, other);
+      assert.match(waiting.html, /Thanh toán phí kết nối/);
+      assert.match(waiting.html, /Gia sư T-7/);
+      assert.doesNotMatch(
+        waiting.html,
+        /0900000007|gs7@example\.com|IELTS 6\.5/,
+      );
+
+      const lesson = String(study.lessons[1]!._id);
+      const ask = async (as: string, input: object, origin = app.base) =>
+        (
+          await fetch(`${app.base}/api/account/classes/${study._id}/requests`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Origin: origin,
+              Cookie: as,
+            },
+            body: JSON.stringify({ revision: 0, input }),
+          })
+        ).status;
+      const leave = { action: "leave", lesson, text: "Em bận thi" };
+      assert.equal(await ask("", leave), 401);
+      assert.equal(await ask(admin, leave), 401);
+      assert.equal(await ask(cookie, leave, "https://evil.example"), 403);
+      assert.equal(await ask(other, leave), 404);
+      assert.equal(await ask(cookie, { ...leave, text: "" }), 400);
+      assert.equal(await ask(cookie, leave), 200);
+      assert.equal(await ask(cookie, leave), 409);
+      assert.match(
+        (await page("/account/schedule", cookie)).html,
+        /Bạn xin nghỉ: (<!-- -->)?Em bận thi/,
+      );
+
+      // What a tutor does is closed to a learner.
+      const teach = await fetch(
+        `${app.base}/api/account/classes/${study._id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: app.base,
+            Cookie: cookie,
+          },
+          body: JSON.stringify({
+            revision: 1,
+            input: { action: "place", place: "" },
+          }),
+        },
+      );
+      assert.equal(teach.status, 403);
+      const photo = `/api/account/tutors/${tutor._id}/photo`;
+      assert.equal((await page(photo)).response.status, 404);
     } finally {
       await app.stop();
     }
