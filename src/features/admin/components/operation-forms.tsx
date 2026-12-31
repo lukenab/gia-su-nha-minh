@@ -1,12 +1,11 @@
 "use client";
 /*
- * Agreement and fee for a connection: a summary with one action each, and
- * the form in a dialog. Writes go to the existing operation APIs, which
+ * Agreement and fee for a connection: one action each, with the form in a
+ * dialog; the page shows who has agreed. Writes go to the existing operation APIs, which
  * check the revision so a stale page cannot record twice. Do not give the
  * panels a `key` made from the revision: the refresh after saving would drop
  * the message.
  */
-import { CircleCheck, Circle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -81,25 +80,6 @@ function OperationForm({
   );
 }
 
-function Party({ label, at }: { label: string; at: string | null }) {
-  const t = usePageT().connections.agreement;
-  return (
-    <li className={at ? styles.partyDone : undefined}>
-      {at ? (
-        <CircleCheck size={16} aria-hidden="true" />
-      ) : (
-        <Circle size={16} aria-hidden="true" />
-      )}
-      <span>
-        <strong>{label}</strong>
-        <span className={styles.muted}>
-          {at ? t.at(formatDateTime(at)) : t.none}
-        </span>
-      </span>
-    </li>
-  );
-}
-
 export function AgreementPanel({
   id,
   revision,
@@ -117,25 +97,15 @@ export function AgreementPanel({
   const [toast, setToast] = useState("");
   const [picked, setPicked] = useState("learner");
   const [note, setNote] = useState("");
-  const { agreed, agreement: t } = usePageT().connections;
+  const { agreement: t } = usePageT().connections;
   // Only a side that has not agreed yet can be recorded.
   const side = learnerAt ? "tutor" : tutorAt ? "learner" : picked;
   const canRecord =
     (!learnerAt || !tutorAt) && ["INTRODUCED", "STARTED"].includes(status);
 
   return (
-    <div className={styles.block}>
-      <div className={styles.blockHead}>
-        <h3>{t.title}</h3>
-        <span className={styles.muted}>
-          {agreed(Number(Boolean(learnerAt)) + Number(Boolean(tutorAt)))}
-        </span>
-      </div>
-      <ul className={styles.parties}>
-        <Party label={t.learner} at={learnerAt} />
-        <Party label={t.tutor} at={tutorAt} />
-      </ul>
-      {canRecord ? (
+    <>
+      {canRecord && (
         <button
           type="button"
           className={styles.action}
@@ -146,9 +116,6 @@ export function AgreementPanel({
         >
           {t.record}
         </button>
-      ) : (
-        !learnerAt &&
-        !tutorAt && <p className={styles.blockHint}>{t.introduceFirst}</p>
       )}
       <Dialog
         open={open}
@@ -186,7 +153,7 @@ export function AgreementPanel({
         </OperationForm>
       </Dialog>
       {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
-    </div>
+    </>
   );
 }
 
@@ -224,9 +191,9 @@ export function FeePanel({
   const money = moneyText(amount, locale) ?? "";
 
   return (
-    <div className={styles.block}>
+    <section className={`${styles.panel} ${styles.fee}`}>
       <div className={styles.blockHead}>
-        <h3>{t.title}</h3>
+        <h2>{t.title}</h2>
         <span
           className={`${styles.pill} ${paid ? styles.pillGood : confirmedAt ? styles.pillWarn : ""}`}
         >
@@ -250,7 +217,11 @@ export function FeePanel({
       {confirmedAt && (
         <button
           type="button"
-          className={paid ? styles.actionLink : styles.action}
+          className={
+            paid
+              ? styles.actionLink
+              : `${styles.action} ${styles.actionPrimary}`
+          }
           onClick={() => {
             setNote("");
             setRef("");
@@ -332,6 +303,6 @@ export function FeePanel({
         </OperationForm>
       </Dialog>
       {toast && <Toast message={toast} onDismiss={() => setToast("")} />}
-    </div>
+    </section>
   );
 }

@@ -1,6 +1,3 @@
-import type { ReactNode } from "react";
-
-import { ArrowLeft, Phone, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,10 +5,8 @@ import { notFound } from "next/navigation";
 import { getAccess } from "@/features/accounts/server/access";
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
 import { AccountAccessPanel } from "@/features/admin/components/account-access";
-import { RecordCrumbs } from "@/features/admin/components/breadcrumb";
 import {
   AvailabilitySelect,
-  CopyButton,
   CopyCode,
   StatusActions,
 } from "@/features/admin/components/detail-controls";
@@ -24,13 +19,19 @@ import {
   detailStyles as detail,
   type ActivityItem,
 } from "@/features/admin/components/detail-view";
-import { MailIcon } from "@/features/admin/components/icons";
 import {
   Ago,
   ListEmpty,
   renderTime,
 } from "@/features/admin/components/list-view";
 import { NoteForm } from "@/features/admin/components/note-form";
+import {
+  CardIcon,
+  Facts,
+  MailItem,
+  PhoneItem,
+  RecordCard,
+} from "@/features/admin/components/record-card";
 import { RecordTabs } from "@/features/admin/components/record-tabs";
 import { TutorEditRequests } from "@/features/admin/components/tutor-edit-requests";
 import styles from "@/features/admin/components/tutor-profile.module.css";
@@ -69,10 +70,10 @@ import {
 export const dynamic = "force-dynamic";
 
 /** Orange waits for the team, green can be introduced. */
-const PILLS: Record<string, string | undefined> = {
-  NEW: detail.pillWarn,
-  REVIEWING: detail.pillWarn,
-  ELIGIBLE: detail.pillGood,
+const PILLS: Record<string, "good" | "warn" | undefined> = {
+  NEW: "warn",
+  REVIEWING: "warn",
+  ELIGIBLE: "good",
 };
 
 const named = (labels: Record<string, string>, values?: string[]) =>
@@ -396,81 +397,60 @@ export default async function TutorApplicationDetailPage({
 
   return (
     <>
-      <RecordCrumbs
-        parent={{ href: "/admin/tutors", label: shell.pages.tutors.title }}
-        label={item.fullName}
+      <RecordCard
+        back={{ href: "/admin/tutors", label: shell.pages.tutors.title }}
+        icon={
+          item.hasPhoto ? (
+            // Served by an admin-only route with the session cookie,
+            // so it is not passed through the image optimiser.
+            <Image
+              unoptimized
+              className={styles.photo}
+              src={`/api/admin/tutors/${id}/photo`}
+              alt={t.detail.intro.photo(item.fullName)}
+              width={84}
+              height={84}
+            />
+          ) : (
+            <CardIcon tone="tutor" />
+          )
+        }
+        title={item.fullName}
+        pill={{
+          label: statusLabel("tutor", status, statuses),
+          tone: PILLS[status],
+        }}
+        headline={item.headline}
+        reach={
+          <>
+            <PhoneItem
+              phone={item.phone}
+              note={item.phoneHasZalo ? "Zalo" : undefined}
+              copyLabel={records.contact.copyPhone}
+            />
+            <MailItem
+              email={item.email}
+              copyLabel={records.contact.copyEmail}
+            />
+          </>
+        }
+        actions={
+          <>
+            <StatusActions
+              kind="tutor"
+              endpoint={`/api/admin/tutors/${id}/status`}
+              current={status}
+              options={options}
+              primary={primary}
+              help={{
+                ELIGIBLE: t.detail.help.approve,
+                INELIGIBLE: t.detail.help.reject,
+              }}
+              reopenLabel={status === "NEW" ? undefined : t.detail.reopen}
+            />
+          </>
+        }
       />
-      {/* Phones: the header has no room for the full breadcrumb. */}
-      <Link className={detail.back} href="/admin/tutors">
-        <ArrowLeft size={14} aria-hidden="true" />
-        {shell.pages.tutors.title}
-      </Link>
-      <header className={styles.profile}>
-        {item.hasPhoto ? (
-          // Served by an admin-only route with the session cookie,
-          // so it is not passed through the image optimiser.
-          <Image
-            unoptimized
-            className={styles.photo}
-            src={`/api/admin/tutors/${id}/photo`}
-            alt={t.detail.intro.photo(item.fullName)}
-            width={84}
-            height={84}
-          />
-        ) : (
-          <span className={styles.photo}>
-            <UserRound size={36} strokeWidth={1.6} aria-hidden="true" />
-          </span>
-        )}
-        <div className={styles.copy}>
-          <div className={styles.name}>
-            <h1>{item.fullName}</h1>
-            <span className={`${detail.pill} ${PILLS[status] ?? ""}`}>
-              {statusLabel("tutor", status, statuses)}
-            </span>
-          </div>
-          {item.headline && <p className={styles.headline}>{item.headline}</p>}
-          <ul className={styles.reach}>
-            {item.phone && (
-              <li>
-                <Phone size={16} strokeWidth={1.7} aria-hidden="true" />
-                <a href={`tel:${item.phone.replace(/[^\d+]/g, "")}`}>
-                  {item.phone}
-                </a>
-                {item.phoneHasZalo && <Muted>Zalo</Muted>}
-                <CopyButton
-                  value={item.phone}
-                  label={records.contact.copyPhone}
-                />
-              </li>
-            )}
-            {item.email && (
-              <li>
-                <MailIcon size={16} />
-                <a href={`mailto:${item.email}`}>{item.email}</a>
-                <CopyButton
-                  value={item.email}
-                  label={records.contact.copyEmail}
-                />
-              </li>
-            )}
-          </ul>
-        </div>
-        <div className={styles.actions}>
-          <StatusActions
-            kind="tutor"
-            endpoint={`/api/admin/tutors/${id}/status`}
-            current={status}
-            options={options}
-            primary={primary}
-            help={{
-              ELIGIBLE: t.detail.help.approve,
-              INELIGIBLE: t.detail.help.reject,
-            }}
-            reopenLabel={status === "NEW" ? undefined : t.detail.reopen}
-          />
-        </div>
-      </header>
 
       <RecordTabs
         label={t.detail.tabsLabel}
@@ -549,19 +529,6 @@ export default async function TutorApplicationDetailPage({
         }
       />
     </>
-  );
-}
-
-function Facts({ items }: { items: { label: string; value?: ReactNode }[] }) {
-  return (
-    <dl className={styles.facts}>
-      {items.map(({ label, value }) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value || <Muted>—</Muted>}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 

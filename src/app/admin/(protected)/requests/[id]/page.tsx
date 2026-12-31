@@ -4,16 +4,11 @@ import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
 import {
   AssigneeSelect,
-  CopyButton,
+  CopyCode,
   StatusActions,
 } from "@/features/admin/components/detail-controls";
 import {
   Activity,
-  DetailHeader,
-  DetailLayout,
-  Fields,
-  MoreDetails,
-  Muted,
   Panel,
   Properties,
   Section,
@@ -23,11 +18,19 @@ import {
 import {
   Ago,
   ListEmpty,
-  PrimaryCell,
-  listStyles as list,
   renderTime,
 } from "@/features/admin/components/list-view";
 import { NoteForm } from "@/features/admin/components/note-form";
+import {
+  CardIcon,
+  Facts,
+  MailItem,
+  PersonIcon,
+  PhoneItem,
+  RecordCard,
+} from "@/features/admin/components/record-card";
+import { RecordTabs } from "@/features/admin/components/record-tabs";
+import styles from "@/features/admin/components/tutor-profile.module.css";
 import {
   ErrorNotice,
   SlaBadge,
@@ -60,6 +63,15 @@ import {
 } from "@/shared/lib/workflow";
 
 export const dynamic = "force-dynamic";
+
+/** The usual way of a request; a closed one has left it. */
+const STEPS: LearnerStatus[] = [
+  "NEW",
+  "CONTACTED",
+  "SEARCHING",
+  "INTRODUCED",
+  "STARTED",
+];
 
 /** The usual next step when no connection suggests another one. */
 const NEXT: Partial<Record<LearnerStatus, LearnerStatus>> = {
@@ -155,17 +167,169 @@ export default async function RequestDetailPage({
       : []),
   ];
 
+  const needsTab = (
+    <>
+      <Section title={t.needs.title}>
+        <Facts
+          items={[
+            { label: t.needs.goal, value: labelOf(labels.goal, item.goal) },
+            {
+              label: t.needs.level,
+              value: labelOf(labels.level, item.currentLevel),
+            },
+            {
+              label: t.needs.format,
+              value: labelOf(labels.format, item.format),
+            },
+            {
+              label: t.needs.budget,
+              value: moneyText(item.budgetMax, locale) ?? "",
+            },
+            { label: t.needs.schedule, value: slots ?? item.availability },
+            {
+              label: t.needs.start,
+              value: item.startTime
+                ? labelOf(labels.start, item.startTime)
+                : "",
+            },
+            ...(item.concerns?.length
+              ? [
+                  {
+                    label: t.needs.concerns,
+                    value: item.concerns
+                      .map((v) => labelOf(labels.concern, v))
+                      .join(", "),
+                  },
+                ]
+              : []),
+            ...(slots && item.availability && item.availability !== slots
+              ? [{ label: t.needs.scheduleNote, value: item.availability }]
+              : []),
+            ...(item.location
+              ? [{ label: t.needs.area, value: item.location }]
+              : []),
+          ]}
+        />
+      </Section>
+      {item.notes && (
+        <Section title={t.needs.notes}>
+          <p className={styles.intro}>{item.notes}</p>
+        </Section>
+      )}
+      <Section title={records.contact.title}>
+        <Facts
+          items={[
+            {
+              label: records.contact.channel,
+              value: item.preferredChannel
+                ? labelOf(labels.channel, item.preferredChannel)
+                : "",
+            },
+            {
+              label: records.contact.consent,
+              value: formatDateTime(item.consentAt),
+            },
+            {
+              label: t.code,
+              value: (
+                <span className={detail.inlineValue}>
+                  {item.referenceCode}
+                  <CopyCode value={item.referenceCode} />
+                </span>
+              ),
+            },
+          ]}
+        />
+        <p className={detail.note}>{t.privacy}</p>
+      </Section>
+    </>
+  );
+  const tutorsTab = (
+    <Section title={t.connections.title}>
+      {connections.length ? (
+        <ul className={styles.rows}>
+          {connections.map((connection) => (
+            <li key={String(connection._id)}>
+              <PersonIcon tone="tutor" />
+              <div className={styles.rowCopy}>
+                <h3>
+                  <Link href={`/admin/connections/${String(connection._id)}`}>
+                    {connection.otherName}
+                  </Link>
+                </h3>
+                <p>
+                  {t.connections.updated}{" "}
+                  <Ago
+                    value={connection.statusUpdatedAt}
+                    now={now}
+                    locale={locale}
+                  />
+                </p>
+              </div>
+              <StatusBadge
+                kind="connection"
+                locale={locale}
+                status={connection.status}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ListEmpty title={t.connections.emptyTitle}>
+          {canConnect
+            ? t.connections.emptyBody
+            : status === "NEW"
+              ? t.connections.contactFirst
+              : t.connections.closed}
+        </ListEmpty>
+      )}
+    </Section>
+  );
   return (
     <>
-      <DetailHeader
+      <RecordCard
         back={{ href: "/admin/requests", label: shell.pages.requests.title }}
+        icon={<CardIcon tone="learner" />}
         title={item.fullName}
-        code={item.referenceCode}
-        meta={
+        pill={{
+          label: statusLabel("learner", status, statuses),
+          tone:
+            status === "NEW"
+              ? "warn"
+              : status === "STARTED"
+                ? "good"
+                : undefined,
+        }}
+        headline={
           <>
-            {t.received}{" "}
-            <Ago value={item.createdAt} now={now} locale={locale} />
+            {labelOf(labels.goal, item.goal)} · {t.received.toLowerCase()}{" "}
+            <span className={styles.lower}>
+              <Ago value={item.createdAt} now={now} locale={locale} />
+            </span>
           </>
+        }
+        reach={
+          <>
+            <PhoneItem
+              phone={item.phone}
+              copyLabel={records.contact.copyPhone}
+            />
+            <MailItem
+              email={item.email}
+              copyLabel={records.contact.copyEmail}
+            />
+          </>
+        }
+        steps={
+          status === "CLOSED"
+            ? undefined
+            : {
+                label: t.progress,
+                names: STEPS.map((step) =>
+                  statusLabel("learner", step, statuses),
+                ),
+                current: STEPS.indexOf(status),
+              }
         }
         actions={
           <>
@@ -191,191 +355,39 @@ export default async function RequestDetailPage({
           </>
         }
       />
-
-      <DetailLayout
-        locale={locale}
-        main={
-          <>
-            <Section title={t.needs.title}>
-              <Fields
-                items={[
-                  {
-                    label: t.needs.goal,
-                    value: labelOf(labels.goal, item.goal),
-                  },
-                  {
-                    label: t.needs.level,
-                    value: labelOf(labels.level, item.currentLevel),
-                  },
-                  {
-                    label: t.needs.format,
-                    value: labelOf(labels.format, item.format),
-                  },
-                  {
-                    label: t.needs.budget,
-                    value: moneyText(item.budgetMax, locale) ?? "",
-                  },
-                  {
-                    label: t.needs.schedule,
-                    value: slots ?? item.availability,
-                  },
-                ]}
-              />
-              <MoreDetails locale={locale}>
-                <Fields
-                  items={[
-                    {
-                      label: t.needs.start,
-                      value: item.startTime
-                        ? labelOf(labels.start, item.startTime)
-                        : "",
-                    },
-                    {
-                      label: t.needs.concerns,
-                      value: (item.concerns ?? [])
-                        .map((value) => labelOf(labels.concern, value))
-                        .join(", "),
-                    },
-                    ...(slots && item.availability !== slots
-                      ? [
-                          {
-                            label: t.needs.scheduleNote,
-                            value: item.availability,
-                          },
-                        ]
-                      : []),
-                    { label: t.needs.area, value: item.location ?? "" },
-                    { label: t.needs.notes, value: item.notes ?? "" },
-                  ]}
-                />
-              </MoreDetails>
-            </Section>
-
-            <Section title={records.contact.title}>
-              <Fields
-                items={[
-                  {
-                    label: records.contact.email,
-                    value: item.email ? (
-                      <span className={detail.inlineValue}>
-                        {item.email}
-                        <CopyButton
-                          value={item.email}
-                          label={records.contact.copyEmail}
-                        />
-                      </span>
-                    ) : (
-                      ""
-                    ),
-                  },
-                  {
-                    label: records.contact.phone,
-                    value: item.phone ? (
-                      <span className={detail.inlineValue}>
-                        {item.phone}
-                        <CopyButton
-                          value={item.phone}
-                          label={records.contact.copyPhone}
-                        />
-                      </span>
-                    ) : (
-                      ""
-                    ),
-                  },
-                  {
-                    label: records.contact.channel,
-                    value: item.preferredChannel
-                      ? labelOf(labels.channel, item.preferredChannel)
-                      : "",
-                  },
-                  {
-                    label: records.contact.consent,
-                    value: formatDateTime(item.consentAt),
-                  },
-                ]}
-              />
-              <p className={detail.note}>{t.privacy}</p>
-            </Section>
-
-            <Section
-              title={t.connections.title}
-              description={
-                canConnect
-                  ? t.connections.open
-                  : status === "NEW"
-                    ? t.connections.contactFirst
-                    : t.connections.closed
-              }
-            >
-              {connections.length ? (
-                <div className={list.tableWrap}>
-                  <table className={`${list.table} ${list.compact}`}>
-                    <thead>
-                      <tr>
-                        <th scope="col">{t.connections.tutor}</th>
-                        <th scope="col">{t.connections.status}</th>
-                        <th scope="col" className={list.end}>
-                          {t.connections.updated}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {connections.map((connection) => (
-                        <tr key={String(connection._id)}>
-                          <td>
-                            <PrimaryCell
-                              href={`/admin/connections/${String(connection._id)}`}
-                              title={connection.otherName}
-                            />
-                          </td>
-                          <td>
-                            <StatusBadge
-                              kind="connection"
-                              locale={locale}
-                              status={connection.status}
-                            />
-                          </td>
-                          <td className={list.end}>
-                            <Ago
-                              value={connection.statusUpdatedAt}
-                              now={now}
-                              locale={locale}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <ListEmpty title={t.connections.emptyTitle}>
-                  {t.connections.emptyBody}
-                </ListEmpty>
-              )}
-            </Section>
-
-            <Activity items={activity} now={now} locale={locale} />
-          </>
-        }
+      <RecordTabs
+        label={t.tabsLabel}
+        tabs={[
+          { key: "needs", label: t.tabs.needs, content: needsTab },
+          {
+            key: "tutors",
+            label: t.tabs.tutors,
+            state: connections.length ? String(connections.length) : undefined,
+            content: tutorsTab,
+          },
+          {
+            key: "activity",
+            label: t.tabs.activity,
+            content: <Activity items={activity} now={now} locale={locale} />,
+          },
+        ]}
         aside={
-          <>
+          <aside className={styles.aside} aria-label={t.handling}>
             <Properties
-              locale={locale}
+              title={t.handling}
               items={[
-                {
-                  label: t.status,
-                  value: (
-                    <StatusBadge
-                      kind="learner"
-                      status={status}
-                      locale={locale}
-                    />
-                  ),
-                },
                 {
                   label: t.deadline(settings.responseHours),
                   value: <SlaBadge sla={sla} locale={locale} />,
                 },
+                ...(item.contactedAt
+                  ? [
+                      {
+                        label: t.contacted,
+                        value: formatDateTime(item.contactedAt),
+                      },
+                    ]
+                  : []),
                 {
                   label: records.assignee.label,
                   value: (
@@ -384,14 +396,6 @@ export default async function RequestDetailPage({
                       current={item.assignedTo || ""}
                       operators={operators}
                     />
-                  ),
-                },
-                {
-                  label: t.contacted,
-                  value: item.contactedAt ? (
-                    formatDateTime(item.contactedAt)
-                  ) : (
-                    <Muted>{t.notRecorded}</Muted>
                   ),
                 },
               ]}
@@ -415,7 +419,7 @@ export default async function RequestDetailPage({
                 }
               />
             </Panel>
-          </>
+          </aside>
         }
       />
     </>

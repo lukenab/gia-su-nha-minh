@@ -1,6 +1,6 @@
 /*
- * The page of one tutor: a card that names the person, three tabs, and what
- * the team decides in a column beside them.
+ * The record pages (request, tutor, connection, choosing a tutor): a card that
+ * names the record, tabs, and what the team decides in a column beside them.
  */
 
 /* ------------------------------ profile card ------------------------------ */
@@ -320,4 +320,253 @@
   border-color: var(--good);
   background: var(--good);
   color: var(--surface);
+}
+
+/* ------------------------------ record card ------------------------------ */
+
+.toneLearner {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.toneNeutral {
+  background: var(--neutral-soft);
+  color: var(--ink);
+}
+/* "Yesterday" and the like, in the middle of a sentence. */
+.lower {
+  display: inline-block;
+  text-transform: lowercase;
+}
+.progress {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-column: 1 / -1;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.progress li {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.progress li::before {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--neutral-soft);
+  content: "";
+}
+.progress .progressDone::before,
+.progress .progressNow::before {
+  background: var(--primary);
+}
+.progress .progressNow {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  /* Only the current step is named; the others stay for screen readers. */
+  .progress {
+    gap: 5px;
+  }
+  .progress li {
+    gap: 0;
+    font-size: 0;
+  }
+  .progress .progressNow {
+    gap: 7px;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+  .progress .progressNow:last-child {
+    direction: rtl;
+  }
+  .actions > a {
+    flex: 1 1 100%;
+  }
+}
+
+/* -------------------------------- people -------------------------------- */
+
+.person {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.person:not(.toneLearner) {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.agree {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.agreed {
+  color: var(--ink);
+}
+.agreed svg {
+  color: var(--good);
+}
+@media (max-width: 640px) {
+  .rows > li:has(.agree) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .rows > li:has(.agree) .rowCopy {
+    flex: 1 1 60%;
+  }
+  .rows .agree {
+    width: 100%;
+    padding-left: 56px;
+  }
+}
+
+/* ------------------------------- comparison ------------------------------- */
+
+.match {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+.match :is(th, td) {
+  padding: 12px 12px 12px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.match thead th {
+  padding-top: 0;
+  border-top: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.match tbody th {
+  width: 20%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.match td {
+  font-weight: 500;
+}
+.match :is(th, td):last-child {
+  width: 1%;
+  padding-right: 0;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  /* Each criterion becomes a small block; the cells carry the column names. */
+  .match thead {
+    display: none;
+  }
+  .match tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .match tbody tr:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .match :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .match tbody th {
+    align-self: center;
+    width: auto;
+  }
+  .match td:last-child {
+    grid-area: 1 / 2;
+    justify-self: end;
+    width: auto;
+  }
+  .match td[data-label]::before {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    content: attr(data-label);
+  }
+}
+
+/* ----------------------------- choose a tutor ----------------------------- */
+
+.pick {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.pick > h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+.pick > p {
+  margin: 2px 0 14px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.candidates {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.candidates > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.candidate {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 200px;
+}
+.candidate h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.candidate p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.candidateActions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .candidateActions {
+    width: 100%;
+  }
+  .candidateActions > * {
+    flex: 1;
+  }
+}
+/* What the learner needs comes before the tutors on narrow screens. */
+@media (max-width: 1099px) {
+  .needsFirst {
+    order: -1;
+  }
 }

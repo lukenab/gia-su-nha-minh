@@ -63,6 +63,15 @@ const vi = {
   detail: {
     received: "Tiếp nhận",
     chooseTutor: "Chọn gia sư",
+    progress: "Tiến độ xử lý",
+    tabsLabel: "Nội dung yêu cầu",
+    tabs: {
+      needs: "Nhu cầu học",
+      tutors: "Gia sư đề xuất",
+      activity: "Hoạt động",
+    },
+    handling: "Xử lý",
+    code: "Mã yêu cầu",
     help: {
       contacted: (hours: number) =>
         `Chỉ ghi nhận sau khi đã thực sự liên hệ với người học. Hạn ${hours} giờ được tính tại thời điểm này.`,
@@ -85,22 +94,16 @@ const vi = {
     privacy:
       "Chỉ dùng để xử lý yêu cầu này. Không chia sẻ ra ngoài nhóm hoặc gửi cho gia sư khi chưa được người học đồng ý.",
     connections: {
-      title: "Gia sư đã xem xét",
-      open: "Các gia sư đã được xem xét hoặc giới thiệu cho yêu cầu này.",
+      title: "Gia sư đã đề xuất",
       contactFirst:
         "Cần liên hệ và ghi nhận “Đã liên hệ” trước khi chọn gia sư.",
       closed: "Yêu cầu ở trạng thái này không nhận thêm kết nối.",
-      tutor: "Gia sư",
-      status: "Trạng thái",
       updated: "Cập nhật",
-      emptyTitle: "Chưa ghi nhận gia sư nào",
-      emptyBody:
-        "Nhóm liên hệ và giới thiệu hai bên ngoài hệ thống. Tại đây chỉ lưu lại kết quả.",
+      emptyTitle: "Chưa đề xuất gia sư nào",
+      emptyBody: "Bấm “Chọn gia sư” để xem các hồ sơ phù hợp.",
     },
-    status: "Trạng thái",
     deadline: (hours: number) => `Hạn liên hệ ${hours} giờ`,
     contacted: "Đã liên hệ lúc",
-    notRecorded: "Chưa ghi nhận",
     activity: {
       received: "Tiếp nhận yêu cầu",
       assigned: (name: string) => `Phân công cho ${name}`,
@@ -116,22 +119,26 @@ const vi = {
   match: {
     title: "Chọn gia sư",
     needs: "Nhu cầu của người học",
-    budget: (amount: string) => `Tối đa ${amount} mỗi buổi`,
+    budget: (amount: string) => `Tối đa ${amount}`,
     noBudget: "Chưa nêu ngân sách",
     blocked: (status: string) =>
       `Yêu cầu đang ở trạng thái “${status}” nên chưa thể đề xuất gia sư.`,
     back: "Quay lại yêu cầu",
-    count: (shown: number, total: number) =>
-      `${shown} trong ${total} gia sư đã duyệt và đang nhận người học`,
-    rules:
-      "Luôn áp dụng: hồ sơ đã duyệt, đang nhận người học, đúng nội dung và hình thức. Bộ lọc chỉ thu hẹp danh sách, nhóm là người quyết định.",
+    forLearner: "Cho",
+    found: (count: number) => `${count} hồ sơ phù hợp`,
+    foundAll: (count: number) => `${count} hồ sơ đang nhận người học`,
+    rules: "Đã duyệt, đang nhận người học, đúng nội dung và hình thức.",
+    rulesAll: "Đã duyệt, gồm cả hồ sơ khác nội dung hoặc hình thức.",
+    openProfile: "Xem hồ sơ",
+    perLesson: (fee: string) => `${fee} mỗi buổi`,
+    negotiable: "Học phí thỏa thuận",
     criteria: "Tiêu chí",
     optional: "Tiêu chí bổ sung",
     filters: {
       level: "Dạy trình độ này",
       slots: "Trùng khung giờ",
       fee: "Trong ngân sách",
-      all: "Gồm cả hồ sơ khác nội dung hoặc hình thức",
+      all: "Cả nội dung khác",
     },
     newTab: "(mở trong thẻ mới)",
     openConnection: (status: string) => `${status} · Mở`,
@@ -239,6 +246,11 @@ const en: typeof vi = {
   detail: {
     received: "Received",
     chooseTutor: "Choose a tutor",
+    progress: "Progress of the request",
+    tabsLabel: "Parts of the request",
+    tabs: { needs: "Needs", tutors: "Tutors", activity: "Activity" },
+    handling: "Handling",
+    code: "Request code",
     help: {
       contacted: (hours) =>
         `Record this only after you have actually contacted the learner. The ${hours}-hour mark is measured at this moment.`,
@@ -261,22 +273,16 @@ const en: typeof vi = {
     privacy:
       "Use this only to handle the request. Do not share it outside the team or send it to a tutor without proper consent.",
     connections: {
-      title: "Tutor connections",
-      open: "Tutors reviewed or introduced for this request.",
+      title: "Proposed tutors",
       contactFirst:
         "Contact the learner and record “Contacted” before choosing a tutor.",
       closed: "Requests with this status do not take new connections.",
-      tutor: "Tutor",
-      status: "Status",
       updated: "Updated",
-      emptyTitle: "No tutors recorded yet",
-      emptyBody:
-        "The team contacts and introduces people outside this system; it only keeps a record.",
+      emptyTitle: "No tutors proposed yet",
+      emptyBody: "Select “Choose a tutor” to see suitable profiles.",
     },
-    status: "Status",
     deadline: (hours) => `${hours}-hour mark`,
     contacted: "Contacted",
-    notRecorded: "Not recorded",
     activity: {
       received: "Request received",
       assigned: (name) => `Assigned to ${name}`,
@@ -292,22 +298,28 @@ const en: typeof vi = {
   match: {
     title: "Choose a tutor",
     needs: "Learner needs",
-    budget: (amount) => `Up to ${amount} / lesson`,
+    budget: (amount) => `Up to ${amount}`,
     noBudget: "No budget given",
     blocked: (status) =>
       `The request is “${status}”, so no tutor can be proposed yet.`,
     back: "Back to the request",
-    count: (shown, total) =>
-      `${shown} of ${total} approved tutors taking learners`,
-    rules:
-      "Always applied: approved, taking learners, right content and format. The filters only narrow the list; the team decides who to propose.",
+    forLearner: "For",
+    found: (count) =>
+      `${count} suitable ${count === 1 ? "profile" : "profiles"}`,
+    foundAll: (count) =>
+      `${count} ${count === 1 ? "tutor" : "tutors"} taking learners`,
+    rules: "Approved, taking learners, right content and format.",
+    rulesAll: "Approved, including content or format mismatches.",
+    openProfile: "View profile",
+    perLesson: (fee) => `${fee} / lesson`,
+    negotiable: "Fee negotiable",
     criteria: "Criteria",
     optional: "Optional criteria",
     filters: {
       level: "Teaches this level",
       slots: "Overlapping time slots",
       fee: "Within budget",
-      all: "Include content or format mismatches",
+      all: "Include mismatches",
     },
     newTab: "(opens in a new tab)",
     openConnection: (status) => `${status} · Open`,

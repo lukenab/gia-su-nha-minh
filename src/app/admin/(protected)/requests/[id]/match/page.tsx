@@ -1,9 +1,4 @@
-import {
-  CircleCheck,
-  CircleHelp,
-  CircleMinus,
-  ExternalLink,
-} from "lucide-react";
+import { CircleCheck, CircleHelp, CircleMinus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -14,15 +9,19 @@ import {
   MatchFilters,
 } from "@/features/admin/components/connect-form";
 import {
-  DetailHeader,
+  Panel,
   detailStyles as detail,
 } from "@/features/admin/components/detail-view";
 import { ListPager } from "@/features/admin/components/list-controls";
+import { ListEmpty } from "@/features/admin/components/list-view";
 import {
-  ListEmpty,
-  listStyles as list,
-} from "@/features/admin/components/list-view";
-import { ErrorNotice, StatusBadge } from "@/features/admin/components/ui";
+  CardIcon,
+  Facts,
+  PersonIcon,
+  RecordCard,
+} from "@/features/admin/components/record-card";
+import rec from "@/features/admin/components/tutor-profile.module.css";
+import { ErrorNotice } from "@/features/admin/components/ui";
 import {
   moneyText,
   optionLabels,
@@ -76,148 +75,185 @@ export default async function MatchPage({
 
   const status = normalizeStatus("learner", request.status);
   const canConnect = CONNECTABLE_REQUEST_STATUSES.includes(status);
-  const needs = [
-    labelOf(labels.goal, request.goal),
-    labelOf(labels.level, request.currentLevel),
-    labelOf(labels.format, request.format),
-    request.availabilitySlots?.length
-      ? request.availabilitySlots
-          .map((slot) => labelOf(labels.slot, slot))
-          .join(", ")
-      : request.availability,
-    request.budgetMax != null
-      ? t.budget(moneyText(request.budgetMax, locale)!)
-      : t.noBudget,
-    request.location,
-  ].filter(Boolean);
-
+  const all = options.showAll;
   return (
     <>
-      <DetailHeader
+      <RecordCard
         back={{ href: `/admin/requests/${id}`, label: request.fullName }}
+        icon={<CardIcon tone="learner" />}
         title={t.title}
-        code={request.referenceCode}
-        meta={<StatusBadge kind="learner" status={status} locale={locale} />}
+        headline={
+          <>
+            {t.forLearner} {request.fullName} ·{" "}
+            {statusLabel("learner", status, statuses)}
+          </>
+        }
+        actions={
+          <Link className={detail.action} href={`/admin/requests/${id}`}>
+            {t.back}
+          </Link>
+        }
       />
-
-      <section className={detail.needs} aria-label={t.needs}>
-        <span className={detail.needsLabel}>{t.needs}</span>
-        <ul>
-          {needs.map((need) => (
-            <li key={need}>{need}</li>
-          ))}
-        </ul>
-      </section>
-
       {!canConnect && (
         <p className={detail.suggestion}>
-          {t.blocked(statusLabel("learner", status, statuses))}{" "}
-          <Link href={`/admin/requests/${id}`}>{t.back}</Link>
+          {t.blocked(statusLabel("learner", status, statuses))}
         </p>
       )}
-
-      <section className={list.frame}>
-        <div className={detail.matchBar}>
+      <div className={rec.columns}>
+        <section className={rec.pick}>
+          <h2>{all ? t.foundAll(result.total) : t.found(result.total)}</h2>
+          <p>{all ? t.rulesAll : t.rules}</p>
           <Suspense fallback={null}>
             <MatchFilters />
           </Suspense>
-          <p className={detail.matchCount} aria-live="polite">
-            {t.count(result.total, result.eligibleTotal)}
-          </p>
-        </div>
-        <p className={detail.matchNote}>{t.rules}</p>
-        {result.items.length ? (
-          <ul className={detail.candidates}>
-            {result.items.map((tutor) => {
-              const checks = compareTutor(
-                {
-                  goal: request.goal,
-                  currentLevel: request.currentLevel,
-                  format: request.format,
-                  budgetMax: request.budgetMax,
-                  availabilitySlots: request.availabilitySlots,
-                },
-                tutor,
-                locale,
-              );
-              const existing = result.existing.get(String(tutor._id));
-              return (
-                <li key={String(tutor._id)} className={detail.candidate}>
-                  <div className={detail.candidateMain}>
-                    <Link
-                      className={detail.candidateName}
-                      href={`/admin/tutors/${String(tutor._id)}`}
-                      target="_blank"
-                    >
-                      {tutor.fullName}
-                      <ExternalLink size={13} aria-hidden="true" />
-                      <span className={detail.srOnly}>{t.newTab}</span>
-                    </Link>
-                    <p className={detail.candidateMeta}>
-                      {tutor.referenceCode} ·{" "}
-                      {labelOf(labels.experience, tutor.experience)} ·{" "}
-                      {tutor.teachingAreas
-                        .map((area) => labelOf(labels.teachingArea, area))
-                        .join(", ")}
-                    </p>
-                    <ul className={detail.fits} aria-label={t.criteria}>
-                      {checks.map((check) => {
-                        const state = CHECK[check.state];
-                        const Icon = state.icon;
-                        return (
-                          <li
-                            key={check.key}
-                            className={state.className}
-                            title={check.detail}
-                          >
-                            <Icon size={14} aria-hidden="true" />
-                            {check.label}
-                            <span className={detail.srOnly}>
-                              : {t.states[check.state]}. {check.detail}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                  <div className={detail.candidateAction}>
-                    {existing ? (
+          {result.items.length ? (
+            <ul className={rec.candidates}>
+              {result.items.map((tutor) => {
+                const checks = compareTutor(
+                  {
+                    goal: request.goal,
+                    currentLevel: request.currentLevel,
+                    format: request.format,
+                    budgetMax: request.budgetMax,
+                    availabilitySlots: request.availabilitySlots,
+                  },
+                  tutor,
+                  locale,
+                );
+                const existing = result.existing.get(String(tutor._id));
+                return (
+                  <li key={String(tutor._id)}>
+                    <PersonIcon tone="tutor" />
+                    <div className={rec.candidate}>
+                      <h3>{tutor.fullName}</h3>
+                      <p>
+                        {labelOf(labels.experience, tutor.experience)} ·{" "}
+                        {tutor.expectedFee != null
+                          ? t.perLesson(
+                              moneyText(tutor.expectedFee, locale) ?? "",
+                            )
+                          : t.negotiable}
+                      </p>
+                      <ul className={detail.fits} aria-label={t.criteria}>
+                        {checks.map((check) => {
+                          const state = CHECK[check.state];
+                          const Icon = state.icon;
+                          return (
+                            <li
+                              key={check.key}
+                              className={state.className}
+                              title={check.detail}
+                            >
+                              <Icon size={14} aria-hidden="true" />
+                              {check.label}
+                              <span className={detail.srOnly}>
+                                : {t.states[check.state]}. {check.detail}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                    <div className={rec.candidateActions}>
                       <Link
                         className={detail.action}
-                        href={`/admin/connections/${String(existing._id)}`}
+                        href={`/admin/tutors/${String(tutor._id)}`}
+                        target="_blank"
                       >
-                        {t.openConnection(
-                          statusLabel("connection", existing.status, statuses),
-                        )}
+                        {t.openProfile}
+                        <span className={detail.srOnly}>
+                          {" "}
+                          {tutor.fullName} {t.newTab}
+                        </span>
                       </Link>
-                    ) : canConnect ? (
-                      <ConnectForm
-                        requestId={id}
-                        tutorId={String(tutor._id)}
-                        tutorName={tutor.fullName}
-                      />
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <ListEmpty
-            title={result.eligibleTotal ? t.emptyFilteredTitle : t.emptyTitle}
-          >
-            {result.eligibleTotal ? t.emptyFilteredBody : t.emptyBody}
-          </ListEmpty>
-        )}
-        <ListPager
-          first={result.first}
-          last={result.last}
-          total={result.total}
-          page={result.page}
-          pages={result.pages}
-          noun={[t.noun.one, t.noun.many]}
-        />
-      </section>
+                      {existing ? (
+                        <Link
+                          className={detail.action}
+                          href={`/admin/connections/${String(existing._id)}`}
+                        >
+                          {t.openConnection(
+                            statusLabel(
+                              "connection",
+                              existing.status,
+                              statuses,
+                            ),
+                          )}
+                        </Link>
+                      ) : canConnect ? (
+                        <ConnectForm
+                          requestId={id}
+                          tutorId={String(tutor._id)}
+                          tutorName={tutor.fullName}
+                        />
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <ListEmpty
+              title={result.eligibleTotal ? t.emptyFilteredTitle : t.emptyTitle}
+            >
+              {result.eligibleTotal ? t.emptyFilteredBody : t.emptyBody}
+            </ListEmpty>
+          )}
+          <ListPager
+            first={result.first}
+            last={result.last}
+            total={result.total}
+            page={result.page}
+            pages={result.pages}
+            noun={[t.noun.one, t.noun.many]}
+          />
+        </section>
+        <aside
+          className={`${rec.aside} ${rec.needsFirst}`}
+          aria-label={t.needs}
+        >
+          <Panel title={t.needs}>
+            <Facts
+              items={[
+                {
+                  label: requests.detail.needs.goal,
+                  value: labelOf(labels.goal, request.goal),
+                },
+                {
+                  label: requests.detail.needs.level,
+                  value: labelOf(labels.level, request.currentLevel),
+                },
+                {
+                  label: requests.detail.needs.format,
+                  value: labelOf(labels.format, request.format),
+                },
+                {
+                  label: requests.detail.needs.budget,
+                  value:
+                    request.budgetMax != null
+                      ? t.budget(moneyText(request.budgetMax, locale) ?? "")
+                      : t.noBudget,
+                },
+                {
+                  label: requests.detail.needs.schedule,
+                  value: request.availabilitySlots?.length
+                    ? request.availabilitySlots
+                        .map((v) => labelOf(labels.slot, v))
+                        .join(", ")
+                    : request.availability,
+                },
+                ...(request.location
+                  ? [
+                      {
+                        label: requests.detail.needs.area,
+                        value: request.location,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </Panel>
+        </aside>
+      </div>
     </>
   );
 }
