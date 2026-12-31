@@ -52,3 +52,34 @@ export function classWarnings(
   if (count) warnings.push({ kind: "unmarked", count });
   return warnings;
 }
+
+type ReportedClass = { lessons: readonly LessonState[] };
+
+/**
+ * Attendance of the lessons that fell in a period: how many had each result,
+ * and the classes with any, lowest attendance first.
+ */
+export function attendanceReport<T extends ReportedClass>(
+  classes: readonly T[],
+  period: { start: Date; end: Date },
+) {
+  const counts = { present: 0, late: 0, excused: 0, absent: 0 };
+  const all: LessonState[] = [];
+  const rows = classes.flatMap((item) => {
+    const held = heldLessons(item.lessons).filter(
+      ({ at }) => at >= period.start.getTime() && at < period.end.getTime(),
+    );
+    const rate = attendanceRate(held);
+    if (rate === null) return [];
+    all.push(...held);
+    return [{ item, held: held.length, rate }];
+  });
+  for (const { status } of all)
+    if (status !== "" && status !== "cancelled") counts[status] += 1;
+  return {
+    held: all.length,
+    rate: attendanceRate(all),
+    counts,
+    rows: rows.sort((a, b) => a.rate - b.rate || b.held - a.held),
+  };
+}

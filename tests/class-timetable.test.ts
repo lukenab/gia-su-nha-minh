@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   attendanceRate,
+  attendanceReport,
   classWarnings,
   plannedCount,
   type LessonState,
@@ -231,4 +232,40 @@ test("progress, attendance and warnings of a class", () => {
     { kind: "unmarked", count: 1 },
   ]);
   assert.deepEqual(classWarnings(lessons.slice(-1), 90, now), []);
+
+  // Only marked lessons inside the period count; the lowest class is first.
+  const good = {
+    lessons: [
+      lesson("2027-01-02", "absent"),
+      lesson("2027-01-13", "late"),
+      lesson("2027-01-14", "excused"),
+      lesson("2027-01-15", "present"),
+    ],
+  };
+  const report = attendanceReport(
+    [good, { lessons }, { lessons: [lesson("2027-01-19", "")] }],
+    {
+      start: new Date(lessonAt("2027-01-05", "00:00")),
+      end: new Date(now),
+    },
+  );
+  assert.equal(report.held, 6);
+  assert.equal(report.rate, 50);
+  assert.deepEqual(report.counts, {
+    present: 2,
+    late: 1,
+    excused: 1,
+    absent: 2,
+  });
+  assert.deepEqual(
+    report.rows.map(({ rate, held }) => [rate, held]),
+    [
+      [33, 3],
+      [67, 3],
+    ],
+  );
+  assert.equal(
+    attendanceReport([], { start: new Date(), end: new Date() }).rate,
+    null,
+  );
 });
