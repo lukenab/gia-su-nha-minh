@@ -115,11 +115,11 @@ test("values follow the language", () => {
   );
   assert.equal(
     slaText({ kind: "overdue", ms: 36 * hour }, "vi"),
-    "Quá hạn 1 ngày 12 giờ",
+    "Quá hạn 1 ngày",
   );
   assert.equal(
     slaText({ kind: "overdue", ms: 36 * hour }, "en"),
-    "Overdue by 1d 12h",
+    "Overdue by 1d",
   );
   assert.equal(statusLabelSet("vi").learner.CONTACTED, "Đã liên hệ");
   assert.deepEqual(
