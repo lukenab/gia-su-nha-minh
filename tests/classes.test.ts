@@ -25,7 +25,11 @@ import {
   listWaitingPairs,
   previewTimetable,
 } from "../src/features/classes/server/service.ts";
-import { countClassesToCheck } from "../src/features/classes/server/status.ts";
+import {
+  classAttendance,
+  classesToCheck,
+  countClassesToCheck,
+} from "../src/features/classes/server/status.ts";
 import { addDays, weekdayOf } from "../src/features/classes/timetable.ts";
 import {
   createClassSchema,
@@ -319,6 +323,42 @@ test("the sidebar counts classes with unmarked lessons", async () => {
       { "lessons.0.at": new Date(Date.now() - 864e5) },
     );
     assert.equal(await countClassesToCheck(), 1);
+
+    // The overview names them, and repeated absence comes first.
+    const other = await opened(
+      await connect(await makeLearner(), await makeTutor()),
+    );
+    await StudyClass.updateOne(
+      { _id: other },
+      {
+        "lessons.0.at": new Date(Date.now() - 3 * 864e5),
+        "lessons.0.status": "absent",
+        "lessons.1.at": new Date(Date.now() - 2 * 864e5),
+        "lessons.1.status": "absent",
+      },
+    );
+    const queue = await classesToCheck(5);
+    assert.deepEqual([queue.open, queue.total], [2, 2]);
+    assert.deepEqual(
+      queue.items.map((item) => item.id),
+      [String(other), String(id)],
+    );
+    assert.notEqual(queue.items[0]!.learnerName, "—");
+    assert.equal((await classesToCheck(1)).items.length, 1);
+
+    // An ended class still counts in the report of its period.
+    await StudyClass.updateOne({ _id: other }, { open: false });
+    assert.equal((await classesToCheck(5)).total, 1);
+    const week = {
+      start: new Date(Date.now() - 7 * 864e5),
+      end: new Date(),
+    };
+    const report = await classAttendance(week, 10);
+    assert.deepEqual([report.open, report.held, report.rate], [1, 2, 0]);
+    assert.deepEqual(
+      report.lowest.map((item) => [item.id, item.held]),
+      [[String(other), 2]],
+    );
   });
 });
 

@@ -66,6 +66,7 @@ test(
       }
       for (const path of [
         "/admin",
+        "/admin/reports",
         "/admin/requests",
         "/admin/tutors",
         "/admin/connections",
@@ -441,13 +442,25 @@ test(
         for (const html of [inVietnamese, inEnglish])
           assert.equal(html.match(/<h1/g)?.length, 1);
       }
+      for (const [path, vi, en] of [
+        ["/admin", "Lớp cần chú ý", "Classes to check"],
+        ["/admin/reports", "Tiến trình kết nối", "Matching pipeline"],
+        ["/admin/reports?view=classes", "Tỷ lệ chuyên cần", "Attendance by"],
+      ] as const) {
+        const inVietnamese = await page(path);
+        const inEnglish = await page(path, english);
+        assert.ok(inVietnamese.includes(vi) && !inVietnamese.includes(en), vi);
+        assert.ok(inEnglish.includes(en) && !inEnglish.includes(vi), en);
+        for (const html of [inVietnamese, inEnglish])
+          assert.equal(html.match(/<h1/g)?.length, 1);
+      }
       // Choices kept in the browser reach the server with the request.
       const chosen = "; gsnm-admin-range=7d; gsnm-admin-density=compact";
-      const overview = await page("/admin", chosen);
-      assert.match(overview, /data-density="compact"/);
-      assert.match(overview, /<a[^>]*aria-current="true"[^>]*>7 ngày</);
+      const reports = await page("/admin/reports", chosen);
+      assert.match(reports, /data-density="compact"/);
+      assert.match(reports, /<a[^>]*aria-current="true"[^>]*>7 ngày</);
       assert.match(
-        await page("/admin?range=90d", chosen),
+        await page("/admin/reports?range=90d", chosen),
         /<a[^>]*aria-current="true"[^>]*>90 ngày</,
       );
 

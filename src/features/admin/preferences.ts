@@ -57,12 +57,27 @@ export function rowsForHeight(height: number): RowCount {
   return height >= 1450 ? 20 : height >= 1150 ? 15 : 10;
 }
 
+export const REPORT_VIEWS = ["matching", "classes"] as const;
+export type ReportView = (typeof REPORT_VIEWS)[number];
+
+/** The report in the address; matching is the first one. */
+export function reportView(asked: unknown): ReportView {
+  return REPORT_VIEWS.find((view) => view === asked) ?? REPORT_VIEWS[0];
+}
+
 /** The period in the address, else the one this address leaves out. */
-export function overviewRange(asked: unknown, preferred: RangeKey): RangeKey {
+export function reportRange(asked: unknown, preferred: RangeKey): RangeKey {
   return asked === undefined ? preferred : parseRange(asked);
 }
 
-/** Only the preferred period has the plain address. */
-export function overviewHref(range: RangeKey, preferred = DEFAULT_RANGE) {
-  return range === preferred ? "/admin" : `/admin?range=${range}`;
+/** The first report and the preferred period are left out of the address. */
+export function reportHref(
+  view: ReportView,
+  range: RangeKey,
+  preferred = DEFAULT_RANGE,
+) {
+  const query = new URLSearchParams();
+  if (view !== REPORT_VIEWS[0]) query.set("view", view);
+  if (range !== preferred) query.set("range", range);
+  return query.size ? `/admin/reports?${query}` : "/admin/reports";
 }

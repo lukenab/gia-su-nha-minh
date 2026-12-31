@@ -1,5 +1,5 @@
 /*
- * Pure calculations behind the admin overview: time ranges, the reply-time
+ * Pure calculations behind the admin overview and reports: time ranges, the reply-time
  * chart, the matching funnel and open demand against available tutors. No
  * database or Next.js imports, so the numbers can be unit-tested. Every
  * figure comes from saved statuses and timestamps; nothing is estimated.

@@ -8,6 +8,7 @@ import { connections } from "./connections.ts";
 import { learning } from "./learning.ts";
 import { overview } from "./overview.ts";
 import { records } from "./records.ts";
+import { reports } from "./reports.ts";
 import { requests } from "./requests.ts";
 import { settings } from "./settings.ts";
 import { shell } from "./shell.ts";
@@ -19,6 +20,7 @@ export type AdminMessages = {
   auth: typeof auth.vi;
   shell: typeof shell.vi;
   overview: typeof overview.vi;
+  reports: typeof reports.vi;
   settings: typeof settings.vi;
   records: typeof records.vi;
   requests: typeof requests.vi;
@@ -36,6 +38,7 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     auth: auth.vi,
     shell: shell.vi,
     overview: overview.vi,
+    reports: reports.vi,
     settings: settings.vi,
     records: records.vi,
     requests: requests.vi,
@@ -51,6 +54,7 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     auth: auth.en,
     shell: shell.en,
     overview: overview.en,
+    reports: reports.en,
     settings: settings.en,
     records: records.en,
     requests: requests.en,

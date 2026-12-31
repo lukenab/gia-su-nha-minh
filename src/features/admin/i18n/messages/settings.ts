@@ -42,7 +42,7 @@ const vi = {
     },
     period: {
       title: "Kỳ thống kê mặc định",
-      hint: "Dùng khi mở trang Tổng quan.",
+      hint: "Dùng khi mở trang Báo cáo.",
       days: (count: number) => `${count} ngày`,
     },
   },
@@ -202,7 +202,7 @@ const en: typeof vi = {
     },
     period: {
       title: "Default period",
-      hint: "Used when Overview opens.",
+      hint: "Used when Reports opens.",
       days: (count) => `${count} days`,
     },
   },

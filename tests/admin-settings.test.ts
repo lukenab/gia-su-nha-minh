@@ -24,6 +24,7 @@ import {
   countOverdueRequests,
   listRequests,
 } from "../src/features/admin/server/queries.ts";
+import { getMatchingReport } from "../src/features/admin/server/reports.ts";
 import { AdminSettingsRecord } from "../src/features/admin/server/settings-model.ts";
 import {
   getAdminSettings,
@@ -255,11 +256,12 @@ test("the deadline setting moves the overdue filter, counts and overview", async
       assert.equal(dashboard.overdue, overdue.length);
       assert.deepEqual(dashboard.contacted, { total: 2, onTime });
 
-      const overview = await getOverview(WHO, "7d");
+      const overview = await getOverview(WHO);
+      const report = await getMatchingReport(WHO, "7d");
       assert.equal(overview.responseHours, hours);
-      assert.equal(overview.kpis.overdue, overdue.length);
-      assert.equal(overview.kpis.replies.current.onTime, onTime);
-      const charted = overview.replies.reduce(
+      assert.equal(overview.overdue, overdue.length);
+      assert.equal(report.kpis.replies.current.onTime, onTime);
+      const charted = report.replies.reduce(
         (sum, bucket) => [sum[0]! + bucket.onTime, sum[1]! + bucket.late],
         [0, 0],
       );
@@ -349,7 +351,10 @@ test("a new fee reaches unpaid connections only, and payments store the amount s
       ),
       { "R-paid": 50000, "R-unpaid": 80000, "R-notdue": 80000 },
     );
-    const overview = await getOverview(WHO, "7d");
+    const report = await getMatchingReport(WHO, "7d");
+    assert.equal(report.kpis.revenue.current, 50000);
+    assert.equal(report.kpis.confirmed.current, 2);
+    const overview = await getOverview(WHO);
     assert.equal(overview.feeAmount, 80000);
     assert.equal(overview.queues.fees.items.length, 1);
     assert.equal((await getOperationMetrics(WHO)).revenue, 50000);

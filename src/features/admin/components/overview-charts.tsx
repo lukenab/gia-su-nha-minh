@@ -1,5 +1,5 @@
 /*
- * Charts for the admin overview, drawn with plain HTML, CSS and SVG so they
+ * Charts for the admin reports, drawn with plain HTML, CSS and SVG so they
  * follow the admin theme with no chart library. Each mark is focusable or
  * labelled with its values, and each chart has a data table for screen
  * readers and for anyone who prefers numbers.
@@ -88,7 +88,7 @@ export function ReplyChart({
   responseHours: number;
   locale: AdminLocale;
 }) {
-  const messages = adminMessages[locale].overview;
+  const messages = adminMessages[locale].reports;
   const t = messages.received;
   const segments = [
     {
@@ -200,7 +200,7 @@ export function FunnelChart({
   stages: FunnelStage[];
   locale: AdminLocale;
 }) {
-  const messages = adminMessages[locale].overview;
+  const messages = adminMessages[locale].reports;
   const t = messages.funnel;
   const first = stages[0]?.count ?? 0;
   const rows = stages.map((stage) => {
@@ -263,61 +263,45 @@ export function FunnelChart({
 
 /* ------------------------- demand vs tutors ------------------------- */
 
-export function DemandChart({
+export function DemandTable({
   rows,
   locale,
 }: {
   rows: DemandRow[];
   locale: AdminLocale;
 }) {
-  const messages = adminMessages[locale].overview;
-  const t = messages.demand;
+  const t = adminMessages[locale].reports.demand;
   const goals = optionLabels(locale).goal;
-  const max = Math.max(1, ...rows.flatMap((r) => [r.requests, r.tutors]));
   // Goals with neither open requests nor tutors only add noise.
   const shown = rows.filter((row) => row.requests || row.tutors);
+  if (!shown.length) return <p className={styles.queueEmpty}>{t.empty}</p>;
   return (
-    <figure className={styles.figure}>
-      <Legend
-        items={[
-          { label: t.requests, className: styles.onTime! },
-          { label: t.tutors, className: styles.late! },
-        ]}
-      />
-      {!shown.length && <p className={styles.queueEmpty}>{t.empty}</p>}
-      <ul className={styles.demand}>
-        {shown.map((row) => (
-          <li key={row.goal}>
-            <span className={styles.demandLabel}>
-              {labelOf(goals, row.goal)}
-              {row.requests > row.tutors && (
-                <span className={styles.shortage}>{t.short}</span>
-              )}
-            </span>
-            {(
-              [
-                [t.requests, row.requests, styles.onTime],
-                [t.tutors, row.tutors, styles.late],
-              ] as const
-            ).map(([label, value, className]) => (
-              <span key={label} className={styles.pairRow}>
-                <span
-                  className={`${styles.pairBar} ${className}`}
-                  style={{ width: `${(value / max) * 85}%` }}
-                />
-                <span className={styles.srOnly}>{label}: </span>
-                <span className={styles.pairValue}>{value}</span>
-              </span>
-            ))}
-          </li>
-        ))}
-      </ul>
-      <DataTable
-        summary={messages.showData}
-        caption={t.title}
-        head={[t.goal, t.requests, t.tutors]}
-        rows={rows.map((r) => [labelOf(goals, r.goal), r.requests, r.tutors])}
-      />
-    </figure>
+    <table className={styles.demand}>
+      <thead>
+        <tr>
+          <th scope="col">{t.goal}</th>
+          <th scope="col">{t.requests}</th>
+          <th scope="col">{t.tutors}</th>
+          <th scope="col">{t.state}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {shown.map((row) => {
+          const missing = row.requests - row.tutors;
+          return (
+            <tr key={row.goal}>
+              <th scope="row">{labelOf(goals, row.goal)}</th>
+              <td>{row.requests}</td>
+              <td>{row.tutors}</td>
+              <td>
+                <span className={missing > 0 ? styles.shortage : styles.enough}>
+                  {missing > 0 ? t.short(missing) : t.enough}
+                </span>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
