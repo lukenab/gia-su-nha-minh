@@ -22,9 +22,9 @@ Mỗi quy tắc chỉ ghi ở một nơi. Khi code và tài liệu khác nhau, c
 | Người dùng | Vào đâu | Làm gì |
 |---|---|---|
 | Khách | `/`, `/get-started`, `/become-a-tutor`, `/privacy`, `/terms` | Xem thông tin, gửi yêu cầu học, nộp hồ sơ gia sư |
-| Người học | `/login`, `/account` | Xem tiến độ, liên hệ của gia sư và phí |
-| Gia sư | `/login`, `/account` | Xem người học, đổi khung giờ dạy và việc nhận người học |
-| Quản trị viên | `/login`, `/admin` | Xử lý yêu cầu, duyệt hồ sơ, quản lý kết nối, thu phí, cài đặt |
+| Người học | `/login`, `/account` | Xem tiến độ, liên hệ của gia sư và phí, chọn giờ rảnh |
+| Gia sư | `/login`, `/account` | Xem người học, đổi giờ dạy và việc nhận người học |
+| Quản trị viên | `/login`, `/admin` | Xử lý yêu cầu, duyệt hồ sơ, quản lý kết nối, thu phí, mở lớp, cài đặt |
 
 ## 2. Công nghệ
 
@@ -45,6 +45,8 @@ Mỗi quy tắc chỉ ghi ở một nơi. Khi code và tài liệu khác nhau, c
 | `accounts` | Tài khoản người học và gia sư, kèm trạng thái khóa và lịch sử |
 | `admin_users` | Tài khoản quản trị viên |
 | `admin_settings` | Hạn liên hệ và phí kết nối của nhóm |
+| `classes` | Lớp học: lịch, từng buổi và điểm danh, lịch sử mở và kết thúc |
+| `holidays` | Ngày nghỉ, lịch lớp mới tự bỏ qua |
 
 ### Phiên đăng nhập
 
@@ -66,6 +68,7 @@ Hai loại phiên tách biệt. Phiên của người học hoặc gia sư khôn
 5. Người học và gia sư lần lượt xác nhận đồng ý. Khi đủ hai xác nhận, phí đến hạn. Hai bên chỉ thấy thông tin liên hệ của nhau trên `/account` sau khi phí được ghi nhận đã thu.
 6. Nhóm cấp tài khoản qua email: gia sư sau khi được duyệt, người học sau khi hai bên đồng ý. Trang `/admin/accounts` dùng để theo dõi, gửi liên kết đặt lại mật khẩu, khóa, mở khóa và đóng tài khoản.
 7. Ghi nhận đã bắt đầu học và đã thu phí.
+8. Quản trị viên mở lớp ở `/admin/classes`. Hệ thống đề xuất lịch từ giờ rảnh của hai bên, bỏ ngày nghỉ và không để trùng với lớp khác của gia sư hoặc người học.
 
 ### Trạng thái
 
@@ -103,7 +106,7 @@ Khai báo duy nhất ở `src/shared/lib/workflow.ts`. Không bỏ qua bước, 
 
 ### Tên gọi thống nhất
 
-- Ba nhóm trang: "Yêu cầu của người học", "Hồ sơ gia sư", "Kết nối".
+- Các nhóm trang: "Yêu cầu của người học", "Hồ sơ gia sư", "Kết nối", "Lớp học".
 - Bốn chỉ số ở Tổng quan: "Chờ liên hệ", "Liên hệ đúng hạn", "Kết nối đã đồng ý", "Phí đã thu".
 - Chỉ số thống kê theo kỳ 7, 30 hoặc 90 ngày.
 

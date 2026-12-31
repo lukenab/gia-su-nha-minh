@@ -46,6 +46,11 @@ export default function PrivacyPage() {
         chọn Google, chúng tôi chỉ dùng email đã được Google xác minh để đối
         chiếu tài khoản; chúng tôi không nhận mật khẩu Google của bạn.
       </p>
+      <p>
+        Người học và gia sư có thể chọn giờ rảnh hằng tuần trong tài khoản. Khi
+        lớp được mở, hệ thống lưu lịch học, mục tiêu, hình thức và địa điểm hoặc
+        đường dẫn phòng học của lớp.
+      </p>
 
       <h2>2. Mục đích sử dụng</h2>
       <p>
@@ -54,8 +59,8 @@ export default function PrivacyPage() {
         xác minh danh tính và giới thiệu gia sư với người học phù hợp. Gia Sư
         Nhà Mình chỉ xử lý dữ liệu trong phạm vi cần thiết cho các mục đích này.
         Tài khoản được dùng để người học theo dõi kết nối của mình và để gia sư
-        xem người học đã đồng ý kết nối, cập nhật khung giờ dạy và việc nhận
-        người học.
+        xem người học đã đồng ý kết nối, cập nhật giờ dạy và việc nhận người
+        học. Giờ rảnh và lịch học được dùng để xếp lịch không trùng nhau.
       </p>
 
       <h2>3. Nơi lưu trữ</h2>
