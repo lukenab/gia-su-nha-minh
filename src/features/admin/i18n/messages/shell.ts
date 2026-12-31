@@ -17,6 +17,7 @@ const vi = {
   /** `title`: full name. `nav`: sidebar. `tab`: bottom bar on phones. */
   pages: {
     overview: { title: "Tổng quan", nav: "Tổng quan", tab: "Tổng quan" },
+    reports: { title: "Báo cáo", nav: "Báo cáo", tab: "Báo cáo" },
     requests: {
       title: "Yêu cầu của người học",
       nav: "Yêu cầu người học",
@@ -101,6 +102,7 @@ const en: typeof vi = {
   },
   pages: {
     overview: { title: "Overview", nav: "Overview", tab: "Overview" },
+    reports: { title: "Reports", nav: "Reports", tab: "Reports" },
     requests: {
       title: "Learner requests",
       nav: "Learner requests",

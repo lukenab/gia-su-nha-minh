@@ -21,9 +21,10 @@ import { relativeTime } from "../src/features/admin/i18n/relative-time.ts";
 import { convertedPage } from "../src/features/admin/i18n/routes.ts";
 import {
   adminCookie,
-  overviewHref,
-  overviewRange,
   parseTableDensity,
+  reportHref,
+  reportRange,
+  reportView,
 } from "../src/features/admin/preferences.ts";
 import { initialsOf } from "../src/features/admin/settings-page.ts";
 
@@ -74,15 +75,21 @@ test("request badge uses the configured deadline, only when it is passed", () =>
   assert.match(en.shell.badge.requests(3, 1, 12), /1 past 12 hours/);
 });
 
-test("display choices fall back to the defaults and shape the overview address", () => {
+test("display choices fall back to the defaults and shape the report address", () => {
   assert.equal(parseTableDensity("compact"), "compact");
   for (const value of [undefined, "", "dense"])
     assert.equal(parseTableDensity(value), "standard");
   // The address wins; without one the period chosen in settings applies.
-  assert.equal(overviewRange(undefined, "7d"), "7d");
-  assert.equal(overviewRange("90d", "7d"), "90d");
-  assert.equal(overviewHref("7d", "7d"), "/admin");
-  assert.equal(overviewHref("30d", "7d"), "/admin?range=30d");
+  assert.equal(reportRange(undefined, "7d"), "7d");
+  assert.equal(reportRange("90d", "7d"), "90d");
+  assert.equal(reportView("classes"), "classes");
+  for (const value of [undefined, "", "x"])
+    assert.equal(reportView(value), "matching");
+  assert.equal(reportHref("matching", "7d", "7d"), "/admin/reports");
+  assert.equal(
+    reportHref("classes", "30d", "7d"),
+    "/admin/reports?view=classes&range=30d",
+  );
   assert.equal(
     adminCookie("gsnm-admin-range", "7d", false),
     "gsnm-admin-range=7d; Path=/admin; Max-Age=31536000; SameSite=Lax",
@@ -120,6 +127,7 @@ test("avatar letters come from the first and last word", () => {
 test("only translated pages get a header title and the chosen language", () => {
   assert.equal(convertedPage("/admin/settings"), "settings");
   assert.equal(convertedPage("/admin"), "overview");
+  assert.equal(convertedPage("/admin/reports"), "reports");
   assert.equal(convertedPage("/admin/accounts/abc"), "accounts");
   for (const path of ["/admin/search", "/admin/settings/x"])
     assert.equal(convertedPage(path), null);

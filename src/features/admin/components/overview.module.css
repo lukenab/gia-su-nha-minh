@@ -1,5 +1,5 @@
 /*
- * Admin overview: key figures, work queue and charts. Colours come from the
+ * Admin overview and reports: key figures, work queue and charts. Colours come from the
  * admin tokens (--ink, --muted, --line, --surface) set on the admin root;
  * the chart colours step for the dark theme under [data-theme="dark"].
  */
@@ -65,6 +65,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .kpi {
   display: flex;
   flex-direction: column;
@@ -75,11 +78,26 @@
   border-radius: 12px;
   background: var(--surface);
   color: var(--muted);
+  font: inherit;
   font-size: var(--text-sm);
+  text-align: left;
 }
-a.kpi:hover {
+a.kpi:hover,
+button.kpi:hover {
   border-color: var(--line-strong);
   background: var(--hover);
+}
+button.kpi {
+  cursor: pointer;
+}
+button.kpi[aria-selected="true"] {
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+button.kpi[aria-selected="true"] > span:first-child {
+  color: var(--ink);
+  font-weight: 600;
 }
 .kpi > span:first-child {
   font-size: var(--text-md);
@@ -100,6 +118,9 @@ a.kpi:hover {
 }
 .down {
   color: var(--danger);
+}
+.kpi span.down {
+  font-weight: 600;
 }
 
 /* ------------------------------ panels ------------------------------ */
@@ -147,6 +168,9 @@ a.kpi:hover {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .three > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 640px) {
   .overview,
@@ -163,54 +187,64 @@ a.kpi:hover {
   }
 }
 
-/* ------------------------------ queue ------------------------------ */
+/* --------------------------- report views --------------------------- */
 
-.tabs {
+.views {
   display: flex;
-  gap: 20px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  gap: 22px;
+  margin-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
-.tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
+.views a {
   padding: 8px 0 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
   margin-bottom: -1px;
-  background: transparent;
+  border-bottom: 2px solid transparent;
   color: var(--muted);
-  font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: 500;
-  cursor: pointer;
 }
-.tabs button:hover {
+.views a:hover {
   color: var(--ink);
 }
-.tabs button[aria-selected="true"] {
+.views a[aria-current="true"] {
   border-bottom-color: var(--primary);
   color: var(--ink);
   font-weight: 600;
 }
-.tabCount {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--neutral-soft);
+/* A clicked choice is marked at once and the old figures dim until then. */
+.views:has([data-pending]) a:not(:has([data-pending])) {
+  border-bottom-color: transparent;
   color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: 18px;
-  text-align: center;
 }
-.queuePanel {
-  padding-top: 6px;
+.views a:has([data-pending]) {
+  border-bottom-color: var(--primary);
+  color: var(--ink);
 }
+.range:has([data-pending]) a:not(:has([data-pending])) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.range a:has([data-pending]) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.report:has([data-pending]) .overview {
+  opacity: 0.55;
+}
+@media (pointer: coarse) {
+  .range a,
+  .views a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* ------------------------------ queue ------------------------------ */
+
 .queueList {
   margin: 0;
   padding: 0;
@@ -275,6 +309,11 @@ a.kpi:hover {
   color: var(--primary-strong);
   font-size: var(--text-md);
   font-weight: 500;
+}
+@media (pointer: coarse) {
+  .queueMore {
+    min-height: 44px;
+  }
 }
 .queueMore:hover {
   text-decoration: underline;
@@ -525,49 +564,130 @@ a.kpi:hover {
   fill: var(--line-strong);
 }
 
-/* Demand against tutors: paired bars per goal. */
+/* Demand against tutors, and goals that are short of tutors. */
 .demand {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.demand li {
-  display: grid;
-  gap: 4px;
-}
-.demandLabel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  width: 100%;
+  border-collapse: collapse;
   font-size: var(--text-md);
+}
+.demand th,
+.demand td {
+  padding: 11px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.demand :is(th, td):is(:first-child, :last-child) {
+  text-align: left;
+}
+.demand :is(th, td):first-child {
+  padding-left: 0;
+}
+.demand :is(th, td):last-child {
+  width: 34%;
+  padding-left: 28px;
+}
+.demand thead th {
+  color: var(--muted);
+  font-size: var(--text-sm);
   font-weight: 500;
 }
-.shortage {
-  padding: 1px 8px;
+.demand tbody th {
+  font-weight: 500;
+}
+.demand tbody tr:last-child > * {
+  border-bottom: 0;
+}
+@media (max-width: 640px) {
+  .demand {
+    font-size: var(--text-sm);
+  }
+  .demand th,
+  .demand td {
+    padding-inline: 4px;
+  }
+  .demand :is(th, td):last-child {
+    width: auto;
+    padding: 11px 0 11px 10px;
+  }
+}
+.shortage,
+.enough {
+  flex: none;
+  padding: 2px 8px;
   border-radius: 7px;
   background: var(--danger-soft);
   color: var(--danger);
   font-size: var(--text-xs);
   font-weight: 600;
+  white-space: nowrap;
 }
-.pairRow {
-  position: relative;
+.enough {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.plainRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 9px 0;
 }
-.pairBar {
-  height: 9px;
-  border-radius: 0 4px 4px 0;
+.resultRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
 }
-.pairValue {
+
+/* Attendance of each class. */
+.rates {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rate {
+  display: grid;
+  gap: 6px;
+  padding: 9px 8px;
+  margin: 0 -8px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.rate:hover {
+  background: var(--hover);
+}
+.rateHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: var(--text-md);
+}
+.rateHead strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rate small {
   color: var(--muted);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
+}
+.track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--neutral-soft);
+}
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--viz-1);
 }
 
 /* Data table behind each chart. */

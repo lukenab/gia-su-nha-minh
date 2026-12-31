@@ -1,7 +1,13 @@
 "use client";
 
 import { ChevronRight, CircleCheck } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 import { IntentLink } from "./intent-link";
 import styles from "./overview.module.css";
@@ -17,8 +23,11 @@ export type QueueRow = {
 
 export type QueueTab = {
   key: string;
-  label: string;
+  title: string;
+  about: string;
   total: number;
+  /** Under the count: what stands out in this kind of work. */
+  note: { text: string; urgent?: boolean };
   viewAll: string;
   viewAllLabel: string;
   empty: string;
@@ -31,13 +40,19 @@ const BADGE = {
   plain: styles.queueStatus,
 };
 
-/** Work waiting for the team, oldest first, in tabs (WAI-ARIA tabs pattern). */
+/**
+ * Work waiting for the team. Each count is a tab that shows its own list
+ * below (WAI-ARIA tabs pattern); the first one with work is open at first.
+ */
 export function AttentionQueue({
   label,
   tabs,
+  children,
 }: {
   label: string;
   tabs: QueueTab[];
+  /** Beside the list. */
+  children: ReactNode;
 }) {
   const id = useId();
   const [active, setActive] = useState(
@@ -61,9 +76,9 @@ export function AttentionQueue({
 
   if (!current) return null;
   return (
-    <div className={styles.queue}>
+    <div className={styles.overview}>
       <div
-        className={styles.tabs}
+        className={styles.kpis}
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
@@ -77,57 +92,68 @@ export function AttentionQueue({
             type="button"
             role="tab"
             id={`${id}-${tab.key}`}
+            className={styles.kpi}
             aria-selected={tab.key === active}
             aria-controls={`${id}-panel`}
             tabIndex={tab.key === active ? 0 : -1}
             onClick={() => setActive(tab.key)}
           >
-            {tab.label}
-            <span className={styles.tabCount}>{tab.total}</span>
+            <span>{tab.title}</span>
+            <strong>{tab.total}</strong>
+            <span className={tab.note.urgent ? styles.down : undefined}>
+              {tab.note.text}
+            </span>
           </button>
         ))}
       </div>
-      <div
-        id={`${id}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${id}-${current.key}`}
-        className={styles.queuePanel}
-      >
-        {current.rows.length ? (
-          <>
-            <ul className={styles.queueList}>
-              {current.rows.map((row) => (
-                <li key={row.id}>
-                  <IntentLink href={row.href} className={styles.queueRow}>
-                    <span className={styles.queueMain}>
-                      <strong>{row.name}</strong>
-                      <span>{row.meta}</span>
-                    </span>
-                    {row.badge && (
-                      <span className={BADGE[row.badge.tone]}>
-                        {row.badge.text}
+      <div className={styles.grid}>
+        <section
+          id={`${id}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${id}-${current.key}`}
+          className={styles.panel}
+        >
+          <header className={styles.panelHead}>
+            <h2>{current.title}</h2>
+            <p>{current.about}</p>
+          </header>
+          {current.rows.length ? (
+            <>
+              <ul className={styles.queueList}>
+                {current.rows.map((row) => (
+                  <li key={row.id}>
+                    <IntentLink href={row.href} className={styles.queueRow}>
+                      <span className={styles.queueMain}>
+                        <strong>{row.name}</strong>
+                        <span>{row.meta}</span>
                       </span>
-                    )}
-                    <ChevronRight
-                      size={16}
-                      aria-hidden="true"
-                      className={styles.queueArrow}
-                    />
-                  </IntentLink>
-                </li>
-              ))}
-            </ul>
-            <IntentLink className={styles.queueMore} href={current.viewAll}>
-              {current.viewAllLabel}
-              <ChevronRight size={14} aria-hidden="true" />
-            </IntentLink>
-          </>
-        ) : (
-          <p className={styles.queueEmpty}>
-            <CircleCheck size={18} aria-hidden="true" />
-            {current.empty}
-          </p>
-        )}
+                      {row.badge && (
+                        <span className={BADGE[row.badge.tone]}>
+                          {row.badge.text}
+                        </span>
+                      )}
+                      <ChevronRight
+                        size={16}
+                        aria-hidden="true"
+                        className={styles.queueArrow}
+                      />
+                    </IntentLink>
+                  </li>
+                ))}
+              </ul>
+              <IntentLink className={styles.queueMore} href={current.viewAll}>
+                {current.viewAllLabel}
+                <ChevronRight size={14} aria-hidden="true" />
+              </IntentLink>
+            </>
+          ) : (
+            <p className={styles.queueEmpty}>
+              <CircleCheck size={18} aria-hidden="true" />
+              {current.empty}
+            </p>
+          )}
+        </section>
+        {children}
       </div>
     </div>
   );

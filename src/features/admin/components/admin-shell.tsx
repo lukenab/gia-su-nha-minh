@@ -33,6 +33,7 @@ import {
   HomeIcon,
   LogOutIcon,
   MoonIcon,
+  ReportsIcon,
   RequestsIcon,
   SettingsIcon,
   SidebarToggleIcon,
@@ -59,6 +60,11 @@ type NavItem = {
 };
 
 const OVERVIEW: NavItem = { page: "overview", href: "/admin", icon: HomeIcon };
+const REPORTS: NavItem = {
+  page: "reports",
+  href: "/admin/reports",
+  icon: ReportsIcon,
+};
 const WORKFLOW: NavItem[] = [
   {
     page: "requests",
@@ -91,14 +97,17 @@ const GROUPS: {
   heading?: "workflow" | "training" | "system";
   items: NavItem[];
 }[] = [
-  { items: [OVERVIEW] },
+  { items: [OVERVIEW, REPORTS] },
   { heading: "workflow", items: WORKFLOW },
   { heading: "training", items: TRAINING },
   { heading: "system", items: SYSTEM },
 ];
 /** Reached from the header search only, so it is not in the navigation. */
 const SEARCH_HREF = "/admin/search";
-/** Bottom bar on phones; accounts and settings are in the account menu there. */
+/**
+ * Bottom bar on phones. Accounts and settings are in the account menu there,
+ * and the overview links to the reports.
+ */
 const TABS = [OVERVIEW, ...WORKFLOW, ...TRAINING];
 
 function isActive(item: NavItem, pathname: string) {

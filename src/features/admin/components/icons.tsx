@@ -1,8 +1,8 @@
 /*
  * Admin icons. Path data from Hugeicons Free 4.5.2
  * (https://hugeicons.com), MIT License, Copyright (c) 2025 Hugeicons.
- * HomeIcon, RequestsIcon, TutorsIcon, SidebarToggleIcon, InfoIcon, MailIcon
- * and LockIcon are drawn for this project.
+ * HomeIcon, ReportsIcon, RequestsIcon, TutorsIcon, SidebarToggleIcon,
+ * InfoIcon, MailIcon and LockIcon are drawn for this project.
  * Decorative only: the control or link around an icon carries the label.
  */
 import type { ReactNode } from "react";
@@ -39,6 +39,15 @@ export function HomeIcon(props: IconProps) {
     <Icon {...props}>
       <path d="M10.2 3.6a2.8 2.8 0 0 1 3.6 0l5 4.1A3.2 3.2 0 0 1 20 10.2V17a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 17v-6.8a3.2 3.2 0 0 1 1.2-2.5z" />
       <path d="M9 15.9c.9.7 1.9 1 3 1s2.1-.3 3-1" />
+    </Icon>
+  );
+}
+
+export function ReportsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M21 21H10C6.7 21 5.05 21 4.03 19.97C3 18.95 3 17.3 3 14V3" />
+      <path d="M8 16.5V12M13 16.5V7M18 16.5V10" />
     </Icon>
   );
 }

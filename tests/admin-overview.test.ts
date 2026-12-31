@@ -51,15 +51,15 @@ test("weekday names follow the Vietnam calendar", () => {
   const { vi, en } = adminMessages;
   // 23:00 UTC on Saturday is already Sunday in Vietnam.
   const day = vietnamWeekday("2026-10-31T23:00:00Z");
-  assert.equal(vi.overview.received.weekdays[day], "CN");
-  assert.equal(en.overview.received.weekdays[day], "Sun");
+  assert.equal(vi.reports.received.weekdays[day], "CN");
+  assert.equal(en.reports.received.weekdays[day], "Sun");
   assert.equal(vietnamWeekday("2026-10-31T10:00:00Z"), 6);
 });
 
 test("every funnel stage has a name in both languages", () => {
   for (const { key } of matchingFunnel([], []))
-    for (const { overview } of Object.values(adminMessages))
-      assert.ok(overview.funnel.stages[key]);
+    for (const { reports } of Object.values(adminMessages))
+      assert.ok(reports.funnel.stages[key]);
 });
 
 test("reply rate counts contacts recorded in the window", () => {
