@@ -5,11 +5,11 @@ import { useState } from "react";
 
 import { PageHeader } from "@/features/admin/components/ui";
 import { useAdminLocale, useT } from "@/features/admin/i18n/client";
-import { moneyText, optionLabels } from "@/features/admin/i18n/format";
+import { optionLabels } from "@/features/admin/i18n/format";
 import classStyles from "@/features/classes/components/classes.module.css";
 import { HoursCard } from "@/features/classes/components/hours-card";
 import { FormModal } from "@/features/classes/components/modal";
-import { RoomEmpty, RoomPanel } from "@/features/classes/components/room-parts";
+import { RoomPanel } from "@/features/classes/components/room-parts";
 import styles from "@/features/classes/components/room.module.css";
 import { site } from "@/shared/config/site";
 import { formatDate } from "@/shared/lib/format";
@@ -19,6 +19,7 @@ import type { EditField } from "../profile";
 import type { TutorPortal } from "../server/tutor-area";
 
 import { slotsText } from "./portal-text";
+import { Areas, Certificates, Chips, Facts, Terms } from "./profile-parts";
 import { TakingSwitch } from "./tutor-controls";
 import { Photo } from "./tutor-photo";
 import { useProfileForms } from "./tutor-profile-forms";
@@ -264,65 +265,7 @@ export function TutorWaiting({ portal }: { portal: TutorPortal }) {
 
 /* ------------------------------- parts ------------------------------- */
 
-type Shown = { portal: TutorPortal };
-
-function Facts({ items }: { items: [string, React.ReactNode][] }) {
-  return (
-    <dl className={styles.facts}>
-      {items.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-const Chips = ({ items }: { items: string[] }) => (
-  <span className={tutorStyles.chips}>
-    {items.map((item) => (
-      <span key={item} className={classStyles.tag}>
-        {item}
-      </span>
-    ))}
-  </span>
-);
-
-function Areas({ portal }: Shown) {
-  const labels = optionLabels(useAdminLocale());
-  const { areas, otherArea } = portal.teaching;
-  return (
-    <Chips
-      items={areas.map((area) =>
-        area === "other" && otherArea
-          ? otherArea
-          : labelOf(labels.teachingArea, area),
-      )}
-    />
-  );
-}
-
-function Terms({ portal }: Shown) {
-  const locale = useAdminLocale();
-  const labels = optionLabels(locale);
-  const t = useT().teaching.profile;
-  const { format, fee } = portal.teaching;
-  const money = moneyText(fee, locale);
-  return (
-    <Facts
-      items={[
-        [t.format, labelOf(labels.format, format)],
-        ...(format === "online"
-          ? []
-          : [[t.area, portal.area || t.unknown] as [string, string]]),
-        [t.fee, money ? t.perLesson(money) : t.unknown],
-      ]}
-    />
-  );
-}
-
-function Education({ portal }: Shown) {
+function Education({ portal }: { portal: TutorPortal }) {
   const labels = optionLabels(useAdminLocale());
   const { degree, school, major } = portal.education;
   return (
@@ -346,50 +289,13 @@ function Education({ portal }: Shown) {
   );
 }
 
-function Certificates({ portal, state = true }: Shown & { state?: boolean }) {
-  const labels = optionLabels(useAdminLocale());
-  const t = useT().teaching.profile;
-  const { certificates, certificatesText, certificatesVerified } = portal;
-  const rows = certificates.length
-    ? certificates.map((item) => ({
-        title:
-          item.type === "other"
-            ? item.name
-            : labelOf(labels.certificate, item.type),
-        about: [item.score, item.year].filter(Boolean).join(" · "),
-      }))
-    : certificatesText
-      ? [{ title: certificatesText, about: "" }]
-      : [];
-  if (!rows.length || (!state && !certificatesVerified))
-    return <RoomEmpty title={t.noCertificates} />;
-  return (
-    <ul className={styles.rows}>
-      {rows.map(({ title, about }, index) => (
-        <li key={index}>
-          <span className={styles.copy}>
-            <strong>{title}</strong>
-            {about && <small>{about}</small>}
-          </span>
-          {state && (
-            <span
-              className={tag(
-                certificatesVerified ? classStyles.good : classStyles.attention,
-              )}
-            >
-              {certificatesVerified ? t.verified : t.unverified}
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function LearnerView({
   portal,
   photoVersion,
-}: Shown & { photoVersion: number }) {
+}: {
+  portal: TutorPortal;
+  photoVersion: number;
+}) {
   const labels = optionLabels(useAdminLocale());
   const t = useT().teaching.profile;
   return (

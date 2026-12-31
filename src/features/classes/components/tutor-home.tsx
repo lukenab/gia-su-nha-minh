@@ -16,15 +16,14 @@ import { labelOf } from "@/shared/lib/options";
 import {
   contentOf,
   isPast,
-  isToday,
   tasksOf,
   type Room,
   type RoomLesson,
   type RoomTask,
 } from "../room";
-import { dayText, shortDay, shortTime, span } from "../text";
-import { dayOf, weekdayOf } from "../timetable";
+import { dayText, shortDay, shortTime } from "../text";
 import classStyles from "./classes.module.css";
+import { ComingLesson, LessonHero } from "./coming-lesson";
 import { useRoomForms } from "./room-forms";
 import { RoomEmpty, RoomPanel } from "./room-parts";
 import { EnterRoom, usePlace } from "./room-place";
@@ -33,11 +32,6 @@ import styles from "./room.module.css";
 /** Lessons listed after the next one. */
 const SHOWN = 4;
 const ICONS = { mark: AlertIcon, leave: CalendarIcon, report: InfoIcon };
-
-const partsOf = (at: number) => {
-  const [, month, day] = dayOf(at).split("-").map(Number);
-  return { month: month ?? 1, day: day ?? 1 };
-};
 
 /** What the tutor does next: the coming lesson, tasks and later lessons. */
 export function TutorHome({ rooms, now }: { rooms: Room[]; now: number }) {
@@ -134,31 +128,22 @@ export function TutorHome({ rooms, now }: { rooms: Room[]; now: number }) {
           <RoomPanel title={t.upcoming}>
             {coming.length > 1 ? (
               <ul className={styles.rows}>
-                {coming.slice(1, SHOWN + 1).map(({ room, lesson }) => {
-                  const { day, month } = partsOf(lesson.at);
-                  return (
-                    <li key={lesson.id}>
-                      <span className={styles.number}>
-                        <b>{day}</b>
-                        {t.monthShort(month)}
+                {coming.slice(1, SHOWN + 1).map(({ room, lesson }) => (
+                  <ComingLesson
+                    key={lesson.id}
+                    room={room}
+                    lesson={lesson}
+                    title={room.learner}
+                  >
+                    {lesson.leave && (
+                      <span
+                        className={`${classStyles.tag} ${classStyles.attention}`}
+                      >
+                        {t.leaveAsked}
                       </span>
-                      <span className={styles.copy}>
-                        <strong>{room.learner}</strong>
-                        <small>
-                          {classes.weekdays[weekdayOf(dayOf(lesson.at))]} ·{" "}
-                          {span(lesson.at, room.minutes)}
-                        </small>
-                      </span>
-                      {lesson.leave && (
-                        <span
-                          className={`${classStyles.tag} ${classStyles.attention}`}
-                        >
-                          {t.leaveAsked}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
+                    )}
+                  </ComingLesson>
+                ))}
               </ul>
             ) : (
               <RoomEmpty title={t.noUpcoming}>{t.noUpcomingHelp}</RoomEmpty>
@@ -183,41 +168,24 @@ function Hero({
   lesson: RoomLesson;
   now: number;
 }) {
-  const { classes, teaching } = useT();
+  const { teaching } = useT();
   const labels = optionLabels(useAdminLocale());
   const place = usePlace(room);
   const t = teaching.home;
-  const { day, month } = partsOf(lesson.at);
   const content = contentOf(room, lesson);
-  const kind = isToday(lesson.at, now) ? t.today : t.next;
   return (
-    <section className={tutorStyles.hero} aria-label={kind}>
-      <div className={tutorStyles.calendar} aria-hidden="true">
-        <span>{classes.weekdays[weekdayOf(dayOf(lesson.at))]}</span>
-        <b>{day}</b>
-        {t.month(month)}
-      </div>
-      <div className={tutorStyles.heroCopy}>
-        <p>
-          {kind} · {t.of(lesson.number, room.lessons.length)}
-        </p>
-        <h2>
-          {room.learner}, {labelOf(labels.goal, room.goal)}
-        </h2>
-        <p>
-          <span className={styles.hidden}>
-            {shortDay(lesson.at, classes)},{" "}
-          </span>
-          {span(lesson.at, room.minutes)} · {place}
-        </p>
-        {content && <p>{t.content(content)}</p>}
-      </div>
-      <div className={tutorStyles.actions}>
-        <EnterRoom room={room} />
-        <Link className={styles.button} href={`/account/classes/${room.id}`}>
-          {t.seeClass}
-        </Link>
-      </div>
-    </section>
+    <LessonHero
+      room={room}
+      lesson={lesson}
+      now={now}
+      title={`${room.learner}, ${labelOf(labels.goal, room.goal)}`}
+      about={place}
+      note={content && t.content(content)}
+    >
+      <EnterRoom room={room} />
+      <Link className={styles.button} href={`/account/classes/${room.id}`}>
+        {t.seeClass}
+      </Link>
+    </LessonHero>
   );
 }

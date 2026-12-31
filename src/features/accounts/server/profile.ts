@@ -9,6 +9,8 @@ import type { ProfileInput } from "../profile.ts";
 import type { PortalAccount } from "./portal.ts";
 
 import { connectToDatabase } from "../../../shared/server/mongodb.ts";
+import { Connection } from "../../admin/server/connection-model.ts";
+import { StudyClass } from "../../classes/server/model.ts";
 import { saveProfile } from "../../tutor-applications/server/availability.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
 import {
@@ -105,11 +107,28 @@ export async function readOwnPhoto(account: PortalAccount) {
     .select("_id")
     .sort({ createdAt: -1 })
     .lean();
-  const photo = tutor
-    ? await TutorPhoto.findOne({ application: tutor._id })
-        .select("data contentType")
-        .lean()
-    : null;
+  return tutor ? photoOf(tutor._id) : null;
+}
+
+/** The photo of a tutor this learner studies with, or has agreed to. */
+export async function readTutorPhoto(account: PortalAccount, id: string) {
+  if (account.role !== "learner" || !/^[a-f0-9]{24}$/i.test(id)) return null;
+  await connectToDatabase();
+  const own = { request: { $in: account.records }, tutor: id };
+  const known =
+    (await StudyClass.exists(own)) ??
+    (await Connection.exists({
+      ...own,
+      confirmedAt: { $ne: null },
+      status: { $in: ["CONFIRMED", "STARTED"] },
+    }));
+  return known ? photoOf(id) : null;
+}
+
+async function photoOf(application: unknown) {
+  const photo = await TutorPhoto.findOne({ application })
+    .select("data contentType")
+    .lean();
   if (!photo) return null;
   const { data, contentType } = photo as unknown as {
     data: Buffer | { buffer: ArrayBuffer };

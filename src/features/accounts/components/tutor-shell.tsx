@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, Languages, LifeBuoy } from "lucide-react";
+import { ChartNoAxesColumn, KeyRound, Languages, LifeBuoy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -24,6 +24,7 @@ import {
   SunIcon,
   TutorsIcon,
   UserIcon,
+  WorkflowIcon,
   type IconProps,
 } from "@/features/admin/components/icons";
 import { IntentLink } from "@/features/admin/components/intent-link";
@@ -35,53 +36,188 @@ import {
   useSetAdminLocale,
   useT,
 } from "@/features/admin/i18n/client";
+import { useClassHref } from "@/features/classes/components/class-href";
 import { BrandLockup } from "@/shared/brand/brand-lockup";
 import { site } from "@/shared/config/site";
 import { useFreshPrefetch } from "@/shared/lib/use-fresh-prefetch";
 
 import styles from "./tutor.module.css";
 
-type Page = "home" | "classes" | "schedule" | "profile";
-const PAGES: { page: Page; href: string; icon: ComponentType<IconProps> }[] = [
-  { page: "home", href: "/account", icon: HomeIcon },
-  { page: "classes", href: "/account/classes", icon: TutorsIcon },
-  { page: "schedule", href: "/account/schedule", icon: CalendarIcon },
-  { page: "profile", href: "/account/profile", icon: UserIcon },
-];
+export type ShellPage = {
+  key: string;
+  href: string;
+  icon: ComponentType<IconProps>;
+  label: string;
+  /** Fits the tab bar of a phone. */
+  short?: string;
+};
+
+function useTutorPages(): ShellPage[] {
+  const { nav } = useT().teaching;
+  return [
+    { key: "home", href: "/account", icon: HomeIcon, label: nav.home },
+    {
+      key: "classes",
+      href: "/account/classes",
+      icon: TutorsIcon,
+      label: nav.classes,
+    },
+    {
+      key: "schedule",
+      href: "/account/schedule",
+      icon: CalendarIcon,
+      label: nav.schedule,
+    },
+    {
+      key: "profile",
+      href: "/account/profile",
+      icon: UserIcon,
+      label: nav.profile,
+      short: nav.profileShort,
+    },
+  ];
+}
+
+const ResultsIcon = (props: IconProps) => (
+  <ChartNoAxesColumn
+    size={19}
+    strokeWidth={1.6}
+    aria-hidden="true"
+    {...props}
+  />
+);
+
+function useLearnerPages(): ShellPage[] {
+  const { nav, short } = useT().learning;
+  return [
+    { key: "home", href: "/account", icon: HomeIcon, label: nav.home },
+    {
+      key: "schedule",
+      href: "/account/schedule",
+      icon: CalendarIcon,
+      label: nav.schedule,
+      short: short.schedule,
+    },
+    {
+      key: "syllabus",
+      href: "/account/syllabus",
+      icon: WorkflowIcon,
+      label: nav.syllabus,
+      short: short.syllabus,
+    },
+    {
+      key: "results",
+      href: "/account/results",
+      icon: ResultsIcon,
+      label: nav.results,
+    },
+    {
+      key: "class",
+      href: "/account/class",
+      icon: UserIcon,
+      label: nav.class,
+      short: short.class,
+    },
+  ];
+}
 
 const isOpen = (href: string, pathname: string) =>
   pathname === href || (href !== "/account" && pathname.startsWith(`${href}/`));
 
 const InsideShell = createContext(false);
-/** The learner page has no frame yet, so the placeholders do not fit there. */
+/** Without a frame, as on error pages, the placeholders do not fit. */
 export const useInsideTutorShell = () => use(InsideShell);
 
-/** Frame of the tutor area: the same look as the admin area. */
+type Member = { name: string; email: string; children: ReactNode };
+
 export function TutorShell({
-  name,
-  email,
-  tasks,
   waiting,
-  children,
-}: {
-  name: string;
-  email: string;
+  ...props
+}: Member & {
   /** Things to do in all classes together. */
   tasks: number;
   /** Not approved yet: only the profile can be opened. */
   waiting: boolean;
-  children: ReactNode;
+}) {
+  const { nav } = useT().teaching;
+  return (
+    <AccountShell
+      {...props}
+      label={nav.label}
+      pages={useTutorPages()}
+      onlyLast={waiting}
+      profile
+    />
+  );
+}
+
+export function LearnerShell({
+  classes,
+  children,
+  ...props
+}: Member & {
+  /** Every class of the learner, in the order they are offered. */
+  classes: { id: string; label: string; ready: boolean }[];
+}) {
+  const { nav, choose } = useT().learning;
+  const pathname = usePathname();
+  const { asked } = useClassHref();
+  const chosen = classes.find(({ id }) => id === asked) ?? classes[0];
+  return (
+    <AccountShell
+      {...props}
+      label={nav.label}
+      pages={useLearnerPages()}
+      // Until the class opens there is nothing on the other pages.
+      onlyLast={!chosen?.ready}
+    >
+      {classes.length > 1 && (
+        <nav className={styles.chooser} aria-label={choose}>
+          {classes.map(({ id, label }) => (
+            <Link
+              key={id}
+              href={`${pathname}?class=${id}`}
+              aria-current={id === chosen?.id ? "true" : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {children}
+    </AccountShell>
+  );
+}
+
+/** Frame of both areas: the same look as the admin area. */
+function AccountShell({
+  name,
+  email,
+  label,
+  pages: all,
+  onlyLast,
+  tasks = 0,
+  profile = false,
+  children,
+}: Member & {
+  label: string;
+  pages: ShellPage[];
+  onlyLast: boolean;
+  tasks?: number;
+  /** Whether the account menu links to the profile. */
+  profile?: boolean;
 }) {
   const pathname = usePathname();
   const locale = useAdminLocale();
   const setLocale = useSetAdminLocale();
   const { shell, teaching, account } = useT();
   const { nav, account: t } = teaching;
+  const { withClass } = useClassHref();
   const { theme, toggleTheme } = useAdminTheme();
   const preload = useFreshPrefetch() === true;
   const [signingOut, setSigningOut] = useState(false);
-  const pages = waiting ? PAGES.slice(-1) : PAGES;
-  const open = PAGES.find(({ href }) => isOpen(href, pathname));
+  const pages = onlyLast ? all.slice(-1) : all;
+  const open = all.find(({ href }) => isOpen(href, pathname));
 
   async function signOut() {
     if (signingOut) return;
@@ -91,20 +227,20 @@ export function TutorShell({
   }
 
   const links = (tab: boolean) =>
-    pages.map(({ page, href, icon: Icon }) => {
-      const short = tab && page === "profile" ? nav.profileShort : nav[page];
+    pages.map(({ key, href, icon: Icon, label: full, short }) => {
+      const shown = tab && short ? short : full;
       return (
         <IntentLink
-          key={href}
-          href={href}
+          key={key}
+          href={withClass(href)}
           className={tab ? adminStyles.tab : adminStyles.navLink}
           aria-current={isOpen(href, pathname) ? "page" : undefined}
-          aria-label={short === nav[page] ? undefined : nav[page]}
+          aria-label={shown === full ? undefined : full}
           preload={preload && pathname !== href}
         >
           <Icon />
-          <span className={adminStyles.navLabel}>{short}</span>
-          {page === "home" && tasks > 0 && (
+          <span className={adminStyles.navLabel}>{shown}</span>
+          {key === "home" && tasks > 0 && (
             <span className={adminStyles.navBadge}>
               <span aria-hidden="true">{tasks > 99 ? "99+" : tasks}</span>
               <span className={adminStyles.srOnly}>{nav.tasks(tasks)}</span>
@@ -134,7 +270,7 @@ export function TutorShell({
       <a className={adminStyles.skip} href="#main">
         {account.skip}
       </a>
-      <aside className={adminStyles.sidebar} aria-label={nav.label}>
+      <aside className={adminStyles.sidebar} aria-label={label}>
         <div className={adminStyles.sidebarInner}>
           <div className={adminStyles.sidebarHead}>
             <Link
@@ -145,7 +281,7 @@ export function TutorShell({
               <BrandLockup />
             </Link>
           </div>
-          <nav className={adminStyles.nav} aria-label={nav.label}>
+          <nav className={adminStyles.nav} aria-label={label}>
             <div className={adminStyles.navGroup}>
               <div className={adminStyles.navList}>{links(false)}</div>
             </div>
@@ -165,7 +301,7 @@ export function TutorShell({
           {open && (
             <Breadcrumb
               label={shell.breadcrumb}
-              page={{ label: nav[open.page], href: open.href }}
+              page={{ label: open.label, href: open.href }}
               isPageOpen={pathname === open.href}
               heading={false}
             />
@@ -208,11 +344,15 @@ export function TutorShell({
               }
               groups={[
                 [
-                  {
-                    label: nav.profile,
-                    icon: UserIcon,
-                    href: "/account/profile",
-                  },
+                  ...(profile
+                    ? [
+                        {
+                          label: nav.profile,
+                          icon: UserIcon,
+                          href: "/account/profile",
+                        },
+                      ]
+                    : []),
                   {
                     label: t.password,
                     icon: KeyRound,
@@ -248,8 +388,8 @@ export function TutorShell({
         </main>
       </div>
 
-      {!waiting && (
-        <nav className={adminStyles.tabBar} aria-label={nav.label}>
+      {!onlyLast && (
+        <nav className={adminStyles.tabBar} aria-label={label}>
           {links(true)}
         </nav>
       )}

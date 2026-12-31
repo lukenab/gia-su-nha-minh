@@ -3,16 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { LearnerPortal } from "@/features/accounts/components/learner-portal";
 import {
   HelpCard,
   PortalLayout,
 } from "@/features/accounts/components/portal-layout";
 import styles from "@/features/accounts/components/portal.module.css";
-import { getLearnerPortal } from "@/features/accounts/server/portal";
-import { loadAccountArea } from "@/features/accounts/server/tutor-area";
+import {
+  loadAccountArea,
+  requireStudyRoom,
+  type PageQuery,
+} from "@/features/accounts/server/tutor-area";
 import { renderTime } from "@/features/admin/components/list-view";
 import { getAdminMessages } from "@/features/admin/i18n/server";
+import { LearnerHome } from "@/features/classes/components/learner-home";
 import { TutorHome } from "@/features/classes/components/tutor-home";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,7 +36,7 @@ export const dynamic = "force-dynamic";
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: PageQuery;
 }) {
   const area = await loadAccountArea();
   if (area.kind === "signed-out") redirect("/login");
@@ -41,20 +44,17 @@ export default async function AccountPage({
     if (area.waiting) redirect("/account/profile");
     return <TutorHome rooms={area.rooms} now={renderTime()} />;
   }
-  const { connection } = await searchParams;
+  if (area.kind === "learner")
+    return (
+      <LearnerHome
+        {...await requireStudyRoom(searchParams)}
+        now={renderTime()}
+      />
+    );
   const { account: t } = await getAdminMessages();
-  const learner =
-    area.kind === "learner"
-      ? await getLearnerPortal(area.account).catch(() => null)
-      : null;
   return (
     <PortalLayout>
-      {learner ? (
-        <LearnerPortal
-          portal={learner}
-          chosen={typeof connection === "string" ? connection : undefined}
-        />
-      ) : area.kind === "missing" ? (
+      {area.kind === "missing" ? (
         <>
           <section className={styles.card}>
             <div className={styles.empty}>

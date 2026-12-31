@@ -6,12 +6,15 @@ import { useState, type ReactNode } from "react";
 import { useAdminLocale, useT } from "@/features/admin/i18n/client";
 import { formatDate } from "@/shared/lib/format";
 
+import type { LearningInput } from "../validation";
 import type { RoomForm } from "./room-forms";
 
 import {
   attendanceOf,
   averageOf,
+  canAskLeave,
   canMark,
+  canReport,
   contentOf,
   currentUnit,
   heldInUnit,
@@ -21,6 +24,7 @@ import {
   waitsForAnswer,
   type Room,
   type RoomLesson,
+  type RoomRemark,
 } from "../room";
 import { scheduleText, shortDate, shortDay, span } from "../text";
 import { lessonAt } from "../timetable";
@@ -31,6 +35,11 @@ import { LessonTag } from "./tags";
 
 /** Opens a form; without it the class can only be read. */
 type Open = (form: RoomForm) => void;
+/** The learner's own view: other words, and requests instead of changes. */
+type Asking = {
+  /** Missing once the class has ended. */
+  onAsk?: (action: LearningInput["action"], lesson: RoomLesson) => void;
+};
 
 const small = `${styles.button} ${styles.small}`;
 const quiet = `${small} ${styles.quiet}`;
@@ -121,13 +130,16 @@ function LessonRow({
   room,
   lesson,
   onOpen,
+  learner,
 }: {
   room: Room;
   lesson: RoomLesson;
   onOpen?: Open;
+  learner?: Asking;
 }) {
-  const { classes, teaching } = useT();
+  const { classes, teaching, learning } = useT();
   const t = teaching.lessons;
+  const own = learning.lessons;
   const { status } = lesson;
   const past = isPast(lesson, room);
   const asks = waitsForAnswer(lesson, room.readAt);
@@ -139,16 +151,19 @@ function LessonRow({
     lesson.why,
     lesson.note,
   ].filter(Boolean);
-  const button = (label: string, form: RoomForm, look = small) => (
+  const action = (label: string, onClick: () => void, look: string) => (
     <button
       type="button"
       className={look}
       aria-label={t.of(label, lesson.number)}
-      onClick={() => onOpen?.(form)}
+      onClick={onClick}
     >
       {label}
     </button>
   );
+  const button = (label: string, form: RoomForm, look = small) =>
+    action(label, () => onOpen?.(form), look);
+  const onAsk = learner?.onAsk;
   return (
     <li
       className={
@@ -169,22 +184,37 @@ function LessonRow({
         </strong>
         <small>{about.join(" · ")}</small>
         {lesson.leave && status === "" && (
-          <small className={styles.flag}>{t.leave(lesson.leave)}</small>
+          <small className={styles.flag}>
+            {(learner ? own.asked : t.leave)(lesson.leave)}
+          </small>
         )}
         {lesson.report && (
-          <small className={styles.flag}>{t.report(lesson.report)}</small>
+          <small className={styles.flag}>
+            {(learner ? own.reported : t.report)(lesson.report)}
+          </small>
         )}
       </span>
       <span className={styles.actions}>
         {past ? (
           <LessonTag status={status} t={classes} />
+        ) : lesson.leaveAgreed ? (
+          <span className={`${classStyles.tag} ${classStyles.info}`}>
+            {t.agreed}
+          </span>
         ) : (
-          lesson.leaveAgreed && (
-            <span className={`${classStyles.tag} ${classStyles.info}`}>
-              {t.agreed}
+          learner &&
+          lesson.leave && (
+            <span className={`${classStyles.tag} ${classStyles.attention}`}>
+              {own.waiting}
             </span>
           )
         )}
+        {onAsk &&
+          canAskLeave(lesson, room.readAt) &&
+          action(own.leave, () => onAsk("leave", lesson), quiet)}
+        {onAsk &&
+          canReport(lesson) &&
+          action(own.report, () => onAsk("report", lesson), quiet)}
         {onOpen &&
           status === "" &&
           canMark(lesson, room.readAt) &&
@@ -208,8 +238,16 @@ function LessonRow({
   );
 }
 
-export function LessonsPanel({ room, onOpen }: { room: Room; onOpen?: Open }) {
-  const { classes, teaching } = useT();
+export function LessonsPanel({
+  room,
+  onOpen,
+  learner,
+}: {
+  room: Room;
+  onOpen?: Open;
+  learner?: Asking;
+}) {
+  const { classes, teaching, learning } = useT();
   const t = teaching.lessons;
   const [filter, setFilter] = useState<"all" | "upcoming" | "missed">("all");
   const [allSoon, setAllSoon] = useState(false);
@@ -230,6 +268,7 @@ export function LessonsPanel({ room, onOpen }: { room: Room; onOpen?: Open }) {
             room={room}
             lesson={lesson}
             onOpen={onOpen}
+            learner={learner}
           />
         ))}
       </ul>
@@ -305,7 +344,9 @@ export function LessonsPanel({ room, onOpen }: { room: Room; onOpen?: Open }) {
         (missed.length ? (
           group(t.missedGroup, missed)
         ) : (
-          <RoomEmpty title={t.noMissed}>{t.noMissedHelp}</RoomEmpty>
+          <RoomEmpty title={t.noMissed}>
+            {learner ? learning.lessons.noMissedHelp : t.noMissedHelp}
+          </RoomEmpty>
         ))}
     </RoomPanel>
   );
@@ -444,7 +485,7 @@ export function SyllabusPanel({
 /* ------------------------------- scores ------------------------------- */
 
 /** IELTS bands are always written with a point, other scores as usual. */
-function useScore(scale: number) {
+export function useScore(scale: number) {
   const locale = useAdminLocale();
   return (value: number) =>
     scale === 9 || locale === "en"
@@ -639,12 +680,21 @@ export function ScoresPanel({ room, onOpen }: { room: Room; onOpen?: Open }) {
 
 /* ------------------------------ remarks ------------------------------ */
 
-export function RemarksPanel({ room, onOpen }: { room: Room; onOpen?: Open }) {
-  const t = useT().teaching.remarks;
+export function RemarksPanel({
+  room,
+  onOpen,
+  learner = false,
+}: {
+  room: Room;
+  onOpen?: Open;
+  learner?: boolean;
+}) {
+  const { teaching, learning } = useT();
+  const t = teaching.remarks;
   return (
     <RoomPanel
-      title={t.title}
-      about={t.about}
+      title={learner ? learning.remarks : t.title}
+      about={!learner && t.about}
       action={
         onOpen && (
           <button
@@ -667,18 +717,7 @@ export function RemarksPanel({ room, onOpen }: { room: Room; onOpen?: Open }) {
                   <span className={classStyles.tag}>{t.private}</span>
                 )}
               </div>
-              <dl className={styles.facts}>
-                {remark.good && (
-                  <div>
-                    <dt>{t.good}</dt>
-                    <dd>{remark.good}</dd>
-                  </div>
-                )}
-                <div>
-                  <dt>{remark.private ? t.note : t.improve}</dt>
-                  <dd>{remark.improve}</dd>
-                </div>
-              </dl>
+              <RemarkText remark={remark} />
             </li>
           ))}
         </ul>
@@ -686,5 +725,23 @@ export function RemarksPanel({ room, onOpen }: { room: Room; onOpen?: Open }) {
         <RoomEmpty title={t.empty}>{t.emptyHelp}</RoomEmpty>
       )}
     </RoomPanel>
+  );
+}
+
+export function RemarkText({ remark }: { remark: RoomRemark }) {
+  const t = useT().teaching.remarks;
+  return (
+    <dl className={styles.facts}>
+      {remark.good && (
+        <div>
+          <dt>{t.good}</dt>
+          <dd>{remark.good}</dd>
+        </div>
+      )}
+      <div>
+        <dt>{remark.private ? t.note : t.improve}</dt>
+        <dd>{remark.improve}</dd>
+      </div>
+    </dl>
   );
 }

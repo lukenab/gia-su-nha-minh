@@ -15,13 +15,20 @@ export function usePlace(room: Room) {
 }
 
 /** Opens the online room, when there is a link to it. */
-export function EnterRoom({ room }: { room: Room }) {
+export function EnterRoom({
+  room,
+  small = false,
+}: {
+  room: Room;
+  /** Beside the heading of a panel. */
+  small?: boolean;
+}) {
   const { home, account } = useT().teaching;
   if (!room.open || room.format !== "online" || !isWebLink(room.place))
     return null;
   return (
     <a
-      className={`${styles.button} ${styles.primary}`}
+      className={`${styles.button} ${small ? styles.small : styles.primary}`}
       href={room.place}
       target="_blank"
       rel="noopener noreferrer"
