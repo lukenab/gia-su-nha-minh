@@ -8,8 +8,8 @@ import styles from "@/shared/forms/form.module.css";
 import { PHOTO_MAX_BYTES, PHOTO_SIZE } from "../limits.ts";
 import local from "./tutor-form.module.css";
 
-const ACCEPT = "image/jpeg,image/png,image/webp";
-const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
+export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
+export const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 
 /** Approximate size of a base64 data URL's payload. */
 const bytesOf = (dataUrl: string) =>
@@ -20,7 +20,7 @@ const bytesOf = (dataUrl: string) =>
  * browser, so only a small image is uploaded and location data in the
  * original file is dropped.
  */
-async function toSquareJpeg(file: File) {
+export async function toSquareJpeg(file: File) {
   const bitmap = await createImageBitmap(file);
   const side = Math.min(bitmap.width, bitmap.height);
   const size = Math.min(PHOTO_SIZE, side);
@@ -66,7 +66,7 @@ export function PhotoField({
   async function pick(file: File | undefined) {
     if (!file) return;
     setProblem("");
-    if (!ACCEPT.split(",").includes(file.type)) {
+    if (!PHOTO_ACCEPT.split(",").includes(file.type)) {
       setProblem("Vui lòng chọn ảnh định dạng JPG, PNG hoặc WebP.");
       return;
     }
@@ -128,7 +128,7 @@ export function PhotoField({
               id="ta-photo"
               className={local.fileInput}
               type="file"
-              accept={ACCEPT}
+              accept={PHOTO_ACCEPT}
               disabled={busy}
               aria-describedby={`${id}-tips${shown ? ` ${id}-error` : ""}`}
               onChange={(event) => void pick(event.target.files?.[0])}

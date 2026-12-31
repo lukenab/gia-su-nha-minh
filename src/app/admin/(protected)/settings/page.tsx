@@ -22,6 +22,8 @@ import { getAdminMessages } from "@/features/admin/i18n/server";
 import { getDisplayPreferences } from "@/features/admin/server/preferences";
 import { getAdminSettings } from "@/features/admin/server/settings";
 import { initialsOf, parseSettingsTab } from "@/features/admin/settings-page";
+import { HolidaysPanel } from "@/features/classes/components/holidays-panel";
+import { listHolidays } from "@/features/classes/server/holidays";
 import { formatDateTime } from "@/shared/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +41,18 @@ async function WorkflowPanel() {
   ) : (
     <p className={styles.error} role="alert">
       {(await getAdminMessages()).settings.workflow.loadError}
+    </p>
+  );
+}
+
+async function HolidayPanel() {
+  const actor = await requireAdminPage();
+  const holidays = await listHolidays(actor).catch(() => null);
+  return holidays ? (
+    <HolidaysPanel holidays={holidays} />
+  ) : (
+    <p className={styles.error} role="alert">
+      {(await getAdminMessages()).classes.holidays.loadError}
     </p>
   );
 }
@@ -102,6 +116,7 @@ async function AccountPanel() {
 const PANELS = {
   appearance: DisplayPanel,
   workflow: WorkflowPanel,
+  holidays: HolidayPanel,
   notifications: NotificationsPanel,
   account: AccountPanel,
 };

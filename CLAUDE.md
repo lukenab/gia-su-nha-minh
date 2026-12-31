@@ -22,9 +22,9 @@ Mỗi quy tắc chỉ ghi ở một nơi. Khi code và tài liệu khác nhau, c
 | Người dùng | Vào đâu | Làm gì |
 |---|---|---|
 | Khách | `/`, `/get-started`, `/become-a-tutor`, `/privacy`, `/terms` | Xem thông tin, gửi yêu cầu học, nộp hồ sơ gia sư |
-| Người học | `/login`, `/account` | Xem tiến độ, liên hệ của gia sư và phí |
-| Gia sư | `/login`, `/account` | Xem người học, đổi khung giờ dạy và việc nhận người học |
-| Quản trị viên | `/login`, `/admin` | Xử lý yêu cầu, duyệt hồ sơ, quản lý kết nối, thu phí, cài đặt |
+| Người học | `/login`, `/account` | Xem lịch, điểm danh, lộ trình, điểm, nhận xét, gia sư và phí; xin nghỉ, báo điểm danh sai, chọn giờ rảnh |
+| Gia sư | `/login`, `/account` | Dạy lớp của mình: điểm danh, lịch, lộ trình, điểm, nhận xét; sửa hồ sơ dạy |
+| Quản trị viên | `/login`, `/admin` | Xử lý yêu cầu, duyệt hồ sơ, quản lý kết nối, thu phí, mở lớp, cài đặt |
 
 ## 2. Công nghệ
 
@@ -45,6 +45,8 @@ Mỗi quy tắc chỉ ghi ở một nơi. Khi code và tài liệu khác nhau, c
 | `accounts` | Tài khoản người học và gia sư, kèm trạng thái khóa và lịch sử |
 | `admin_users` | Tài khoản quản trị viên |
 | `admin_settings` | Hạn liên hệ và phí kết nối của nhóm |
+| `classes` | Lớp học: lịch, từng buổi và điểm danh, lộ trình, điểm, nhận xét, lịch sử mở và kết thúc |
+| `holidays` | Ngày nghỉ, lịch lớp mới tự bỏ qua |
 
 ### Phiên đăng nhập
 
@@ -63,9 +65,12 @@ Hai loại phiên tách biệt. Phiên của người học hoặc gia sư khôn
 2. Quản trị viên liên hệ người học trong hạn và ghi nhận đã liên hệ.
 3. Quản trị viên kiểm tra danh tính, chứng chỉ, kinh nghiệm rồi duyệt hồ sơ gia sư.
 4. Quản trị viên chọn gia sư phù hợp và tạo kết nối.
-5. Người học và gia sư lần lượt xác nhận đồng ý. Khi đủ hai xác nhận, phí đến hạn.
+5. Người học và gia sư lần lượt xác nhận đồng ý. Khi đủ hai xác nhận, phí đến hạn. Hai bên chỉ thấy thông tin liên hệ của nhau trên `/account` sau khi phí được ghi nhận đã thu.
 6. Nhóm cấp tài khoản qua email: gia sư sau khi được duyệt, người học sau khi hai bên đồng ý. Trang `/admin/accounts` dùng để theo dõi, gửi liên kết đặt lại mật khẩu, khóa, mở khóa và đóng tài khoản.
 7. Ghi nhận đã bắt đầu học và đã thu phí.
+8. Quản trị viên mở lớp ở `/admin/classes`. Hệ thống đề xuất lịch từ giờ rảnh của hai bên, bỏ ngày nghỉ và không để trùng với lớp khác của gia sư hoặc người học.
+9. Gia sư điểm danh, dời hoặc xếp bù buổi, cập nhật lộ trình, điểm và nhận xét ở `/account/classes`. Quản trị viên xem được ở `/admin/classes` và trả lời đề nghị sửa hồ sơ ở trang gia sư.
+10. Người học xem lớp của mình ở `/account`, gửi xin nghỉ hoặc báo điểm danh sai. Đề nghị thành việc cần làm của gia sư; buổi học chỉ đổi khi gia sư trả lời.
 
 ### Trạng thái
 
@@ -103,7 +108,7 @@ Khai báo duy nhất ở `src/shared/lib/workflow.ts`. Không bỏ qua bước, 
 
 ### Tên gọi thống nhất
 
-- Ba nhóm trang: "Yêu cầu của người học", "Hồ sơ gia sư", "Kết nối".
+- Các nhóm trang: "Yêu cầu của người học", "Hồ sơ gia sư", "Kết nối", "Lớp học".
 - Bốn chỉ số ở Tổng quan: "Chờ liên hệ", "Liên hệ đúng hạn", "Kết nối đã đồng ý", "Phí đã thu".
 - Chỉ số thống kê theo kỳ 7, 30 hoặc 90 ngày.
 
@@ -163,6 +168,7 @@ npm run build
 ### Phong cách
 
 - Chuyên nghiệp, gọn, văn phong trang trọng. Không lặp lại một thông tin ở nhiều chỗ.
+- Trang và email cho người học, gia sư: gọi tên "Gia Sư Nhà Mình", không dùng "nhóm" hay từ của quy trình nội bộ ("chờ thu", "ghi nhận").
 - Trang quản trị mặc định tiếng Việt, có tiếng Anh, nền sáng và nền tối.
 - Chữ mới phải có đủ hai ngôn ngữ trong `src/features/admin/i18n/messages/`.
 - Danh sách dùng tab trạng thái, ô tìm kiếm và nút "Bộ lọc"; không có ô chọn nhiều dòng.

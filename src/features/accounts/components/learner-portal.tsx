@@ -1,214 +1,335 @@
-import { Check } from "lucide-react";
-import Link from "next/link";
+"use client";
 
-import { InfoIcon, UserIcon } from "@/features/admin/components/icons";
-import { StatusBadge } from "@/features/admin/components/ui";
+import { Check, Lock, Phone } from "lucide-react";
+
+import type { Room } from "@/features/classes/room";
+
+import { MailIcon } from "@/features/admin/components/icons";
+import { PageHeader } from "@/features/admin/components/ui";
+import { useAdminLocale, useT } from "@/features/admin/i18n/client";
 import { moneyText, optionLabels } from "@/features/admin/i18n/format";
-import { adminMessages } from "@/features/admin/i18n/messages";
-import { relativeTime } from "@/features/admin/i18n/relative-time";
-import { getAdminLocale } from "@/features/admin/i18n/server";
-import { formatDateTime } from "@/shared/lib/format";
+import classStyles from "@/features/classes/components/classes.module.css";
+import { HoursCard } from "@/features/classes/components/hours-card";
+import { RoomEmpty, RoomPanel } from "@/features/classes/components/room-parts";
+import { EnterRoom, usePlace } from "@/features/classes/components/room-place";
+import styles from "@/features/classes/components/room.module.css";
+import { plannedCount } from "@/features/classes/progress";
+import { scheduleText } from "@/features/classes/text";
+import { site } from "@/shared/config/site";
+import { formatDate } from "@/shared/lib/format";
 import { labelOf } from "@/shared/lib/options";
 
-import type { getLearnerPortal } from "../server/portal";
+import type { Course } from "../server/portal";
 
-import { Card, Facts, HelpCard, PortalHeading } from "./portal-layout";
-import { areasText, slotsText } from "./portal-text";
-import styles from "./portal.module.css";
+import { slotsText } from "./portal-text";
+import { Areas, Certificates, Chips, Facts } from "./profile-parts";
+import { Photo } from "./tutor-photo";
+import tutorStyles from "./tutor.module.css";
 
-type Portal = Awaited<ReturnType<typeof getLearnerPortal>>;
+type Hours = { hours: string[]; slots: string[] };
 
-export async function LearnerPortal({
-  portal,
-  chosen,
-}: {
-  portal: Portal;
-  /** Connection in the address; ignored unless it is this learner's own. */
-  chosen?: string;
-}) {
-  const locale = await getAdminLocale();
-  const { account } = adminMessages[locale];
-  const { learner: t, fields, contact } = account;
-  const labels = optionLabels(locale);
-  const { connections } = portal;
-  const current =
-    connections.find((connection) => connection.id === chosen) ??
-    connections[0];
-  const needs = current ? current.needs : portal.latestNeeds;
-  const tutor = current?.tutor;
-  const done = current?.started ? 5 : 4;
-
+/**
+ * The tutor and the class. Until the class opens it is the only page, and
+ * says what is still missing.
+ */
+export function LearnerClass({
+  course,
+  ...hours
+}: Hours & { course: Course | undefined }) {
+  const { learning, account } = useT();
+  const labels = optionLabels(useAdminLocale());
+  if (!course)
+    return (
+      <>
+        <PageHeader title={learning.waiting.title} />
+        <div className={tutorStyles.columns}>
+          <RoomPanel title={learning.class.info}>
+            <RoomEmpty title={account.learner.empty}>
+              {account.learner.emptyHelp}
+            </RoomEmpty>
+          </RoomPanel>
+          <div>
+            <Free {...hours} />
+            <Help />
+          </div>
+        </div>
+      </>
+    );
+  const { room, tutor } = course;
+  if (!room) return <Waiting course={course} {...hours} />;
   return (
     <>
-      <PortalHeading icon={<UserIcon size={26} />} tone="blue" title={t.title}>
-        {current && (
-          <>
-            <StatusBadge
-              kind="connection"
-              status={current.status}
-              locale={locale}
-            />
-            <time
-              dateTime={current.updatedAt}
-              title={formatDateTime(current.updatedAt)}
-            >
-              {t.updated(relativeTime(current.updatedAt, locale).toLowerCase())}
-            </time>
-          </>
+      <PageHeader
+        title={learning.nav.class}
+        description={learning.with(
+          labelOf(labels.goal, course.goal),
+          tutor?.name ?? "",
         )}
-      </PortalHeading>
-
-      {connections.length > 1 && (
-        <nav className={styles.chooser} aria-label={t.choose}>
-          {connections.map((connection) => (
-            <Link
-              key={connection.id}
-              href={`/account?connection=${connection.id}`}
-              aria-current={connection === current ? "page" : undefined}
-            >
-              {connection.tutor?.name ?? t.tutor}
-              {connection.needs &&
-                ` · ${labelOf(labels.goal, connection.needs.goal)}`}
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      {current && (
-        <section className={styles.card} aria-label={t.progress}>
-          <ol className={styles.steps}>
-            {t.steps.map((step, index) => (
-              <li
-                key={step}
-                data-done={index < done || undefined}
-                aria-current={index === done ? "step" : undefined}
-              >
-                <span aria-hidden="true">
-                  {index < done ? (
-                    <Check size={16} strokeWidth={2.6} />
-                  ) : (
-                    index + 1
-                  )}
-                </span>
-                {step}
-              </li>
-            ))}
-          </ol>
-          <p className={styles.next}>
-            <InfoIcon size={20} />
-            {current.started ? t.started : t.next}
-          </p>
-        </section>
-      )}
-
-      <div className={styles.columns}>
+      />
+      <div className={tutorStyles.columns}>
         <div>
-          {!current && (
-            <section className={styles.card}>
-              <div className={styles.empty}>
-                <h2>{t.empty}</h2>
-                <p>{t.emptyHelp}</p>
-              </div>
-            </section>
-          )}
+          <Tutor course={course} />
           {tutor && (
-            <>
-              <Card title={t.tutor}>
-                <p className={styles.person}>{tutor.name}</p>
-                <Facts
-                  items={[
-                    {
-                      label: fields.areas,
-                      value: areasText(tutor, labels),
-                      wide: true,
-                    },
-                    {
-                      label: fields.experience,
-                      value: labelOf(labels.experience, tutor.experience),
-                    },
-                    {
-                      label: fields.format,
-                      value: labelOf(labels.format, tutor.format),
-                    },
-                    {
-                      label: fields.slots,
-                      value: slotsText(tutor.slots, labels) || fields.unknown,
-                    },
-                    {
-                      label: fields.rate,
-                      value: moneyText(tutor.fee, locale) ?? fields.unknown,
-                    },
-                  ]}
-                />
-              </Card>
-              <Card title={t.contact}>
-                <dl className={styles.contact}>
-                  {tutor.phone && (
-                    <div>
-                      <dt>{contact.phone}</dt>
-                      <dd>
-                        <a href={`tel:${tutor.phone.replace(/[^\d+]/g, "")}`}>
-                          {tutor.phone}
-                        </a>
-                      </dd>
-                    </div>
-                  )}
-                  {tutor.email && (
-                    <div>
-                      <dt>{contact.email}</dt>
-                      <dd>
-                        <a href={`mailto:${tutor.email}`}>{tutor.email}</a>
-                      </dd>
-                    </div>
-                  )}
-                  {tutor.channel && (
-                    <div>
-                      <dt>{contact.channel}</dt>
-                      <dd>{labelOf(labels.channel, tutor.channel)}</dd>
-                    </div>
-                  )}
-                </dl>
-              </Card>
-            </>
-          )}
-          {needs && (
-            <Card title={t.needs}>
-              <Facts
-                items={[
-                  {
-                    label: fields.goal,
-                    value: labelOf(labels.goal, needs.goal),
-                  },
-                  {
-                    label: fields.level,
-                    value: labelOf(labels.level, needs.level),
-                  },
-                  {
-                    label: fields.times,
-                    value:
-                      slotsText(needs.slots, labels) ||
-                      needs.availability ||
-                      fields.unknown,
-                  },
-                  {
-                    label: fields.budget,
-                    value: moneyText(needs.budget, locale) ?? fields.unknown,
-                  },
-                ]}
-              />
-            </Card>
+            <RoomPanel title={learning.class.certificates}>
+              {tutor.certificatesVerified ? (
+                <Certificates portal={tutor} />
+              ) : (
+                <RoomEmpty title={learning.class.noCertificates} />
+              )}
+            </RoomPanel>
           )}
         </div>
         <div>
-          {current && (
-            <Card title={t.fee}>
-              <p className={styles.fee}>{moneyText(current.fee, locale)}</p>
-              <p className={styles.note}>{current.paid ? t.paid : t.due}</p>
-            </Card>
-          )}
-          <HelpCard />
+          <ClassInfo room={room} />
+          <Fee course={course} />
+          <Free {...hours} />
+          <Help />
         </div>
       </div>
     </>
+  );
+}
+
+function Waiting({ course, ...hours }: Hours & { course: Course }) {
+  const locale = useAdminLocale();
+  const t = useT().learning.waiting;
+  const { steps, paid, paidAt, fee } = course;
+  const day = (value: string | null) => (value ? formatDate(value) : "");
+  const now = paid ? 5 : 4;
+  return (
+    <>
+      <PageHeader title={t.title} description={paid ? t.paid : t.unpaid} />
+      <div className={tutorStyles.columns}>
+        <div>
+          <RoomPanel title={t.progress}>
+            <ol className={tutorStyles.steps}>
+              {[
+                [t.sent, day(steps.sent)],
+                [t.discussed, day(steps.discussed)],
+                [t.introduced, day(steps.introduced)],
+                [t.agreed, day(steps.agreed)],
+                [
+                  t.pay,
+                  paid ? day(paidAt) : t.payHelp(moneyText(fee, locale) ?? ""),
+                ],
+                [t.open, paid ? t.openPaidHelp : t.openHelp],
+              ].map(([title, text], index) => (
+                <li
+                  key={title}
+                  data-done={index < now || undefined}
+                  aria-current={index === now ? "step" : undefined}
+                >
+                  <i aria-hidden="true">
+                    {index < now ? (
+                      <Check size={16} strokeWidth={2.4} />
+                    ) : (
+                      index + 1
+                    )}
+                  </i>
+                  <div>
+                    <strong>{title}</strong>
+                    {text && <small>{text}</small>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </RoomPanel>
+          <Free {...hours} />
+        </div>
+        <div>
+          <Tutor course={course} brief />
+          <Help />
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------- parts ------------------------------- */
+
+function Tutor({
+  course: { tutor, paid },
+  brief = false,
+}: {
+  course: Course;
+  /** Before the class opens, only what helps to recognise the tutor. */
+  brief?: boolean;
+}) {
+  const locale = useAdminLocale();
+  const { teaching, learning } = useT();
+  const labels = optionLabels(locale);
+  const t = learning.class;
+  const words = teaching.profile;
+  if (!tutor)
+    return (
+      <RoomPanel title={t.tutor}>
+        <RoomEmpty title={t.noTutor} />
+      </RoomPanel>
+    );
+  const { contact } = tutor;
+  const money = moneyText(tutor.teaching.fee, locale);
+  const items: [string, React.ReactNode][] = [
+    [words.areas, <Areas key="areas" portal={tutor} />],
+  ];
+  if (!brief)
+    items.push([
+      words.levels,
+      <Chips
+        key="levels"
+        items={tutor.levels.map((level) => labelOf(labels.tutorLevel, level))}
+      />,
+    ]);
+  items.push([
+    words.experience,
+    labelOf(labels.experience, tutor.teaching.experience),
+  ]);
+  if (!brief)
+    items.push([words.format, labelOf(labels.format, tutor.teaching.format)]);
+  items.push([t.rate, money ? words.perLesson(money) : words.unknown]);
+  if (!brief && tutor.bio) items.push([words.bio, tutor.bio]);
+  return (
+    <RoomPanel title={t.tutor}>
+      <div className={tutorStyles.who}>
+        <Photo
+          portal={tutor}
+          photoVersion={0}
+          src={
+            tutor.hasPhoto ? `/api/account/tutors/${tutor.id}/photo` : undefined
+          }
+        />
+        <div>
+          <h3>{tutor.name}</h3>
+          {tutor.headline && <p>{tutor.headline}</p>}
+        </div>
+      </div>
+      {contact ? (
+        <ul className={tutorStyles.reach}>
+          {contact.phone && (
+            <li>
+              <Phone size={19} strokeWidth={1.6} aria-hidden="true" />
+              <span>
+                <small>{teaching.room.phone}</small>
+                <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>
+                  {contact.phone}
+                </a>
+              </span>
+            </li>
+          )}
+          {contact.email && (
+            <li>
+              <MailIcon />
+              <span>
+                <small>{teaching.room.email}</small>
+                <a href={`mailto:${contact.email}`}>{contact.email}</a>
+              </span>
+            </li>
+          )}
+        </ul>
+      ) : (
+        // An ended connection hides them too, and no payment brings them back.
+        !paid && (
+          <p className={tutorStyles.locked}>
+            <Lock size={17} strokeWidth={1.8} aria-hidden="true" />
+            {t.contactLocked}
+          </p>
+        )
+      )}
+      <Facts
+        items={[
+          ...(contact?.channel
+            ? [
+                [t.channel, labelOf(labels.channel, contact.channel)] as [
+                  string,
+                  string,
+                ],
+              ]
+            : []),
+          ...items,
+        ]}
+      />
+    </RoomPanel>
+  );
+}
+
+function ClassInfo({ room }: { room: Room }) {
+  const { classes, teaching, learning } = useT();
+  const place = usePlace(room);
+  const t = teaching.room;
+  return (
+    <RoomPanel
+      title={learning.class.info}
+      action={
+        room.open ? (
+          <EnterRoom room={room} small />
+        ) : (
+          <span className={classStyles.tag}>{t.ended}</span>
+        )
+      }
+    >
+      <Facts
+        items={[
+          [t.schedule, scheduleText(room.slots, room.minutes, classes)],
+          [teaching.profile.format, place],
+          [t.start, formatDate(room.lessons[0]?.at)],
+          [
+            learning.class.count,
+            learning.class.lessons(plannedCount(room.lessons)),
+          ],
+        ]}
+      />
+    </RoomPanel>
+  );
+}
+
+function Fee({ course: { fee, paid, paidAt } }: { course: Course }) {
+  const locale = useAdminLocale();
+  const t = useT().learning.class;
+  if (fee === null) return null;
+  return (
+    <RoomPanel title={t.fee} about={t.feeHelp}>
+      <ul className={styles.rows}>
+        <li>
+          <span className={styles.copy}>
+            <strong>{moneyText(fee, locale)}</strong>
+            {paidAt && <small>{t.paidOn(formatDate(paidAt))}</small>}
+          </span>
+          <span
+            className={`${classStyles.tag} ${paid ? classStyles.good : classStyles.attention}`}
+          >
+            {paid ? t.paid : t.due}
+          </span>
+        </li>
+      </ul>
+    </RoomPanel>
+  );
+}
+
+function Free({ hours, slots }: Hours) {
+  const labels = optionLabels(useAdminLocale());
+  return (
+    <HoursCard
+      role="learner"
+      className={`${styles.panel} ${tutorStyles.hours}`}
+      buttonClass={`${styles.button} ${styles.small}`}
+      saved={hours}
+      registered={slotsText(slots, labels)}
+    />
+  );
+}
+
+function Help() {
+  const t = useT().account.help;
+  return (
+    <RoomPanel title={t.title} about={t.text}>
+      <a
+        className={`${styles.button} ${tutorStyles.support}`}
+        href={site.facebookUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {t.action}
+        <span className={styles.hidden}> ({t.newTab})</span>
+      </a>
+    </RoomPanel>
   );
 }

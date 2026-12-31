@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Chính sách bảo mật" updated="29/12/2026">
+    <LegalPage title="Chính sách bảo mật" updated="31/12/2026">
       <p>
         Chính sách này giải thích cách Gia Sư Nhà Mình tiếp nhận, sử dụng và bảo
         vệ thông tin bạn cung cấp khi gửi yêu cầu tìm gia sư hoặc đăng ký làm
@@ -46,6 +46,13 @@ export default function PrivacyPage() {
         chọn Google, chúng tôi chỉ dùng email đã được Google xác minh để đối
         chiếu tài khoản; chúng tôi không nhận mật khẩu Google của bạn.
       </p>
+      <p>
+        Người học và gia sư có thể chọn giờ rảnh hằng tuần trong tài khoản. Khi
+        lớp được mở, hệ thống lưu lịch học, mục tiêu, hình thức và địa điểm hoặc
+        đường dẫn phòng học của lớp. Trong quá trình học, gia sư ghi lại điểm
+        danh, nội dung buổi học, lộ trình, điểm kiểm tra và nhận xét. Người học
+        có thể gửi lý do xin nghỉ và báo điểm danh sai.
+      </p>
 
       <h2>2. Mục đích sử dụng</h2>
       <p>
@@ -54,8 +61,8 @@ export default function PrivacyPage() {
         xác minh danh tính và giới thiệu gia sư với người học phù hợp. Gia Sư
         Nhà Mình chỉ xử lý dữ liệu trong phạm vi cần thiết cho các mục đích này.
         Tài khoản được dùng để người học theo dõi kết nối của mình và để gia sư
-        xem người học đã đồng ý kết nối, cập nhật khung giờ dạy và việc nhận
-        người học.
+        xem người học đã đồng ý kết nối, cập nhật giờ dạy và việc nhận người
+        học. Giờ rảnh và lịch học được dùng để xếp lịch không trùng nhau.
       </p>
 
       <h2>3. Nơi lưu trữ</h2>
@@ -79,11 +86,11 @@ export default function PrivacyPage() {
         mục đích đã nêu.
       </p>
       <p>
-        Sau khi cả hai bên đồng ý kết nối, người học thấy được họ và tên, số
-        điện thoại, email, kênh liên hệ ưu tiên và thông tin giảng dạy của gia
-        sư; gia sư thấy được họ và tên, mục tiêu học, số điện thoại, email và
-        kênh liên hệ ưu tiên của người học. Những thông tin này không còn hiển
-        thị trong tài khoản của bên kia khi kết nối kết thúc.
+        Sau khi cả hai bên đồng ý kết nối, mỗi bên thấy được họ và tên của bên
+        kia, cùng thông tin giảng dạy của gia sư hoặc mục tiêu học của người
+        học. Số điện thoại, email và kênh liên hệ ưu tiên chỉ hiển thị sau khi
+        phí kết nối được thanh toán. Những thông tin này không còn hiển thị
+        trong tài khoản của bên kia khi kết nối kết thúc.
       </p>
 
       <h2>5. Quyền của bạn</h2>

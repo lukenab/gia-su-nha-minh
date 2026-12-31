@@ -29,4 +29,13 @@ export function resolveTheme(preference: ThemePreference, deviceDark: boolean) {
  * painted. React then hydrates with its default and settles on the same
  * values, so nothing visibly changes.
  */
-export const SHELL_INIT_SCRIPT = `(function(r){try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))r.setAttribute("data-theme","dark");if(localStorage.getItem("${SIDEBAR_KEY}")==="${SIDEBAR_COLLAPSED}")r.setAttribute("data-collapsed","true")}catch(e){}})(document.currentScript.parentElement)`;
+export const SHELL_INIT_SCRIPT = initScript(
+  `if(localStorage.getItem("${SIDEBAR_KEY}")==="${SIDEBAR_COLLAPSED}")r.setAttribute("data-collapsed","true")`,
+);
+
+/** Only the theme, for the tutor area, whose sidebar is always open. */
+export const THEME_INIT_SCRIPT = initScript("");
+
+function initScript(more: string) {
+  return `(function(r){try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))r.setAttribute("data-theme","dark");${more}}catch(e){}})(document.currentScript.parentElement)`;
+}

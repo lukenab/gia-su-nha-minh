@@ -7,6 +7,7 @@ import { MAX_FEE_AMOUNT } from "./settings.ts";
 export const SETTINGS_TABS = [
   "appearance",
   "workflow",
+  "holidays",
   "notifications",
   "account",
 ] as const;

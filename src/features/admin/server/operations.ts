@@ -16,6 +16,7 @@ import { connectToDatabase } from "../../../shared/server/mongodb.ts";
 import { assertAdminActor } from "../../admin-auth/server/actor.ts";
 import { allowedEmails } from "../../admin-auth/server/token.ts";
 import { AdminUser } from "../../admin-auth/server/user-model.ts";
+import { hasOpenClass } from "../../classes/server/status.ts";
 import { LearnerRequest } from "../../learner-requests/server/model.ts";
 import { saveAccepting } from "../../tutor-applications/server/availability.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
@@ -233,6 +234,10 @@ export async function recordPayment(
     (!receive && current.paymentStatus !== "PAID")
   )
     return fail(409, "The payment status does not allow this.");
+  // Creating a class checks the payment once more after this, so the two
+  // cannot pass each other.
+  if (!receive && (await hasOpenClass(id)))
+    return fail(422, "End the class before undoing the payment.");
   const paidAt = new Date(input.paidOn);
   if (
     receive &&

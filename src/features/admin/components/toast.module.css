@@ -69,6 +69,12 @@
     transform: translateY(0);
   }
 }
+/* The tutor area keeps its bottom tab bar up to this width. */
+@media (max-width: 959px) {
+  .toast {
+    bottom: calc(85px + env(safe-area-inset-bottom));
+  }
+}
 /* Phones: above the admin bottom tab bar (61px, see --tab-bar). */
 @media (max-width: 640px) {
   .toast {

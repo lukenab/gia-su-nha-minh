@@ -5,8 +5,8 @@ import { PHOTO_MAX_BYTES } from "../validation.ts";
 
 /*
  * Tutor profile photos, kept apart from the application so lists never load
- * image data. Only signed-in admins can read them (see the admin photo
- * route); they are shown to a learner only when the team introduces a tutor.
+ * image data. Only signed-in admins and the tutor can read them (see the two
+ * photo routes); they are shown to a learner only when the team introduces a tutor.
  */
 const tutorPhotoSchema = new Schema(
   {

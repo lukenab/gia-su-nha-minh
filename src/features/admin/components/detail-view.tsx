@@ -40,7 +40,7 @@ export function DetailHeader({
 }: {
   back: { href: string; label: string };
   title: string;
-  code: string;
+  code?: string;
   /** When `code` is not a reference code, e.g. an email. */
   copyLabel?: string;
   meta?: ReactNode;
@@ -58,18 +58,18 @@ export function DetailHeader({
         <div className={styles.headerCopy}>
           <h1>{title}</h1>
           <p className={styles.meta}>
-            <span className={styles.code}>{code}</span>
-            {copyLabel ? (
-              <CopyButton value={code} label={copyLabel} />
-            ) : (
-              <CopyCode value={code} />
-            )}
-            {meta && (
+            {code && (
               <>
-                <span aria-hidden="true">·</span>
-                {meta}
+                <span className={styles.code}>{code}</span>
+                {copyLabel ? (
+                  <CopyButton value={code} label={copyLabel} />
+                ) : (
+                  <CopyCode value={code} />
+                )}
               </>
             )}
+            {code && meta && <span aria-hidden="true">·</span>}
+            {meta}
           </p>
         </div>
         {actions && <div className={styles.headerActions}>{actions}</div>}

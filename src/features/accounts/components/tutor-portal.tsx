@@ -3,15 +3,15 @@ import { StatusBadge } from "@/features/admin/components/ui";
 import { moneyText, optionLabels } from "@/features/admin/i18n/format";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { getAdminLocale } from "@/features/admin/i18n/server";
+import { HoursCard } from "@/features/classes/components/hours-card";
 import { labelOf } from "@/shared/lib/options";
 
 import type { getTutorPortal } from "../server/portal";
 
-import { teachingSlots } from "../portal";
 import { Card, Facts, HelpCard, PortalHeading } from "./portal-layout";
 import { areasText, slotsText } from "./portal-text";
 import styles from "./portal.module.css";
-import { SchedulePicker, TakingSwitch } from "./tutor-controls";
+import { TakingSwitch } from "./tutor-controls";
 
 type Portal = NonNullable<Awaited<ReturnType<typeof getTutorPortal>>>;
 
@@ -42,25 +42,31 @@ export async function TutorPortal({ portal }: { portal: Portal }) {
                     <div>
                       <strong>{learner.name}</strong>
                       <span>{labelOf(labels.goal, learner.goal)}</span>
-                      <span className={styles.reach}>
-                        {learner.phone && (
-                          <a
-                            href={`tel:${learner.phone.replace(/[^\d+]/g, "")}`}
-                          >
-                            {learner.phone}
-                          </a>
-                        )}
-                        {learner.email && (
-                          <a href={`mailto:${learner.email}`}>
-                            {learner.email}
-                          </a>
-                        )}
-                        {learner.channel && (
-                          <span>
-                            ({labelOf(labels.channel, learner.channel)})
-                          </span>
-                        )}
-                      </span>
+                      {learner.contact ? (
+                        <span className={styles.reach}>
+                          {learner.contact.phone && (
+                            <a
+                              href={`tel:${learner.contact.phone.replace(/[^\d+]/g, "")}`}
+                            >
+                              {learner.contact.phone}
+                            </a>
+                          )}
+                          {learner.contact.email && (
+                            <a href={`mailto:${learner.contact.email}`}>
+                              {learner.contact.email}
+                            </a>
+                          )}
+                          {learner.contact.channel && (
+                            <span>
+                              (
+                              {labelOf(labels.channel, learner.contact.channel)}
+                              )
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className={styles.reach}>{t.contactLocked}</span>
+                      )}
                     </div>
                     <StatusBadge
                       kind="connection"
@@ -77,27 +83,15 @@ export async function TutorPortal({ portal }: { portal: Portal }) {
               </div>
             )}
           </Card>
-          <Card title={t.schedule}>
-            {portal.approved ? (
-              <>
-                <p className={styles.note}>{t.scheduleHelp}</p>
-                <SchedulePicker
-                  saved={teaching.slots}
-                  options={teachingSlots.map((value) => ({
-                    value,
-                    label: labels.slot[value],
-                  }))}
-                />
-              </>
-            ) : (
-              <>
-                <p className={styles.person}>
-                  {slotsText(teaching.slots, labels) || fields.unknown}
-                </p>
-                <p className={styles.note}>{t.locked}</p>
-              </>
-            )}
-          </Card>
+          <HoursCard
+            role="tutor"
+            className={styles.card}
+            buttonClass={styles.button}
+            saved={portal.hours}
+            used={portal.usedHours}
+            locked={portal.approved ? undefined : t.locked}
+            registered={slotsText(teaching.slots, labels)}
+          />
           <Card title={t.profile}>
             <Facts
               items={[

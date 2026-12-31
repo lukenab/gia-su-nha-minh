@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Điều khoản sử dụng" updated="30/12/2026">
+    <LegalPage title="Điều khoản sử dụng" updated="31/12/2026">
       <p>
         Khi sử dụng website hoặc gửi biểu mẫu, bạn đồng ý cung cấp thông tin
         chính xác và tuân thủ các điều khoản dưới đây.
@@ -41,8 +41,9 @@ export default function TermsPage() {
       </p>
       <p>
         Người học trả phí kết nối {PUBLIC_CONNECTION_FEE} một lần, sau khi cả
-        hai bên xác nhận sẽ học. Gia sư không phải trả phí kết nối. Mọi thay đổi
-        về mức phí sẽ được thông báo rõ trước khi bạn đồng ý sử dụng.
+        hai bên xác nhận sẽ học. Gia sư không phải trả phí kết nối. Hai bên thấy
+        thông tin liên hệ của nhau sau khi phí được thanh toán. Mọi thay đổi về
+        mức phí sẽ được thông báo rõ trước khi bạn đồng ý sử dụng.
       </p>
 
       <h2>3. Trách nhiệm của người gửi thông tin</h2>

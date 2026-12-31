@@ -28,6 +28,8 @@ const learnerRequestSchema = new Schema(
     startTime: { type: String, default: "" },
     budgetMax: { type: Number, default: null },
     availabilitySlots: { type: [String], default: [] },
+    // Exact weekly hours the learner chose on their own page ("2-18:00").
+    freeHours: { type: [String], default: [] },
     // Human-readable summary; also the only availability field on older records.
     availability: { type: String, required: true },
     location: { type: String, default: "" },

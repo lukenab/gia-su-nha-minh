@@ -243,6 +243,7 @@ test("the deadline setting moves the overdue filter, counts and overview", async
         requests: 4,
         overdue: overdue.length,
         tutors: 0,
+        classes: 0,
         responseHours: hours,
       });
       const late = (await getNotifications(WHO, settings)).filter(

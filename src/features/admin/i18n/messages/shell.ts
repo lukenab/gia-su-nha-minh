@@ -9,6 +9,7 @@ const vi = {
   nav: {
     label: "Điều hướng quản trị",
     workflow: "Quy trình",
+    training: "Đào tạo",
     system: "Hệ thống",
   },
   /** `title`: full name. `nav`: sidebar. `tab`: bottom bar on phones. */
@@ -21,6 +22,7 @@ const vi = {
     },
     tutors: { title: "Hồ sơ gia sư", nav: "Hồ sơ gia sư", tab: "Gia sư" },
     connections: { title: "Kết nối", nav: "Kết nối", tab: "Kết nối" },
+    classes: { title: "Lớp học", nav: "Lớp học", tab: "Lớp học" },
     accounts: { title: "Tài khoản", nav: "Tài khoản", tab: "Tài khoản" },
     settings: { title: "Cài đặt", nav: "Cài đặt", tab: "Cài đặt" },
   },
@@ -30,6 +32,7 @@ const vi = {
         ? `${waiting} chưa liên hệ, trong đó ${overdue} đã quá ${hours} giờ`
         : `${waiting} chưa liên hệ`,
     tutors: (count: number) => `${count} hồ sơ mới`,
+    classes: (count: number) => `${count} lớp cần kiểm tra`,
   },
   sidebar: {
     label: "Thanh bên",
@@ -90,6 +93,7 @@ const en: typeof vi = {
   nav: {
     label: "Admin navigation",
     workflow: "Workflow",
+    training: "Teaching",
     system: "System",
   },
   pages: {
@@ -105,6 +109,7 @@ const en: typeof vi = {
       nav: "Connections",
       tab: "Connections",
     },
+    classes: { title: "Classes", nav: "Classes", tab: "Classes" },
     accounts: { title: "Accounts", nav: "Accounts", tab: "Accounts" },
     settings: { title: "Settings", nav: "Settings", tab: "Settings" },
   },
@@ -114,6 +119,7 @@ const en: typeof vi = {
         ? `${waiting} not contacted, ${overdue} past ${hours} hours`
         : `${waiting} not contacted`,
     tutors: (count) => `${count} new`,
+    classes: (count) => `${count} to check`,
   },
   sidebar: {
     label: "Sidebar",

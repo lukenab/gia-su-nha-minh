@@ -174,6 +174,11 @@ const vi = {
     accountTooSoon:
       "Liên kết vừa được yêu cầu. Vui lòng chờ một phút rồi thử lại.",
     accountNotEmailed: "Chưa gửi được email. Vui lòng thử lại sau.",
+    classClash: "Lịch này vừa trùng với một lớp khác. Vui lòng chọn lịch khác.",
+    classExists: "Kết nối này đã có lớp đang học.",
+    classUnpaid: "Chỉ mở lớp được sau khi đã ghi nhận phí kết nối.",
+    classOpen:
+      "Kết nối đang có lớp học. Kết thúc lớp trước khi hủy ghi nhận phí.",
     generic: "Không thể lưu thay đổi. Vui lòng thử lại.",
   },
 };
@@ -352,6 +357,10 @@ const en: typeof vi = {
       "The account of this email is suspended. Reopen it first.",
     accountTooSoon: "A link was just requested. Wait a minute, then try again.",
     accountNotEmailed: "The email could not be sent. Please try again later.",
+    classClash: "The timetable clashes with another class.",
+    classExists: "This connection already has an open class.",
+    classUnpaid: "A class can only be opened after the fee is recorded.",
+    classOpen: "End the class before undoing the payment.",
     generic: "Could not save the changes. Please try again.",
   },
 };

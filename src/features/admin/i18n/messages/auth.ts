@@ -38,10 +38,10 @@ const vi = {
     signedOut: "Đã đăng xuất.",
     google: "Tiếp tục với Google",
     googleNotAllowed:
-      "Email Google này chưa có tài khoản. Vui lòng liên hệ nhóm để được hỗ trợ.",
+      "Email Google này chưa có tài khoản. Vui lòng liên hệ Gia Sư Nhà Mình để được hỗ trợ.",
     notActivated:
-      "Tài khoản này chưa được kích hoạt. Vui lòng mở liên kết kích hoạt nhóm đã gửi.",
-    suspended: "Tài khoản này đang bị khóa. Vui lòng liên hệ nhóm.",
+      "Tài khoản này chưa được kích hoạt. Vui lòng mở liên kết kích hoạt trong email.",
+    suspended: "Tài khoản này đang bị khóa. Vui lòng liên hệ Gia Sư Nhà Mình.",
     googleCancelled: "Đã hủy đăng nhập bằng Google.",
     googleFailed: "Không thể đăng nhập bằng Google. Vui lòng thử lại.",
     googleUnavailable:
@@ -100,7 +100,7 @@ const vi = {
       `Vui lòng chọn đúng tài khoản Google có email ${email}, hoặc đặt mật khẩu bên dưới.`,
     invalidTitle: "Liên kết không còn hiệu lực",
     invalid:
-      "Liên kết kích hoạt đã hết hạn hoặc đã được sử dụng. Nếu đã kích hoạt, bạn có thể đăng nhập. Nếu chưa, vui lòng liên hệ nhóm để nhận liên kết mới.",
+      "Liên kết kích hoạt đã hết hạn hoặc đã được sử dụng. Nếu đã kích hoạt, bạn có thể đăng nhập. Nếu chưa, vui lòng liên hệ Gia Sư Nhà Mình để nhận liên kết mới.",
   },
   errors: {
     network:
@@ -108,7 +108,7 @@ const vi = {
     unavailable: "Chưa thể xử lý yêu cầu. Vui lòng thử lại sau.",
     missing: "Nhập email và mật khẩu.",
     wrong: "Email hoặc mật khẩu không đúng.",
-    suspended: "Tài khoản này đang bị khóa. Vui lòng liên hệ nhóm.",
+    suspended: "Tài khoản này đang bị khóa. Vui lòng liên hệ Gia Sư Nhà Mình.",
     locked: (minutes: number) =>
       `Đăng nhập sai quá nhiều lần. Thử lại sau ${minutes} phút hoặc đặt lại mật khẩu.`,
     link: "Liên kết không hợp lệ hoặc đã hết hạn.",
@@ -159,10 +159,10 @@ const en: typeof vi = {
     signedOut: "You have signed out.",
     google: "Continue with Google",
     googleNotAllowed:
-      "This Google email does not have an account yet. Contact the team for help.",
+      "This Google email does not have an account yet. Contact Gia Sư Nhà Mình for help.",
     notActivated:
-      "This account is not active yet. Open the activation link the team sent you.",
-    suspended: "This account is suspended. Please contact the team.",
+      "This account is not active yet. Open the activation link in your email.",
+    suspended: "This account is suspended. Please contact Gia Sư Nhà Mình.",
     googleCancelled: "You cancelled signing in with Google.",
     googleFailed: "Could not sign in with Google. Please try again.",
     googleUnavailable:
@@ -222,14 +222,14 @@ const en: typeof vi = {
       `Choose the Google account with the email ${email}, or set a password below.`,
     invalidTitle: "This link is no longer valid",
     invalid:
-      "This activation link has expired or was already used. If your account is active, you can sign in. If not, contact the team for a new link.",
+      "This activation link has expired or was already used. If your account is active, you can sign in. If not, contact Gia Sư Nhà Mình for a new link.",
   },
   errors: {
     network: "Could not reach the server. Check your connection and try again.",
     unavailable: "Could not handle the request. Please try again later.",
     missing: "Enter your email and password.",
     wrong: "The email or password is incorrect.",
-    suspended: "This account is suspended. Please contact the team.",
+    suspended: "This account is suspended. Please contact Gia Sư Nhà Mình.",
     locked: (minutes) =>
       `Too many failed sign-ins. Try again in ${minutes} minutes or reset your password.`,
     link: "The link is not valid or has expired.",

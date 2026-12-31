@@ -19,7 +19,7 @@ const tutorFormats = ["online", "in_person", "either"] as const;
 
 const photoPattern = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
 
-const certificateSchema = z
+export const certificateSchema = z
   .object({
     type: z.enum(keysOf(certificateLabels)),
     name: z.string().trim().max(60).default(""),
