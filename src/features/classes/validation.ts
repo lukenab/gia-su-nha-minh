@@ -166,6 +166,20 @@ export const teachingRequestSchema = z.object({
   input: teachingSchema,
 });
 
+/** What a learner asks the tutor about one lesson. */
+export const MAX_ASK_LENGTH = 200;
+const ask = { lesson: id, text: words(MAX_ASK_LENGTH) };
+export const learningSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("leave"), ...ask }),
+  z.object({ action: z.literal("report"), ...ask }),
+]);
+export type LearningInput = z.infer<typeof learningSchema>;
+export const learningRequestSchema = z.object({
+  /** The version of the class the page showed. */
+  revision: z.number().int().min(0),
+  input: learningSchema,
+});
+
 /** Asks whether a time is free, before moving or adding a lesson. */
 export const timeCheckSchema = z.object({
   /** The lesson that moves; it does not clash with itself. */

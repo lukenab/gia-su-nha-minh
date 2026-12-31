@@ -90,6 +90,14 @@ export const waitsForAnswer = (lesson: RoomLesson, now: number) =>
   !lesson.leaveAgreed &&
   lesson.at > now;
 
+/** A learner asks once, before the lesson starts. */
+export const canAskLeave = (lesson: RoomLesson, now: number) =>
+  lesson.status === "" && lesson.leave === "" && lesson.at > now;
+
+/** A learner may question an attendance until the tutor has answered. */
+export const canReport = (lesson: RoomLesson) =>
+  lesson.status !== "" && lesson.status !== "cancelled" && lesson.report === "";
+
 /** The next lesson, including one that is going on now. */
 export const nextLesson = (room: Room) =>
   room.lessons.find((lesson) => !isPast(lesson, room));
