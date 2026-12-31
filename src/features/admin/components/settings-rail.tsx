@@ -12,6 +12,7 @@ import {
 import {
   AppearanceIcon,
   BellIcon,
+  CalendarIcon,
   UserIcon,
   WorkflowIcon,
   type IconProps,
@@ -22,6 +23,7 @@ import styles from "./settings.module.css";
 const ICONS: Record<SettingsTab, ComponentType<IconProps>> = {
   appearance: AppearanceIcon,
   workflow: WorkflowIcon,
+  holidays: CalendarIcon,
   notifications: BellIcon,
   account: UserIcon,
 };

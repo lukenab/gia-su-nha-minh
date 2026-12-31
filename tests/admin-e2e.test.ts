@@ -40,6 +40,11 @@ test(
         ],
         ["PATCH", `/api/admin/tutors/${ID}/note`, { note: "x" }],
         ["POST", "/api/admin/connections", { requestId: ID, tutorId: ID }],
+        ["POST", "/api/admin/classes", {}],
+        ["POST", "/api/admin/classes/timetable", {}],
+        ["POST", `/api/admin/classes/${ID}/end`, { revision: 0, reason: "x" }],
+        ["POST", "/api/admin/holidays", {}],
+        ["DELETE", `/api/admin/holidays/${ID}`, {}],
         [
           "PATCH",
           `/api/admin/connections/${ID}/status`,
@@ -68,6 +73,8 @@ test(
         `/admin/requests/${ID}/match`,
         `/admin/tutors/${ID}`,
         `/admin/connections/${ID}`,
+        "/admin/classes",
+        `/admin/classes/${ID}`,
       ]) {
         const response = await fetch(`${app.base}${path}`, {
           redirect: "manual",

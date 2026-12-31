@@ -9,6 +9,8 @@ export type NavCounts = {
   requests: number;
   overdue: number;
   tutors: number;
+  /** Open classes that need attention. */
+  classes: number;
   /** Contact deadline (hours) that `overdue` was counted against. */
   responseHours: number;
 };

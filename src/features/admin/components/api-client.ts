@@ -10,7 +10,7 @@ export type ApiResult =
  */
 export async function sendAdminJson(
   url: string,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   body?: unknown,
 ): Promise<ApiResult> {
   try {

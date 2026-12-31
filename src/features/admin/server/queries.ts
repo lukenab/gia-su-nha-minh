@@ -26,6 +26,7 @@ import {
   assertAdminActor,
   type AdminActor,
 } from "../../admin-auth/server/actor.ts";
+import { countClassesToCheck } from "../../classes/server/status.ts";
 import { LearnerRequest } from "../../learner-requests/server/model.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
 import { buildTutorFilter } from "../matching.ts";
@@ -693,18 +694,20 @@ export async function getNotifications(
 export async function getNavCounts(actor: AdminActor, settings: AdminSettings) {
   assertAdminActor(actor);
   await connectToDatabase();
-  const [requests, overdue, tutors] = await Promise.all([
+  const [requests, overdue, tutors, classes] = await Promise.all([
     LearnerRequest.countDocuments({ status: "NEW" }),
     LearnerRequest.countDocuments({
       status: "NEW",
       createdAt: { $lt: new Date(Date.now() - responseSlaMs(settings)) },
     }),
     TutorApplication.countDocuments({ status: "NEW" }),
+    countClassesToCheck(),
   ]);
   return {
     requests,
     overdue,
     tutors,
+    classes,
     responseHours: settings.responseHours,
   };
 }

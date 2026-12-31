@@ -24,6 +24,7 @@ import { Breadcrumb } from "./breadcrumb";
 import { DropdownMenu } from "./dropdown-menu";
 import { HeaderSearch } from "./header-search";
 import {
+  CalendarIcon,
   ChevronsIcon,
   CloseIcon,
   ConnectionsIcon,
@@ -48,11 +49,12 @@ import { useAdminTheme } from "./use-admin-theme";
 import { useListRows } from "./use-list-rows";
 import { useSidebarCollapsed } from "./use-sidebar-collapsed";
 
+type BadgeKind = "requests" | "tutors" | "classes";
 type NavItem = {
   page: AdminPageKey;
   href: string;
   icon: ComponentType<IconProps>;
-  badge?: "requests" | "tutors";
+  badge?: BadgeKind;
 };
 
 const OVERVIEW: NavItem = { page: "overview", href: "/admin", icon: HomeIcon };
@@ -71,20 +73,32 @@ const WORKFLOW: NavItem[] = [
   },
   { page: "connections", href: "/admin/connections", icon: ConnectionsIcon },
 ];
+const TRAINING: NavItem[] = [
+  {
+    page: "classes",
+    href: "/admin/classes",
+    icon: CalendarIcon,
+    badge: "classes",
+  },
+];
 const SYSTEM: NavItem[] = [
   { page: "accounts", href: "/admin/accounts", icon: UserIcon },
   { page: "settings", href: "/admin/settings", icon: SettingsIcon },
 ];
 
-const GROUPS: { heading?: "workflow" | "system"; items: NavItem[] }[] = [
+const GROUPS: {
+  heading?: "workflow" | "training" | "system";
+  items: NavItem[];
+}[] = [
   { items: [OVERVIEW] },
   { heading: "workflow", items: WORKFLOW },
+  { heading: "training", items: TRAINING },
   { heading: "system", items: SYSTEM },
 ];
 /** Reached from the header search only, so it is not in the navigation. */
 const SEARCH_HREF = "/admin/search";
 /** Bottom bar on phones; accounts and settings are in the brand menu there. */
-const TABS = [OVERVIEW, ...WORKFLOW];
+const TABS = [OVERVIEW, ...WORKFLOW, ...TRAINING];
 
 function isActive(item: NavItem, pathname: string) {
   return (
@@ -93,12 +107,12 @@ function isActive(item: NavItem, pathname: string) {
   );
 }
 
-/** Count badge: requests not yet contacted (red once one is past the deadline) and new tutor profiles. */
+/** Count badge: requests not yet contacted (red once one is past the deadline), new tutor profiles and classes to check. */
 function NavBadge({
   kind,
   counts,
 }: {
-  kind: "requests" | "tutors";
+  kind: BadgeKind;
   counts: NavCounts | null;
 }) {
   const t = useT().shell.badge;
@@ -113,7 +127,7 @@ function NavBadge({
       <span className={styles.srOnly}>
         {kind === "requests"
           ? t.requests(count, counts.overdue, counts.responseHours)
-          : t.tutors(count)}
+          : t[kind](count)}
       </span>
     </span>
   );

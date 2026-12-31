@@ -192,6 +192,13 @@ export function parseConnectionListParams(
   };
 }
 
+export function parseClassListParams(
+  params: Params,
+  rows: number = ROW_COUNTS[0],
+) {
+  return { page: parsePage(params), size: parseRows(params, rows) };
+}
+
 export function parseAccountListParams(
   params: Params,
   rows: number = ROW_COUNTS[0],
