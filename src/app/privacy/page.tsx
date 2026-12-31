@@ -50,7 +50,8 @@ export default function PrivacyPage() {
         Người học và gia sư có thể chọn giờ rảnh hằng tuần trong tài khoản. Khi
         lớp được mở, hệ thống lưu lịch học, mục tiêu, hình thức và địa điểm hoặc
         đường dẫn phòng học của lớp. Trong quá trình học, gia sư ghi lại điểm
-        danh, nội dung buổi học, lộ trình, điểm kiểm tra và nhận xét.
+        danh, nội dung buổi học, lộ trình, điểm kiểm tra và nhận xét. Người học
+        có thể gửi lý do xin nghỉ và báo điểm danh sai.
       </p>
 
       <h2>2. Mục đích sử dụng</h2>

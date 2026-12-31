@@ -22,7 +22,7 @@ Mỗi quy tắc chỉ ghi ở một nơi. Khi code và tài liệu khác nhau, c
 | Người dùng | Vào đâu | Làm gì |
 |---|---|---|
 | Khách | `/`, `/get-started`, `/become-a-tutor`, `/privacy`, `/terms` | Xem thông tin, gửi yêu cầu học, nộp hồ sơ gia sư |
-| Người học | `/login`, `/account` | Xem tiến độ, liên hệ của gia sư và phí, chọn giờ rảnh |
+| Người học | `/login`, `/account` | Xem lịch, điểm danh, lộ trình, điểm, nhận xét, gia sư và phí; xin nghỉ, báo điểm danh sai, chọn giờ rảnh |
 | Gia sư | `/login`, `/account` | Dạy lớp của mình: điểm danh, lịch, lộ trình, điểm, nhận xét; sửa hồ sơ dạy |
 | Quản trị viên | `/login`, `/admin` | Xử lý yêu cầu, duyệt hồ sơ, quản lý kết nối, thu phí, mở lớp, cài đặt |
 
@@ -70,6 +70,7 @@ Hai loại phiên tách biệt. Phiên của người học hoặc gia sư khôn
 7. Ghi nhận đã bắt đầu học và đã thu phí.
 8. Quản trị viên mở lớp ở `/admin/classes`. Hệ thống đề xuất lịch từ giờ rảnh của hai bên, bỏ ngày nghỉ và không để trùng với lớp khác của gia sư hoặc người học.
 9. Gia sư điểm danh, dời hoặc xếp bù buổi, cập nhật lộ trình, điểm và nhận xét ở `/account/classes`. Quản trị viên xem được ở `/admin/classes` và trả lời đề nghị sửa hồ sơ ở trang gia sư.
+10. Người học xem lớp của mình ở `/account`, gửi xin nghỉ hoặc báo điểm danh sai. Đề nghị thành việc cần làm của gia sư; buổi học chỉ đổi khi gia sư trả lời.
 
 ### Trạng thái
 
