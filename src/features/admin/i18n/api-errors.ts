@@ -41,6 +41,10 @@ const KNOWN: Record<string, ErrorKey> = {
   "The account is suspended.": "accountSuspended",
   "A password link was requested less than a minute ago.": "accountTooSoon",
   "The email could not be sent.": "accountNotEmailed",
+  "The timetable clashes with another class.": "classClash",
+  "This connection already has an open class.": "classExists",
+  "A class can only be opened after the fee is recorded.": "classUnpaid",
+  "End the class before undoing the payment.": "classOpen",
 };
 
 function errorKey(result: { status: number; error: string }): ErrorKey {

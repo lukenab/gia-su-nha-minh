@@ -1,0 +1,94 @@
+/*
+ * What the class forms may send. The timetable itself is built again on the
+ * server, so only the choices are sent, never the dates of the lessons.
+ */
+import { z } from "zod";
+
+import { todayInVietnam } from "../../shared/lib/format.ts";
+import { HOUR_KEYS, addDays } from "./timetable.ts";
+
+export const CLASS_FORMATS = ["online", "in_person"] as const;
+export type ClassFormat = (typeof CLASS_FORMATS)[number];
+export const LESSON_MINUTES = [90, 60] as const;
+export const MAX_PER_WEEK = 3;
+export const MAX_LESSONS = 60;
+/** Longer than any school break, so a mistyped year is noticed. */
+export const MAX_HOLIDAY_DAYS = 60;
+
+const id = z.string().regex(/^[a-f0-9]{24}$/i);
+const day = z.iso.date();
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+/** The first day a class may start: tomorrow in Vietnam. */
+export const earliestStart = (now = new Date()) =>
+  addDays(todayInVietnam(now), 1);
+
+const start = day.refine(
+  (value) =>
+    value >= earliestStart() && value <= addDays(todayInVietnam(), 366),
+);
+const slots = z
+  .array(z.object({ weekday: z.number().int().min(0).max(6), time }))
+  .min(1)
+  .max(7)
+  // One lesson a day at most.
+  .refine((list) => new Set(list.map((s) => s.weekday)).size === list.length);
+
+const timetable = {
+  connection: id,
+  minutes: z.literal(LESSON_MINUTES),
+  count: z.number().int().min(1).max(MAX_LESSONS),
+  from: start,
+  format: z.enum(CLASS_FORMATS),
+};
+
+/** Asks for suggestions, or checks the times someone picked by hand. */
+export const timetableSchema = z.object({
+  ...timetable,
+  perWeek: z.number().int().min(1).max(MAX_PER_WEEK),
+  slots: slots.nullable().default(null),
+});
+
+/** A link opens for tutor and learner later, so only web addresses pass. */
+export const isWebLink = (value: string) => {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+};
+
+export const createClassSchema = z
+  .object({
+    ...timetable,
+    slots,
+    target: z.string().trim().min(1).max(60),
+    /** Room link online, address in person; may be added later. */
+    place: z.string().trim().max(200).default(""),
+  })
+  .refine(
+    ({ format, place }) => format !== "online" || !place || isWebLink(place),
+  );
+
+export const endClassSchema = z.object({
+  revision: z.number().int().min(0),
+  reason: z.string().trim().min(1).max(120),
+});
+
+export const holidaySchema = z
+  .object({ name: z.string().trim().min(1).max(60), from: day, to: day })
+  .refine(
+    ({ from, to }) => from <= to && to <= addDays(from, MAX_HOLIDAY_DAYS - 1),
+  );
+
+const hours = z.array(z.enum(HOUR_KEYS)).max(HOUR_KEYS.length);
+
+/** Free hours of a learner or tutor; `expected` is what the page showed. */
+export const hoursSchema = z.object({
+  hours: hours
+    .min(1)
+    .refine((list) => new Set(list).size === list.length)
+    // Always stored in the order of the grid.
+    .transform((list) => HOUR_KEYS.filter((key) => list.includes(key))),
+  expected: hours,
+});

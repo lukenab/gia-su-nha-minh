@@ -63,6 +63,8 @@ const tutorApplicationSchema = new Schema(
     format: { type: String, required: true },
     area: { type: String, default: "" },
     availabilitySlots: { type: [String], required: true },
+    // Exact weekly hours ("2-18:00"); the wider slots above follow them.
+    freeHours: { type: [String], default: [] },
     expectedFee: { type: Number, default: null },
     consentAt: { type: Date, required: true },
     // Separate consents from the application form (Decree 13/2023).
