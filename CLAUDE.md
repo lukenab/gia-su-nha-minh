@@ -23,7 +23,7 @@ Mỗi quy tắc chỉ ghi ở một nơi. Khi code và tài liệu khác nhau, c
 |---|---|---|
 | Khách | `/`, `/get-started`, `/become-a-tutor`, `/privacy`, `/terms` | Xem thông tin, gửi yêu cầu học, nộp hồ sơ gia sư |
 | Người học | `/login`, `/account` | Xem tiến độ, liên hệ của gia sư và phí, chọn giờ rảnh |
-| Gia sư | `/login`, `/account` | Xem người học, đổi giờ dạy và việc nhận người học |
+| Gia sư | `/login`, `/account` | Dạy lớp của mình: điểm danh, lịch, lộ trình, điểm, nhận xét; sửa hồ sơ dạy |
 | Quản trị viên | `/login`, `/admin` | Xử lý yêu cầu, duyệt hồ sơ, quản lý kết nối, thu phí, mở lớp, cài đặt |
 
 ## 2. Công nghệ
@@ -45,7 +45,7 @@ Mỗi quy tắc chỉ ghi ở một nơi. Khi code và tài liệu khác nhau, c
 | `accounts` | Tài khoản người học và gia sư, kèm trạng thái khóa và lịch sử |
 | `admin_users` | Tài khoản quản trị viên |
 | `admin_settings` | Hạn liên hệ và phí kết nối của nhóm |
-| `classes` | Lớp học: lịch, từng buổi và điểm danh, lịch sử mở và kết thúc |
+| `classes` | Lớp học: lịch, từng buổi và điểm danh, lộ trình, điểm, nhận xét, lịch sử mở và kết thúc |
 | `holidays` | Ngày nghỉ, lịch lớp mới tự bỏ qua |
 
 ### Phiên đăng nhập
@@ -69,6 +69,7 @@ Hai loại phiên tách biệt. Phiên của người học hoặc gia sư khôn
 6. Nhóm cấp tài khoản qua email: gia sư sau khi được duyệt, người học sau khi hai bên đồng ý. Trang `/admin/accounts` dùng để theo dõi, gửi liên kết đặt lại mật khẩu, khóa, mở khóa và đóng tài khoản.
 7. Ghi nhận đã bắt đầu học và đã thu phí.
 8. Quản trị viên mở lớp ở `/admin/classes`. Hệ thống đề xuất lịch từ giờ rảnh của hai bên, bỏ ngày nghỉ và không để trùng với lớp khác của gia sư hoặc người học.
+9. Gia sư điểm danh, dời hoặc xếp bù buổi, cập nhật lộ trình, điểm và nhận xét ở `/account/classes`. Quản trị viên xem được ở `/admin/classes` và trả lời đề nghị sửa hồ sơ ở trang gia sư.
 
 ### Trạng thái
 
