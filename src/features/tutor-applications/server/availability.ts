@@ -6,6 +6,8 @@
  */
 import "server-only";
 import { connectToDatabase } from "../../../shared/server/mongodb.ts";
+import { hoursFilter } from "../../classes/server/hours-filter.ts";
+import { wideSlots } from "../../classes/timetable.ts";
 import { TutorApplication } from "./model.ts";
 
 export const SCHEDULE_ENTRY = "Schedule updated";
@@ -51,19 +53,20 @@ export async function saveAccepting(
   return result.matchedCount > 0;
 }
 
+/** Saves the exact hours, and the wider slots the team searches by. */
 export async function saveSchedule(
   id: string,
-  input: { slots: string[]; expected: string[] },
+  input: { hours: string[]; expected: string[] },
   by: string,
   filter: Record<string, unknown> = {},
 ) {
   await connectToDatabase();
-  const match = { ...filter, _id: id, availabilitySlots: input.expected };
+  const match = { ...filter, _id: id, ...hoursFilter(input.expected) };
   const tutor = await TutorApplication.findOne(match)
     .select("statusHistory")
     .lean();
   if (!tutor) return false;
-  // Each choice is saved at once, so a few in a row make one entry.
+  // A few changes in a row make one entry.
   const last = tutor.statusHistory?.at(-1);
   const recent =
     last?.to === SCHEDULE_ENTRY &&
@@ -71,7 +74,8 @@ export async function saveSchedule(
     Date.now() - new Date(last.at).getTime() < SCHEDULE_ENTRY_GAP;
   const result = await TutorApplication.updateOne(match, {
     $set: {
-      availabilitySlots: input.slots,
+      freeHours: input.hours,
+      availabilitySlots: wideSlots(input.hours),
       availabilityUpdatedAt: new Date(),
       availabilityUpdatedBy: by,
     },

@@ -1,0 +1,321 @@
+/* Classes: the open form, the list, one class, holidays and free hours. */
+
+.tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--neutral-soft, var(--ground));
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.good {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.attention {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.bad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.info {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.nothing {
+  padding: 14px 0;
+}
+.nothing strong {
+  font-weight: 600;
+}
+.nothing p,
+.quiet {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ----------------------------- open form ----------------------------- */
+
+.answer {
+  display: grid;
+  gap: 14px;
+  min-height: 24px;
+}
+.answer[data-stale] {
+  opacity: 0.6;
+}
+.suggestions {
+  display: grid;
+  gap: 8px;
+}
+.suggestion {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 2px;
+  min-width: 0;
+}
+.suggestion strong {
+  font-weight: 600;
+}
+.suggestion small,
+.excluded small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.fits {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.fits svg {
+  flex: none;
+  color: var(--status-done);
+}
+.excluded summary {
+  display: list-item;
+  width: fit-content;
+  min-height: 24px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.excluded ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.excluded li {
+  display: grid;
+  gap: 2px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.excluded li strong {
+  font-weight: 500;
+}
+
+/* -------------------------------- list -------------------------------- */
+
+.waiting {
+  margin-bottom: 18px;
+  padding: 18px 20px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.waiting h2 {
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+.waiting > p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.waiting ul,
+.holidays,
+.lessons {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.waiting li,
+.holidays li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 12px 0;
+}
+.waiting li + li,
+.holidays li + li {
+  border-top: 1px solid var(--line);
+}
+.waiting li > div,
+.holidays li > div {
+  display: grid;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.waiting li strong,
+.holidays li strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.waiting li > div span,
+.holidays li > div span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.sub {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.progress {
+  display: grid;
+  gap: 6px;
+  width: 120px;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--select, var(--neutral-soft));
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ------------------------------ one class ------------------------------ */
+
+.group + .group {
+  margin-top: 20px;
+}
+.group h3 {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.lessons {
+  margin-top: 4px;
+}
+.lessons li {
+  display: flex;
+  gap: 6px 16px;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 0;
+}
+.lessons li + li,
+.more .lessons li {
+  border-top: 1px solid var(--line);
+}
+.lessons b {
+  flex: 0 0 72px;
+  font-weight: 600;
+}
+.lessons li > span:nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.more > summary {
+  display: list-item;
+  width: fit-content;
+  padding: 10px 0;
+  color: var(--primary-strong);
+  font-weight: 500;
+  cursor: pointer;
+}
+.more[open] > summary {
+  display: none;
+}
+.history {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history p {
+  margin-top: 2px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.place {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------ holidays ------------------------------ */
+
+.holidayHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0 4px;
+}
+.holidayHead h3 {
+  font-size: var(--text-lg);
+}
+
+/* ----------------------------- free hours ----------------------------- */
+
+.cardHead {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.cardHead p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.cardHead > button {
+  flex: none;
+}
+.week {
+  margin: 12px 0 0;
+}
+.week > div {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 7px 0;
+}
+.week dt {
+  flex: none;
+  color: var(--muted);
+}
+.week dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.saved {
+  color: var(--good);
+  font-size: 14px;
+}
+.saved:empty {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  /* Room for the state; the class page shows the timetable and progress. */
+  .table tr > :nth-child(3),
+  .table td:nth-child(2) .sub {
+    display: none;
+  }
+  .table .tag {
+    white-space: normal;
+  }
+  .lessons li {
+    flex-wrap: wrap;
+  }
+  .lessons li > span:nth-child(2) {
+    flex-basis: calc(100% - 90px);
+  }
+  .lessons li > .tag {
+    margin-left: 88px;
+  }
+}

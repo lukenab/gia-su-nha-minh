@@ -119,6 +119,27 @@ test(
       assert.equal((await change(member, "https://evil.example")).status, 403);
       assert.equal((await change(member)).status, 200);
       assert.equal((await change(member)).status, 409);
+
+      const hours = (cookie: string, list: string[], origin = app.base) =>
+        fetch(`${app.base}/api/account/hours`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: origin,
+            Cookie: cookie,
+          },
+          body: JSON.stringify({ hours: list, expected: [] }),
+        });
+      const evening = ["2-18:00"];
+      assert.equal((await hours("", evening)).status, 401);
+      assert.equal((await hours(admin, evening)).status, 401);
+      assert.equal(
+        (await hours(member, evening, "https://evil.example")).status,
+        403,
+      );
+      assert.equal((await hours(member, ["2-18:15"])).status, 400);
+      assert.equal((await hours(member, evening)).status, 200);
+      assert.equal((await hours(member, evening)).status, 409);
       assert.match(
         (await page(`/admin/tutors/${one}`, admin)).html,
         /Nhận người học: Tạm dừng → Đang nhận/,

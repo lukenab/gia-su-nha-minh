@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 const refuse = (status: number, error: string) =>
   NextResponse.json({ error }, { status });
 
-/** A tutor changes their own schedule, or whether they take new learners. */
+/** A tutor changes whether they take new learners. */
 export async function PATCH(request: Request) {
   try {
     const account = await getAccountSession();

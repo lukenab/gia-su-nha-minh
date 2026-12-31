@@ -11,11 +11,10 @@ import { connectToDatabase } from "../../../shared/server/mongodb.ts";
 import { Connection } from "../../admin/server/connection-model.ts";
 import { currentFeeAmount } from "../../admin/server/settings.ts";
 import { connectionFee } from "../../admin/settings.ts";
+import { personHours } from "../../classes/server/busy.ts";
+import { tutorUsedHours } from "../../classes/server/hours.ts";
 import { LearnerRequest } from "../../learner-requests/server/model.ts";
-import {
-  saveAccepting,
-  saveSchedule,
-} from "../../tutor-applications/server/availability.ts";
+import { saveAccepting } from "../../tutor-applications/server/availability.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
 
 export type PortalAccount = {
@@ -74,7 +73,7 @@ async function byId(find: Promise<unknown>) {
 export async function getLearnerPortal(account: PortalAccount) {
   if (account.role !== "learner") throw new Error("Not a learner account");
   await connectToDatabase();
-  const [connections, requests, feeAmount] = await Promise.all([
+  const [connections, requests, feeAmount, hours] = await Promise.all([
     Connection.find({ ...agreed, request: { $in: account.records } })
       .select(
         "request tutor status statusUpdatedAt confirmedAt paymentStatus feeAmount",
@@ -88,6 +87,7 @@ export async function getLearnerPortal(account: PortalAccount) {
       .sort({ createdAt: -1 })
       .lean(),
     currentFeeAmount(),
+    personHours(LearnerRequest, account.records),
   ]);
   const tutors = await byId(
     TutorApplication.find({ _id: { $in: connections.map((c) => c.tutor) } })
@@ -121,13 +121,15 @@ export async function getLearnerPortal(account: PortalAccount) {
     }),
     /** The latest request, shown when there is no connection. */
     latestNeeds: requests[0] ? needsOf(requests[0]) : null,
+    /** Exact weekly hours, or none chosen yet. */
+    hours,
   };
 }
 
 export async function getTutorPortal(account: PortalAccount) {
   if (account.role !== "tutor") throw new Error("Not a tutor account");
   await connectToDatabase();
-  const [tutor, connections] = await Promise.all([
+  const [tutor, connections, hours, usedHours] = await Promise.all([
     TutorApplication.findOne({ _id: { $in: account.records } })
       .select(
         "fullName status acceptingStudents teachingAreas otherTeachingArea experience format availabilitySlots expectedFee",
@@ -138,6 +140,8 @@ export async function getTutorPortal(account: PortalAccount) {
       .select("request status paymentStatus")
       .sort({ confirmedAt: -1 })
       .lean(),
+    personHours(TutorApplication, account.records),
+    tutorUsedHours(account.records),
   ]);
   if (!tutor) return null;
   const learners = await byId(
@@ -151,6 +155,8 @@ export async function getTutorPortal(account: PortalAccount) {
     approved: tutor.status === "ELIGIBLE",
     accepting: tutor.acceptingStudents === true,
     teaching: teachingOf(tutor),
+    hours,
+    usedHours,
     learners: connections.flatMap((connection) => {
       const learner = learners.get(String(connection.request));
       return learner
@@ -182,9 +188,7 @@ export async function changeOwnAvailability(
     .sort({ createdAt: -1 })
     .lean();
   if (!tutor) return false;
-  const id = String(tutor._id);
-  const approved = { status: "ELIGIBLE" };
-  return "slots" in change
-    ? saveSchedule(id, change, tutor.fullName, approved)
-    : saveAccepting(id, change, tutor.fullName, approved);
+  return saveAccepting(String(tutor._id), change, tutor.fullName, {
+    status: "ELIGIBLE",
+  });
 }

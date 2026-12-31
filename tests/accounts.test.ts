@@ -40,6 +40,7 @@ import {
 import { createAdminActor } from "../src/features/admin-auth/server/actor.ts";
 import { Connection } from "../src/features/admin/server/connection-model.ts";
 import { parseAccountListParams } from "../src/features/admin/validation.ts";
+import { saveOwnHours } from "../src/features/classes/server/hours.ts";
 import { LearnerRequest } from "../src/features/learner-requests/server/model.ts";
 import { TutorApplication } from "../src/features/tutor-applications/server/model.ts";
 
@@ -447,20 +448,18 @@ test("a tutor changes only their own approved profile", async () => {
     const { tutor, learner } = await makePair("CONFIRMED");
     const [id] = tutor.records;
     const read = async () => (await TutorApplication.findById(id).lean())!;
-    const evening = ["weekday_evening" as const];
-    const more = [...evening, "weekend_morning" as const];
+    const evening = ["2-18:00"];
+    const more = [...evening, "6-08:00"];
 
-    assert.ok(
-      await changeOwnAvailability(tutor, { slots: more, expected: evening }),
-    );
+    assert.ok(await saveOwnHours(tutor, { hours: more, expected: [] }));
     // The page showed an older schedule: nothing is overwritten.
     assert.equal(
-      await changeOwnAvailability(tutor, { slots: evening, expected: evening }),
+      await saveOwnHours(tutor, { hours: evening, expected: evening }),
       false,
     );
-    assert.deepEqual([...(await read()).availabilitySlots], more);
-    // A few choices in a row stay one entry in the team's history.
-    await changeOwnAvailability(tutor, { slots: evening, expected: more });
+    assert.deepEqual((await getTutorPortal(tutor))!.hours, more);
+    // A few changes in a row stay one entry in the team's history.
+    await saveOwnHours(tutor, { hours: evening, expected: more });
     assert.equal((await read()).statusHistory.length, 1);
 
     assert.ok(
@@ -477,9 +476,6 @@ test("a tutor changes only their own approved profile", async () => {
     assert.equal(await changeOwnAvailability(tutor, pause), false);
 
     for (const body of [
-      { slots: [], expected: evening },
-      { slots: ["midnight"], expected: evening },
-      { slots: ["weekday_evening", "weekday_evening"], expected: evening },
       { accepting: "yes", expected: false },
       { status: "ELIGIBLE" },
     ])

@@ -1,6 +1,5 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -8,7 +7,7 @@ import { useT } from "@/features/admin/i18n/client";
 
 import styles from "./portal.module.css";
 
-type Problem = "stale" | "failed" | "atLeastOne";
+type Problem = "stale" | "failed";
 
 /**
  * Saves each choice at once. The page shows the choice straight away; saves
@@ -72,7 +71,7 @@ function useSaved<T>(saved: T, body: (value: T, expected: T) => object) {
     setValue(next);
     if (!running.current) void run();
   }
-  return { value, latest: () => wanted.current, state, setState, choose };
+  return { value, latest: () => wanted.current, state, choose };
 }
 
 function SaveState({ state }: { state: string }) {
@@ -82,7 +81,6 @@ function SaveState({ state }: { state: string }) {
     saved: t.saved,
     stale: t.stale,
     failed: t.failed,
-    atLeastOne: t.atLeastOne,
   };
   const problem = state in messages && state !== "saving" && state !== "saved";
   return (
@@ -92,51 +90,6 @@ function SaveState({ state }: { state: string }) {
     >
       {messages[state] ?? ""}
     </p>
-  );
-}
-
-export function SchedulePicker({
-  saved,
-  options,
-}: {
-  saved: string[];
-  options: { value: string; label: string }[];
-}) {
-  const t = useT().account.tutor;
-  const { value, latest, state, setState, choose } = useSaved(
-    saved,
-    (slots, expected) => ({ slots, expected }),
-  );
-  function toggle(slot: string) {
-    const current = latest();
-    const next = options
-      .map((option) => option.value)
-      .filter((item) =>
-        item === slot ? !current.includes(item) : current.includes(item),
-      );
-    if (next.length) choose(next);
-    else setState("atLeastOne");
-  }
-  return (
-    <>
-      <div className={styles.chips} role="group" aria-label={t.schedule}>
-        {options.map((option) => {
-          const on = value.includes(option.value);
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(option.value)}
-            >
-              {on && <CircleCheck size={17} aria-hidden="true" />}
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-      <SaveState state={state} />
-    </>
   );
 }
 

@@ -7,6 +7,7 @@ import { moneyText, optionLabels } from "@/features/admin/i18n/format";
 import { adminMessages } from "@/features/admin/i18n/messages";
 import { relativeTime } from "@/features/admin/i18n/relative-time";
 import { getAdminLocale } from "@/features/admin/i18n/server";
+import { HoursCard } from "@/features/classes/components/hours-card";
 import { formatDateTime } from "@/shared/lib/format";
 import { labelOf } from "@/shared/lib/options";
 
@@ -178,6 +179,15 @@ export async function LearnerPortal({
                 )}
               </Card>
             </>
+          )}
+          {needs && (
+            <HoursCard
+              role="learner"
+              className={styles.card}
+              buttonClass={styles.button}
+              saved={portal.hours}
+              registered={slotsText(needs.slots, labels)}
+            />
           )}
           {needs && (
             <Card title={t.needs}>

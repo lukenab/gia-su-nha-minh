@@ -56,8 +56,6 @@ const vi = {
     empty: "Chưa có người học nào",
     emptyHelp: "Gia Sư Nhà Mình sẽ liên hệ khi có yêu cầu phù hợp.",
     contactLocked: "Thông tin liên hệ sẽ hiện khi lớp được xác nhận.",
-    schedule: "Lịch dạy",
-    scheduleHelp: "Chọn các khung giờ bạn có thể dạy.",
     profile: "Hồ sơ giảng dạy",
     profileHelp:
       "Để thay đổi các mục này, vui lòng liên hệ hỗ trợ vì hồ sơ cần được xem lại.",
@@ -68,7 +66,6 @@ const vi = {
     missing: "Không tìm thấy hồ sơ của bạn. Vui lòng liên hệ hỗ trợ.",
     saving: "Đang lưu...",
     saved: "Đã lưu.",
-    atLeastOne: "Vui lòng giữ ít nhất một khung giờ.",
     stale: "Thông tin vừa được cập nhật ở nơi khác. Vui lòng kiểm tra lại.",
     failed: "Chưa lưu được thay đổi. Vui lòng thử lại.",
   },
@@ -131,8 +128,6 @@ const en: typeof vi = {
     empty: "No learners yet",
     emptyHelp: "Gia Sư Nhà Mình will contact you when a request suits you.",
     contactLocked: "Contact details appear once the class is confirmed.",
-    schedule: "Schedule",
-    scheduleHelp: "Choose the times you can teach.",
     profile: "Teaching profile",
     profileHelp:
       "To change these, contact support, because the profile must be reviewed again.",
@@ -143,7 +138,6 @@ const en: typeof vi = {
     missing: "Your profile was not found. Please contact support.",
     saving: "Saving...",
     saved: "Saved.",
-    atLeastOne: "Keep at least one time.",
     stale: "This was changed elsewhere. Please check it again.",
     failed: "Could not save the change. Please try again.",
   },
