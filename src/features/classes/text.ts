@@ -16,7 +16,7 @@ import {
 
 type Messages = AdminMessages["classes"];
 
-const span = (at: number, minutes: number) =>
+export const span = (at: number, minutes: number) =>
   `${timeOf(at)}–${timeOf(at + minutes * 60_000)}`;
 
 /** "Thứ 6, 08/01/2027" */
@@ -26,6 +26,17 @@ export const dayText = (at: number, t: Messages) =>
 /** "Thứ 6, 08/01/2027 · 19:45–21:15" */
 export const lessonText = (at: number, minutes: number, t: Messages) =>
   `${dayText(at, t)} · ${span(at, minutes)}`;
+
+/** "08/01" */
+export const shortDate = (at: number) => formatDate(at).slice(0, 5);
+
+/** "Thứ 6, 08/01" */
+export const shortDay = (at: number, t: Messages) =>
+  `${t.weekdays[weekdayOf(dayOf(at))]}, ${shortDate(at)}`;
+
+/** "Thứ 6, 08/01 · 19:45" */
+export const shortTime = (at: number, t: Messages) =>
+  `${shortDay(at, t)} · ${timeOf(at)}`;
 
 /** "Thứ 3, Thứ 6 · 18:00–19:30", or each day with its own hour. */
 export function scheduleText(

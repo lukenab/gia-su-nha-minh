@@ -142,6 +142,52 @@ export function findClash(
   return travel;
 }
 
+/** How far ahead another time is looked for, and how many are offered. */
+const NEAR_DAYS = 28;
+const NEAR_TIMES = 3;
+
+/**
+ * The closest times to `wanted` that suit both people, in order of time. A
+ * learner who has not chosen hours does not limit them.
+ */
+export function nearestTimes({
+  busy,
+  tutorHours,
+  learnerHours,
+  holidays,
+  minutes,
+  online,
+  wanted,
+  now,
+}: {
+  busy: readonly BusyLesson[];
+  tutorHours: readonly string[];
+  learnerHours: readonly string[];
+  holidays: readonly Holiday[];
+  minutes: number;
+  online: boolean;
+  wanted: number;
+  now: number;
+}): number[] {
+  const slots = tutorHours
+    .filter((key) => !learnerHours.length || learnerHours.includes(key))
+    .map(slotOfKey);
+  const found: number[] = [];
+  for (let i = 0; i < NEAR_DAYS; i++) {
+    const day = addDays(dayOf(now), i);
+    if (holidayOn(day, holidays)) continue;
+    for (const slot of slots) {
+      if (slot.weekday !== weekdayOf(day)) continue;
+      const at = lessonAt(day, slot.time);
+      if (at > now && !findClash(busy, at, minutes, online)) found.push(at);
+    }
+  }
+  return found
+    .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))
+    .slice(0, NEAR_TIMES)
+    .sort((a, b) => a - b);
+}
+
 /** Start times of the next `count` lessons, holidays left out. */
 export function lessonSeries(
   slots: readonly Slot[],

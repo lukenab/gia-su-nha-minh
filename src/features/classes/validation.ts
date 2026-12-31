@@ -75,6 +75,105 @@ export const endClassSchema = z.object({
   reason: z.string().trim().min(1).max(120),
 });
 
+/* ------------------------------ teaching ------------------------------ */
+
+/** With the lessons a tutor adds later. */
+export const MAX_ALL_LESSONS = 120;
+export const MAX_UNITS = 30;
+export const MAX_TESTS = 30;
+export const MAX_REMARKS = 300;
+export const MAX_MATERIALS = 10;
+export const MAX_MATERIAL_LENGTH = 300;
+/** Attendance a tutor can record; cancelling a lesson is a separate step. */
+export const MARKS = ["present", "late", "excused", "absent"] as const;
+
+const text = (max: number) => z.string().trim().max(max);
+const words = (max: number) => text(max).min(1);
+
+/** What a tutor does in a class. Limits of time and scale depend on it. */
+export const teachingSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("mark"),
+    lesson: id,
+    status: z.enum(MARKS),
+    note: text(120),
+    topic: text(200),
+    remark: text(400).default(""),
+    /** A unit that is finished with this lesson. */
+    finished: id.nullable().default(null),
+  }),
+  z.object({ action: z.literal("agree"), lesson: id }),
+  z.object({ action: z.literal("plan"), lesson: id, plan: words(120) }),
+  z.object({
+    action: z.literal("move"),
+    lesson: id,
+    plan: words(120),
+    day,
+    time,
+    why: words(120),
+  }),
+  z.object({
+    action: z.literal("cancel"),
+    lesson: id,
+    plan: words(120),
+    why: words(120),
+  }),
+  z.object({
+    action: z.literal("add"),
+    day,
+    time,
+    plan: text(120).default(""),
+    /** The missed lesson it makes up for. */
+    makeupFor: id.nullable().default(null),
+  }),
+  z
+    .object({
+      action: z.literal("unit"),
+      unit: id.nullable(),
+      name: words(80),
+      goal: words(200),
+      from: z.number().int().min(1).max(MAX_ALL_LESSONS),
+      to: z.number().int().min(1).max(MAX_ALL_LESSONS),
+      materials: z.array(words(MAX_MATERIAL_LENGTH)).max(MAX_MATERIALS),
+      done: z.boolean(),
+    })
+    .refine(({ from, to }) => from <= to),
+  z.object({ action: z.literal("removeUnit"), unit: id }),
+  z.object({
+    action: z.literal("shiftUnit"),
+    unit: id,
+    by: z.literal([-1, 1]),
+  }),
+  z.object({
+    action: z.literal("test"),
+    test: id.nullable(),
+    name: words(60),
+    day: day.refine((value) => value <= todayInVietnam()),
+    scores: z.array(z.number().min(0).max(10).multipleOf(0.5)).length(4),
+  }),
+  z.object({
+    action: z.literal("remark"),
+    good: text(400),
+    improve: words(400),
+    private: z.boolean(),
+  }),
+  z.object({ action: z.literal("place"), place: text(200) }),
+]);
+export type TeachingInput = z.infer<typeof teachingSchema>;
+export const teachingRequestSchema = z.object({
+  /** The version of the class the page showed. */
+  revision: z.number().int().min(0),
+  input: teachingSchema,
+});
+
+/** Asks whether a time is free, before moving or adding a lesson. */
+export const timeCheckSchema = z.object({
+  /** The lesson that moves; it does not clash with itself. */
+  lesson: id.nullable(),
+  day,
+  time,
+});
+
 export const holidaySchema = z
   .object({ name: z.string().trim().min(1).max(60), from: day, to: day })
   .refine(

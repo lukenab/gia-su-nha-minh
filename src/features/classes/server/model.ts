@@ -8,6 +8,42 @@ const lesson = new Schema({
   at: { type: Date, required: true },
   status: { type: String, enum: lessonStatuses, default: "" },
   topic: { type: String, default: "" },
+  plan: { type: String, default: "" },
+  why: { type: String, default: "" },
+  note: { type: String, default: "" },
+  movedFrom: { type: Date, default: null },
+  makeupFor: { type: Date, default: null },
+  /** The learner's request to be excused, and whether the tutor agreed. */
+  leave: { type: String, default: "" },
+  leaveAgreed: { type: Boolean, default: false },
+  /** What the learner says is wrong with the attendance. */
+  report: { type: String, default: "" },
+});
+
+/** One part of the syllabus; `from` and `to` are lesson numbers. */
+const unit = new Schema({
+  name: { type: String, required: true },
+  goal: { type: String, required: true },
+  from: { type: Number, required: true },
+  to: { type: Number, required: true },
+  materials: { type: [String], default: [] },
+  done: { type: Boolean, default: false },
+});
+
+const testResult = new Schema({
+  name: { type: String, required: true },
+  /** yyyy-mm-dd in Vietnam. */
+  day: { type: String, required: true },
+  /** Listening, reading, writing, speaking. */
+  scores: { type: [Number], required: true },
+});
+
+const remark = new Schema({
+  at: { type: Date, required: true },
+  good: { type: String, default: "" },
+  improve: { type: String, required: true },
+  /** Only for the team: the learner never sees it. */
+  private: { type: Boolean, default: false },
 });
 
 const historyEntry = new Schema(
@@ -26,6 +62,14 @@ export type LessonRow = {
   at: Date;
   status?: string | null;
   topic?: string | null;
+  plan?: string | null;
+  why?: string | null;
+  note?: string | null;
+  movedFrom?: Date | null;
+  makeupFor?: Date | null;
+  leave?: string | null;
+  leaveAgreed?: boolean | null;
+  report?: string | null;
 };
 
 /*
@@ -52,6 +96,9 @@ const classSchema = new Schema(
     /** Scores are out of 9 for IELTS, as in the test, otherwise out of 10. */
     scale: { type: Number, enum: [9, 10], required: true },
     lessons: { type: [lesson], required: true },
+    units: { type: [unit], default: [] },
+    tests: { type: [testResult], default: [] },
+    remarks: { type: [remark], default: [] },
     endedAt: { type: Date, default: null },
     endReason: { type: String, default: "" },
     revision: { type: Number, default: 0 },
