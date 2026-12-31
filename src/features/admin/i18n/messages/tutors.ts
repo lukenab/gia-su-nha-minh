@@ -92,15 +92,18 @@ const vi = {
     summary: (date: string, by: string) => `Đã xác minh ngày ${date} bởi ${by}`,
     done: "đã xác minh",
     notDone: "chưa xác minh",
-    verified: "đã xác minh",
-    progress: "Tiến độ xác minh",
     record: "Ghi nhận",
-    edit: "Chỉnh sửa",
+    edit: "Sửa",
     date: "Ngày kiểm tra",
     what: "Nội dung đã kiểm tra",
     placeholder:
       "Ví dụ: đã xem giấy tờ, xác nhận qua điện thoại, xem chứng chỉ gốc",
     remove: "Xóa ghi nhận",
+    removeTitle: "Xóa ghi nhận này?",
+    removeText: "Bước này trở về trạng thái chưa xác minh.",
+    recordTitle: (step: string) => `Ghi nhận xác minh ${step}`,
+    saved: "Đã lưu ghi nhận xác minh.",
+    removed: "Đã xóa ghi nhận xác minh.",
     lockedNew: "Bắt đầu xem xét để ghi nhận các bước này.",
     locked: "Đã khóa. Mở lại xem xét để thay đổi các ghi nhận này.",
   },
@@ -132,6 +135,12 @@ const vi = {
     failed: "Chưa lưu được. Vui lòng thử lại.",
   },
   detail: {
+    tabsLabel: "Nội dung hồ sơ",
+    tabs: { profile: "Hồ sơ", review: "Xác minh", activity: "Hoạt động" },
+    waiting: (count: number) => `${count} đề nghị sửa đang chờ trả lời`,
+    handling: "Xử lý",
+    account: "Tài khoản",
+    code: "Mã hồ sơ",
     submitted: "Gửi hồ sơ",
     reopen: "Mở lại xem xét",
     help: {
@@ -141,17 +150,17 @@ const vi = {
     },
     intro: {
       title: "Giới thiệu",
-      description:
-        "Do gia sư tự viết. Chỉ dùng nội bộ, chỉ gửi cho người học khi nhóm giới thiệu gia sư này.",
       photo: (name: string) => `Ảnh hồ sơ của ${name}`,
-      noPhoto: "Chưa có ảnh",
       missing:
         "Chưa có nội dung. Có thể xin lời giới thiệu ngắn và ảnh trong lần liên hệ đầu tiên.",
     },
     teaching: {
-      title: "Hồ sơ giảng dạy",
-      description: "Do gia sư tự khai, chưa được xác minh cho đến khi xem xét.",
+      title: "Giảng dạy",
+      learning: "Học vấn và chứng chỉ",
       education: "Học vấn",
+      major: "Chuyên ngành",
+      school: "Trường",
+      verified: "Đã xác minh",
       certificates: "Chứng chỉ",
       areas: "Nội dung dạy",
       levels: "Trình độ người học",
@@ -165,16 +174,12 @@ const vi = {
     privacy:
       "Không chia sẻ thông tin liên hệ của gia sư ra ngoài nhóm khi chưa được đồng ý.",
     connections: {
-      title: "Yêu cầu liên quan",
-      description: "Các yêu cầu mà gia sư này đã được xem xét hoặc giới thiệu.",
-      learner: "Người học",
-      status: "Trạng thái",
+      title: "Kết nối với người học",
       updated: "Cập nhật",
-      emptyTitle: "Chưa có yêu cầu liên quan",
+      emptyTitle: "Chưa có kết nối nào",
       emptyBody:
-        "Yêu cầu xuất hiện tại đây sau khi hồ sơ được duyệt và gia sư được chọn cho người học.",
+        "Kết nối xuất hiện tại đây sau khi hồ sơ được duyệt và gia sư được chọn cho người học.",
     },
-    status: "Trạng thái",
     accepting: "Nhận người học",
     verification: "Xác minh",
     activity: {
@@ -272,8 +277,6 @@ const en: typeof vi = {
     summary: (date, by) => `Reviewed on ${date} by ${by}`,
     done: "reviewed",
     notDone: "not reviewed",
-    verified: "verified",
-    progress: "Review progress",
     record: "Record",
     edit: "Edit",
     date: "Review date",
@@ -281,6 +284,11 @@ const en: typeof vi = {
     placeholder:
       "e.g. checked documents, confirmed by phone, saw the original certificate",
     remove: "Remove record",
+    removeTitle: "Remove this record?",
+    removeText: "The step goes back to not verified.",
+    recordTitle: (step) => `Record the ${step} review`,
+    saved: "Review record saved.",
+    removed: "Review record removed.",
     lockedNew: "Start the review to record these steps.",
     locked: "Locked. Reopen the review to change these records.",
   },
@@ -312,6 +320,13 @@ const en: typeof vi = {
     failed: "Could not save. Please try again.",
   },
   detail: {
+    tabsLabel: "Parts of the profile",
+    tabs: { profile: "Profile", review: "Review", activity: "Activity" },
+    waiting: (count) =>
+      `${count} requested ${count === 1 ? "change waits" : "changes wait"} for an answer`,
+    handling: "Handling",
+    account: "Account",
+    code: "Profile code",
     submitted: "Submitted",
     reopen: "Reopen review",
     help: {
@@ -321,17 +336,17 @@ const en: typeof vi = {
     },
     intro: {
       title: "Introduction",
-      description:
-        "Written by the tutor. Internal only; shared with a learner only when the team introduces this tutor.",
       photo: (name) => `Profile photo of ${name}`,
-      noPhoto: "No photo yet",
       missing:
         "Not provided yet. Ask for a short introduction and a photo on the first call.",
     },
     teaching: {
-      title: "Teaching profile",
-      description: "Self-reported by the tutor; not verified until reviewed.",
+      title: "Teaching",
+      learning: "Education and certificates",
       education: "Education",
+      major: "Major",
+      school: "School",
+      verified: "Verified",
       certificates: "Certificates",
       areas: "Teaches",
       levels: "Learner levels",
@@ -345,17 +360,12 @@ const en: typeof vi = {
     privacy:
       "Do not share the tutor’s contact details outside the team without proper consent.",
     connections: {
-      title: "Related requests",
-      description:
-        "Learner requests where this tutor was reviewed or introduced.",
-      learner: "Learner",
-      status: "Status",
+      title: "Connections with learners",
       updated: "Updated",
-      emptyTitle: "No related requests",
+      emptyTitle: "No connections yet",
       emptyBody:
         "A tutor appears here once the profile is approved and is chosen from a learner request.",
     },
-    status: "Status",
     accepting: "Taking learners",
     verification: "Review",
     activity: {

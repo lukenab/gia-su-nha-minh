@@ -1,20 +1,22 @@
+import type { ReactNode } from "react";
+
+import { ArrowLeft, Phone, UserRound } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getAccess } from "@/features/accounts/server/access";
 import { requireAdminPage } from "@/features/admin-auth/server/guard";
 import { AccountAccessPanel } from "@/features/admin/components/account-access";
+import { RecordCrumbs } from "@/features/admin/components/breadcrumb";
 import {
   AvailabilitySelect,
   CopyButton,
+  CopyCode,
   StatusActions,
 } from "@/features/admin/components/detail-controls";
 import {
   Activity,
-  DetailHeader,
-  DetailLayout,
-  Fields,
-  MoreDetails,
   Muted,
   Panel,
   Properties,
@@ -22,15 +24,16 @@ import {
   detailStyles as detail,
   type ActivityItem,
 } from "@/features/admin/components/detail-view";
+import { MailIcon } from "@/features/admin/components/icons";
 import {
   Ago,
   ListEmpty,
-  PrimaryCell,
-  listStyles as list,
   renderTime,
 } from "@/features/admin/components/list-view";
 import { NoteForm } from "@/features/admin/components/note-form";
+import { RecordTabs } from "@/features/admin/components/record-tabs";
 import { TutorEditRequests } from "@/features/admin/components/tutor-edit-requests";
+import styles from "@/features/admin/components/tutor-profile.module.css";
 import {
   TutorReviewForm,
   type ReviewView,
@@ -65,8 +68,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const joined = (labels: Record<string, string>, values?: string[]) =>
-  (values ?? []).map((value) => labelOf(labels, value)).join(", ");
+/** Orange waits for the team, green can be introduced. */
+const PILLS: Record<string, string | undefined> = {
+  NEW: detail.pillWarn,
+  REVIEWING: detail.pillWarn,
+  ELIGIBLE: detail.pillGood,
+};
+
+const named = (labels: Record<string, string>, values?: string[]) =>
+  (values ?? []).map((value) => labelOf(labels, value));
 
 const isStatus = (value?: string) =>
   (tutorStatuses as readonly string[]).includes(value ?? "");
@@ -193,19 +203,260 @@ export default async function TutorApplicationDetailPage({
       : []),
   ];
 
+  const teaching = t.detail.teaching;
+  const certificates = item.certificateList?.length
+    ? item.certificateList.map((cert) =>
+        [
+          cert.type === "other"
+            ? cert.name
+            : labelOf(labels.certificate, cert.type),
+          cert.score,
+          cert.year ? `(${cert.year})` : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      )
+    : [item.certificates ?? ""].filter(Boolean);
+  const requests = item.editRequests ?? [];
+  const showAccess = status === "ELIGIBLE" || access.state !== "none";
+
+  const profileTab = (
+    <>
+      <Section title={t.detail.intro.title}>
+        <p className={styles.intro}>
+          {item.experienceNote || t.detail.intro.missing}
+        </p>
+      </Section>
+      <Section title={teaching.title}>
+        <Facts
+          items={[
+            {
+              label: teaching.areas,
+              value: (
+                <Chips
+                  values={named(labels.teachingArea, item.teachingAreas)}
+                />
+              ),
+            },
+            {
+              label: teaching.levels,
+              value: (
+                <Chips values={named(labels.tutorLevel, item.learnerLevels)} />
+              ),
+            },
+            ...(item.otherTeachingArea
+              ? [{ label: teaching.other, value: item.otherTeachingArea }]
+              : []),
+            {
+              label: teaching.format,
+              value: labelOf(labels.format, item.format),
+            },
+            {
+              label: teaching.fee,
+              value: moneyText(item.expectedFee, locale) ?? t.negotiable,
+            },
+            {
+              label: teaching.experience,
+              value: labelOf(labels.experience, item.experience),
+            },
+            {
+              label: teaching.slots,
+              value: named(labels.slot, item.availabilitySlots).join(", "),
+            },
+            ...(item.area ? [{ label: teaching.place, value: item.area }] : []),
+          ]}
+        />
+      </Section>
+      <Section
+        title={teaching.learning}
+        action={
+          item.reviews?.certificates?.reviewed && (
+            <span className={`${detail.pill} ${detail.pillGood}`}>
+              {teaching.verified}
+            </span>
+          )
+        }
+      >
+        <Facts
+          items={[
+            {
+              label: teaching.education,
+              value: item.education
+                ? labelOf(labels.education, item.education)
+                : "",
+            },
+            { label: teaching.major, value: item.major },
+            { label: teaching.school, value: item.school },
+            {
+              label: teaching.certificates,
+              value: certificates.join("; "),
+            },
+          ]}
+        />
+      </Section>
+      <Section title={records.contact.title}>
+        <Facts
+          items={[
+            {
+              label: records.contact.channel,
+              value: labelOf(labels.channel, item.preferredChannel),
+            },
+            {
+              label: records.contact.consent,
+              value: formatDateTime(item.consentAt),
+            },
+            {
+              label: t.detail.code,
+              value: (
+                <span className={detail.inlineValue}>
+                  {item.referenceCode}
+                  <CopyCode value={item.referenceCode} />
+                </span>
+              ),
+            },
+          ]}
+        />
+        <p className={detail.note}>{t.detail.privacy}</p>
+      </Section>
+    </>
+  );
+
+  const reviewTab = (
+    <>
+      <Section title={t.review.title}>
+        <TutorReviewForm
+          endpoint={`/api/admin/tutors/${id}/review`}
+          tutor={item.fullName}
+          views={views}
+          today={todayInVietnam()}
+          editable={status === "REVIEWING"}
+          lockedReason={status === "NEW" ? t.review.lockedNew : t.review.locked}
+        />
+      </Section>
+      <TutorEditRequests
+        id={id}
+        requests={requests.map((request) => ({
+          id: String(request._id),
+          field: request.field,
+          text: request.text,
+          at: new Date(request.at).toISOString(),
+        }))}
+        profile={{
+          areas: item.teachingAreas,
+          other: item.otherTeachingArea ?? "",
+          levels: item.learnerLevels,
+          experience: item.experience,
+          education: item.education ?? "",
+          school: item.school ?? "",
+          major: item.major ?? "",
+        }}
+      />
+    </>
+  );
+
+  const activityTab = (
+    <>
+      <Section title={t.detail.connections.title}>
+        {connections.length ? (
+          <ul className={styles.rows}>
+            {connections.map((connection) => (
+              <li key={String(connection._id)}>
+                <div className={styles.rowCopy}>
+                  <h3>
+                    <Link href={`/admin/connections/${String(connection._id)}`}>
+                      {connection.otherName}
+                    </Link>
+                  </h3>
+                  <p>
+                    {t.detail.connections.updated}{" "}
+                    <Ago
+                      value={connection.statusUpdatedAt}
+                      now={now}
+                      locale={locale}
+                    />
+                  </p>
+                </div>
+                <StatusBadge
+                  kind="connection"
+                  locale={locale}
+                  status={connection.status}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ListEmpty title={t.detail.connections.emptyTitle}>
+            {t.detail.connections.emptyBody}
+          </ListEmpty>
+        )}
+      </Section>
+      <Activity items={activity} now={now} locale={locale} />
+    </>
+  );
+
   return (
     <>
-      <DetailHeader
-        back={{ href: "/admin/tutors", label: shell.pages.tutors.title }}
-        title={item.fullName}
-        code={item.referenceCode}
-        meta={
-          <>
-            {t.detail.submitted}{" "}
-            <Ago value={item.createdAt} now={now} locale={locale} />
-          </>
-        }
-        actions={
+      <RecordCrumbs
+        parent={{ href: "/admin/tutors", label: shell.pages.tutors.title }}
+        label={item.fullName}
+      />
+      {/* Phones: the header has no room for the full breadcrumb. */}
+      <Link className={detail.back} href="/admin/tutors">
+        <ArrowLeft size={14} aria-hidden="true" />
+        {shell.pages.tutors.title}
+      </Link>
+      <header className={styles.profile}>
+        {item.hasPhoto ? (
+          // Served by an admin-only route with the session cookie,
+          // so it is not passed through the image optimiser.
+          <Image
+            unoptimized
+            className={styles.photo}
+            src={`/api/admin/tutors/${id}/photo`}
+            alt={t.detail.intro.photo(item.fullName)}
+            width={84}
+            height={84}
+          />
+        ) : (
+          <span className={styles.photo}>
+            <UserRound size={36} strokeWidth={1.6} aria-hidden="true" />
+          </span>
+        )}
+        <div className={styles.copy}>
+          <div className={styles.name}>
+            <h1>{item.fullName}</h1>
+            <span className={`${detail.pill} ${PILLS[status] ?? ""}`}>
+              {statusLabel("tutor", status, statuses)}
+            </span>
+          </div>
+          {item.headline && <p className={styles.headline}>{item.headline}</p>}
+          <ul className={styles.reach}>
+            {item.phone && (
+              <li>
+                <Phone size={16} strokeWidth={1.7} aria-hidden="true" />
+                <a href={`tel:${item.phone.replace(/[^\d+]/g, "")}`}>
+                  {item.phone}
+                </a>
+                {item.phoneHasZalo && <Muted>Zalo</Muted>}
+                <CopyButton
+                  value={item.phone}
+                  label={records.contact.copyPhone}
+                />
+              </li>
+            )}
+            {item.email && (
+              <li>
+                <MailIcon size={16} />
+                <a href={`mailto:${item.email}`}>{item.email}</a>
+                <CopyButton
+                  value={item.email}
+                  label={records.contact.copyEmail}
+                />
+              </li>
+            )}
+          </ul>
+        </div>
+        <div className={styles.actions}>
           <StatusActions
             kind="tutor"
             endpoint={`/api/admin/tutors/${id}/status`}
@@ -218,260 +469,37 @@ export default async function TutorApplicationDetailPage({
             }}
             reopenLabel={status === "NEW" ? undefined : t.detail.reopen}
           />
-        }
-      />
+        </div>
+      </header>
 
-      <DetailLayout
-        locale={locale}
-        main={
-          <>
-            <TutorEditRequests
-              id={id}
-              requests={(item.editRequests ?? []).map((request) => ({
-                id: String(request._id),
-                field: request.field,
-                text: request.text,
-                at: new Date(request.at).toISOString(),
-              }))}
-              profile={{
-                areas: item.teachingAreas,
-                other: item.otherTeachingArea ?? "",
-                levels: item.learnerLevels,
-                experience: item.experience,
-                education: item.education ?? "",
-                school: item.school ?? "",
-                major: item.major ?? "",
-              }}
-            />
-            <Section title={t.review.title} description={t.review.description}>
-              <TutorReviewForm
-                endpoint={`/api/admin/tutors/${id}/review`}
-                views={views}
-                today={todayInVietnam()}
-                editable={status === "REVIEWING"}
-                lockedReason={
-                  status === "NEW" ? t.review.lockedNew : t.review.locked
-                }
-              />
-            </Section>
-
-            <Section
-              title={t.detail.intro.title}
-              description={t.detail.intro.description}
-            >
-              <div className={detail.intro}>
-                {item.hasPhoto ? (
-                  // Served by an admin-only route with the session cookie,
-                  // so it is not passed through the image optimiser.
-                  <Image
-                    unoptimized
-                    className={detail.introPhoto}
-                    src={`/api/admin/tutors/${id}/photo`}
-                    alt={t.detail.intro.photo(item.fullName)}
-                    width={112}
-                    height={112}
-                  />
-                ) : (
-                  <span className={detail.introPhotoEmpty}>
-                    {t.detail.intro.noPhoto}
-                  </span>
-                )}
-                <div className={detail.introCopy}>
-                  {item.headline && <strong>{item.headline}</strong>}
-                  <p>{item.experienceNote || t.detail.intro.missing}</p>
-                </div>
-              </div>
-            </Section>
-
-            <Section
-              title={t.detail.teaching.title}
-              description={t.detail.teaching.description}
-            >
-              <Fields
-                items={[
-                  {
-                    label: t.detail.teaching.education,
-                    value: [
-                      item.education
-                        ? labelOf(labels.education, item.education)
-                        : "",
-                      item.major,
-                      item.school,
-                    ]
-                      .filter(Boolean)
-                      .join(" · "),
-                  },
-                  {
-                    label: t.detail.teaching.certificates,
-                    value: item.certificateList?.length
-                      ? item.certificateList
-                          .map((cert) =>
-                            [
-                              cert.type === "other"
-                                ? cert.name
-                                : labelOf(labels.certificate, cert.type),
-                              cert.score,
-                              cert.year ? `(${cert.year})` : "",
-                            ]
-                              .filter(Boolean)
-                              .join(" "),
-                          )
-                          .join("; ")
-                      : (item.certificates ?? ""),
-                  },
-                  {
-                    label: t.detail.teaching.areas,
-                    value: joined(labels.teachingArea, item.teachingAreas),
-                  },
-                  {
-                    label: t.detail.teaching.levels,
-                    value: joined(labels.tutorLevel, item.learnerLevels),
-                  },
-                  {
-                    label: t.detail.teaching.format,
-                    value: labelOf(labels.format, item.format),
-                  },
-                  {
-                    label: t.detail.teaching.experience,
-                    value: labelOf(labels.experience, item.experience),
-                  },
-                  {
-                    label: t.detail.teaching.fee,
-                    value: moneyText(item.expectedFee, locale) ?? t.negotiable,
-                  },
-                ]}
-              />
-              <MoreDetails locale={locale}>
-                <Fields
-                  items={[
-                    ...(item.otherTeachingArea
-                      ? [
-                          {
-                            label: t.detail.teaching.other,
-                            value: item.otherTeachingArea,
-                          },
-                        ]
-                      : []),
-                    { label: t.detail.teaching.place, value: item.area ?? "" },
-                    {
-                      label: t.detail.teaching.slots,
-                      value: joined(labels.slot, item.availabilitySlots),
-                    },
-                  ]}
-                />
-              </MoreDetails>
-            </Section>
-
-            <Section title={records.contact.title}>
-              <Fields
-                items={[
-                  {
-                    label: records.contact.email,
-                    value: item.email ? (
-                      <span className={detail.inlineValue}>
-                        {item.email}
-                        <CopyButton
-                          value={item.email}
-                          label={records.contact.copyEmail}
-                        />
-                      </span>
-                    ) : (
-                      ""
-                    ),
-                  },
-                  {
-                    label: records.contact.phone,
-                    value: item.phone ? (
-                      <span className={detail.inlineValue}>
-                        {item.phone}
-                        {item.phoneHasZalo && <Muted> · Zalo</Muted>}
-                        <CopyButton
-                          value={item.phone}
-                          label={records.contact.copyPhone}
-                        />
-                      </span>
-                    ) : (
-                      ""
-                    ),
-                  },
-                  {
-                    label: records.contact.channel,
-                    value: labelOf(labels.channel, item.preferredChannel),
-                  },
-                  {
-                    label: records.contact.consent,
-                    value: formatDateTime(item.consentAt),
-                  },
-                ]}
-              />
-              <p className={detail.note}>{t.detail.privacy}</p>
-            </Section>
-
-            <Section
-              title={t.detail.connections.title}
-              description={t.detail.connections.description}
-            >
-              {connections.length ? (
-                <div className={list.tableWrap}>
-                  <table className={`${list.table} ${list.compact}`}>
-                    <thead>
-                      <tr>
-                        <th scope="col">{t.detail.connections.learner}</th>
-                        <th scope="col">{t.detail.connections.status}</th>
-                        <th scope="col" className={list.end}>
-                          {t.detail.connections.updated}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {connections.map((connection) => (
-                        <tr key={String(connection._id)}>
-                          <td>
-                            <PrimaryCell
-                              href={`/admin/connections/${String(connection._id)}`}
-                              title={connection.otherName}
-                            />
-                          </td>
-                          <td>
-                            <StatusBadge
-                              kind="connection"
-                              locale={locale}
-                              status={connection.status}
-                            />
-                          </td>
-                          <td className={list.end}>
-                            <Ago
-                              value={connection.statusUpdatedAt}
-                              now={now}
-                              locale={locale}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <ListEmpty title={t.detail.connections.emptyTitle}>
-                  {t.detail.connections.emptyBody}
-                </ListEmpty>
-              )}
-            </Section>
-
-            <Activity items={activity} now={now} locale={locale} />
-          </>
-        }
+      <RecordTabs
+        label={t.detail.tabsLabel}
+        tabs={[
+          {
+            key: "profile",
+            label: t.detail.tabs.profile,
+            content: profileTab,
+          },
+          {
+            key: "review",
+            label: t.detail.tabs.review,
+            state: `${reviewChecks.length - missing.length}/${reviewChecks.length}`,
+            waiting: requests.length
+              ? t.detail.waiting(requests.length)
+              : undefined,
+            content: reviewTab,
+          },
+          {
+            key: "activity",
+            label: t.detail.tabs.activity,
+            content: activityTab,
+          },
+        ]}
         aside={
-          <>
+          <aside className={styles.aside} aria-label={t.detail.handling}>
             <Properties
-              locale={locale}
+              title={t.detail.handling}
               items={[
-                {
-                  label: t.detail.status,
-                  value: (
-                    <StatusBadge kind="tutor" status={status} locale={locale} />
-                  ),
-                },
                 {
                   label: t.detail.accepting,
                   value: <AvailabilitySelect id={id} current={accepting} />,
@@ -480,9 +508,18 @@ export default async function TutorApplicationDetailPage({
                   label: t.detail.verification,
                   value: t.reviewed(reviewChecks.length - missing.length),
                 },
+                // Its own panel says more once there is something to do.
+                ...(showAccess
+                  ? []
+                  : [
+                      {
+                        label: t.detail.account,
+                        value: records.access.states.none,
+                      },
+                    ]),
               ]}
             />
-            {(status === "ELIGIBLE" || access.state !== "none") && (
+            {showAccess && (
               <Panel title={records.access.tutor}>
                 <AccountAccessPanel
                   endpoint={`/api/admin/tutors/${id}/account`}
@@ -508,9 +545,33 @@ export default async function TutorApplicationDetailPage({
                 }
               />
             </Panel>
-          </>
+          </aside>
         }
       />
     </>
+  );
+}
+
+function Facts({ items }: { items: { label: string; value?: ReactNode }[] }) {
+  return (
+    <dl className={styles.facts}>
+      {items.map(({ label, value }) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value || <Muted>—</Muted>}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Chips({ values }: { values: string[] }) {
+  if (!values.length) return <Muted>—</Muted>;
+  return (
+    <ul className={styles.chips}>
+      {values.map((value) => (
+        <li key={value}>{value}</li>
+      ))}
+    </ul>
   );
 }

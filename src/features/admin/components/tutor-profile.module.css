@@ -1,0 +1,323 @@
+/*
+ * The page of one tutor: a card that names the person, three tabs, and what
+ * the team decides in a column beside them.
+ */
+
+/* ------------------------------ profile card ------------------------------ */
+
+.profile {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.photo {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  object-fit: cover;
+}
+.copy {
+  min-width: 0;
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.name h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.headline {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: var(--text-md);
+  list-style: none;
+}
+.reach li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.reach svg {
+  flex: none;
+  color: var(--muted);
+}
+.reach a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reach a:hover {
+  text-decoration: underline;
+}
+@media (pointer: coarse) {
+  .reach a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .reach button {
+    width: 44px;
+    height: 44px;
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .profile {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    padding: 16px;
+  }
+  .photo {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+  }
+  /* Under the photo as well, so an email fits on one line. */
+  .reach {
+    display: grid;
+    margin-left: -78px;
+  }
+  .actions {
+    grid-column: 1 / -1;
+  }
+  .actions > button:first-child {
+    flex: 1;
+  }
+}
+
+/* ---------------------------------- tabs ---------------------------------- */
+
+.tabs {
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--neutral-soft);
+}
+.tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs button:hover {
+  color: var(--ink);
+}
+.tabs [aria-selected="true"] {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow);
+  color: var(--ink);
+  font-weight: 600;
+}
+.tabState {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.waiting {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  margin-left: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .tabs button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 640px) {
+  .tabs {
+    display: flex;
+  }
+  .tabs button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+  }
+}
+
+/* --------------------------------- columns -------------------------------- */
+
+.columns {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.column,
+.aside {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.column > section {
+  margin-bottom: 0;
+}
+@media (min-width: 1100px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+/* ---------------------------------- facts --------------------------------- */
+
+.intro {
+  font-size: var(--text-md);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+  margin: 0;
+  font-size: var(--text-md);
+}
+.facts dt {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chips li {
+  padding: 2px 10px;
+  border-radius: 7px;
+  background: var(--neutral-soft);
+  font-size: var(--text-sm);
+}
+
+/* ---------------------------------- rows ---------------------------------- */
+
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rows > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.rows > li:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+.rows > li:last-child {
+  padding-bottom: 2px;
+}
+.rowCopy {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rowCopy h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+/* The whole row opens the record. */
+.rowCopy h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.rowCopy h3 a:hover {
+  text-decoration: underline;
+}
+.rowCopy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.rowCopy .rowNote {
+  color: var(--ink);
+}
+.step {
+  display: grid;
+  flex: none;
+  align-self: flex-start;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+}
+.stepDone {
+  border-color: var(--good);
+  background: var(--good);
+  color: var(--surface);
+}
