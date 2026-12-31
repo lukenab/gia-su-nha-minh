@@ -27,7 +27,6 @@ import {
   classWarnings,
   heldLessons,
   plannedCount,
-  type LessonStatus,
 } from "../progress.ts";
 import {
   findClash,
@@ -39,7 +38,8 @@ import {
 } from "../timetable.ts";
 import { busyLessons, namesOf, personHours, recordsOfPerson } from "./busy.ts";
 import { upcomingHolidays } from "./holidays.ts";
-import { StudyClass, type LessonRow } from "./model.ts";
+import { StudyClass } from "./model.ts";
+import { roomOf, type RoomRow } from "./room.ts";
 import { statesOf } from "./status.ts";
 
 const fail = (status: number, error: string) =>
@@ -398,10 +398,12 @@ export async function getClass(actor: AdminActor, id: string) {
     phone: of?.phone ?? "",
     email: of?.email ?? "",
   });
+  const room = roomOf(row as unknown as RoomRow, request?.fullName ?? "—");
   return {
     id,
-    /** When this was read, to tell past lessons from coming ones. */
-    readAt: Date.now(),
+    /** The parts the tutor keeps, with private notes; the team only reads. */
+    room,
+    readAt: room.readAt,
     connection: String(row.connection),
     request: String(row.request),
     tutorId: String(row.tutor),
@@ -433,14 +435,5 @@ export async function getClass(actor: AdminActor, id: string) {
       by: entry.by,
       note: entry.note ?? "",
     })),
-    lessons: [...(row.lessons as LessonRow[])]
-      .sort((a, b) => a.at.getTime() - b.at.getTime())
-      .map((lesson, index) => ({
-        id: String(lesson._id),
-        number: index + 1,
-        at: lesson.at.getTime(),
-        status: (lesson.status ?? "") as LessonStatus,
-        topic: lesson.topic ?? "",
-      })),
   };
 }

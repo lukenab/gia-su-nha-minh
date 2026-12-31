@@ -7,7 +7,6 @@ import {
   DetailLayout,
   Panel,
   Properties,
-  Section,
 } from "@/features/admin/components/detail-view";
 import { ErrorNotice } from "@/features/admin/components/ui";
 import { optionLabels } from "@/features/admin/i18n/format";
@@ -19,26 +18,28 @@ import {
   OpenClassButton,
   OpenClassProvider,
 } from "@/features/classes/components/open-class";
-import { LessonTag, WarningTags } from "@/features/classes/components/tags";
+import {
+  LessonsPanel,
+  RemarksPanel,
+  ScoresPanel,
+  SyllabusPanel,
+} from "@/features/classes/components/room-parts";
+import { WarningTags } from "@/features/classes/components/tags";
 import {
   attendanceRate,
   classWarnings,
   heldLessons,
   plannedCount,
 } from "@/features/classes/progress";
+import { isPast } from "@/features/classes/room";
 import { getClass, listWaitingPairs } from "@/features/classes/server/service";
-import { lessonText, scheduleText } from "@/features/classes/text";
 import { isWebLink } from "@/features/classes/validation";
 import { formatDate, formatDateTime } from "@/shared/lib/format";
 import { labelOf } from "@/shared/lib/options";
 
 export const dynamic = "force-dynamic";
 
-/** Lessons shown before "show more". */
-const SHOWN = 5;
-
 type StudyClass = NonNullable<Awaited<ReturnType<typeof getClass>>>;
-type Lesson = StudyClass["lessons"][number];
 
 export default async function ClassPage({
   params,
@@ -63,40 +64,12 @@ export default async function ClassPage({
   if (!item) notFound();
 
   const labels = optionLabels(locale);
-  const { lessons, minutes, learner, tutor, readAt: now } = item;
-  const isPast = (lesson: Lesson) =>
-    lesson.status !== "" || lesson.at + minutes * 60_000 <= now;
-  const upcoming = lessons.filter((lesson) => !isPast(lesson));
-  const past = lessons.filter(isPast).reverse();
+  const { room, minutes, learner, tutor, readAt: now } = item;
+  const { lessons } = room;
+  const left = lessons.filter((lesson) => !isPast(lesson, room)).length;
   const rate = attendanceRate(lessons);
   const online = item.format === "online";
 
-  const rows = (list: Lesson[]) => (
-    <ul className={styles.lessons}>
-      {list.map((lesson) => (
-        <li key={lesson.id}>
-          <b>{d.number(lesson.number)}</b>
-          <span>
-            {lessonText(lesson.at, minutes, t)}
-            {lesson.topic && <span className={styles.sub}>{lesson.topic}</span>}
-          </span>
-          {isPast(lesson) && <LessonTag status={lesson.status} t={t} />}
-        </li>
-      ))}
-    </ul>
-  );
-  const group = (title: string, list: Lesson[]) => (
-    <div className={styles.group}>
-      <h3>{title}</h3>
-      {rows(list.slice(0, SHOWN))}
-      {list.length > SHOWN && (
-        <details className={styles.more}>
-          <summary>{d.more(list.length - SHOWN)}</summary>
-          {rows(list.slice(SHOWN))}
-        </details>
-      )}
-    </div>
-  );
   const contact = (of: StudyClass["learner"]) => [
     {
       label: d.phone,
@@ -151,7 +124,7 @@ export default async function ClassPage({
               open={item.open}
               learner={learner.name}
               tutor={tutor.name}
-              left={upcoming.length}
+              left={left}
             />
           </>
         }
@@ -159,17 +132,12 @@ export default async function ClassPage({
       <DetailLayout
         locale={locale}
         main={
-          <Section
-            title={d.lessons}
-            description={scheduleText(item.slots, minutes, t)}
-          >
-            {upcoming.length ? (
-              group(d.upcoming, upcoming)
-            ) : (
-              <p className={styles.quiet}>{d.noUpcoming}</p>
-            )}
-            {past.length > 0 && group(d.past, past)}
-          </Section>
+          <>
+            <LessonsPanel room={room} />
+            <SyllabusPanel room={room} />
+            <ScoresPanel room={room} />
+            <RemarksPanel room={room} />
+          </>
         }
         aside={
           <>

@@ -30,6 +30,7 @@ import {
   renderTime,
 } from "@/features/admin/components/list-view";
 import { NoteForm } from "@/features/admin/components/note-form";
+import { TutorEditRequests } from "@/features/admin/components/tutor-edit-requests";
 import {
   TutorReviewForm,
   type ReviewView,
@@ -45,7 +46,11 @@ import { getAdminLocale } from "@/features/admin/i18n/server";
 import { labelOf } from "@/features/admin/labels";
 import { connectionsForTutor, getTutor } from "@/features/admin/server/queries";
 import { missingReviews, reviewChecks } from "@/features/admin/server/service";
-import { SCHEDULE_ENTRY } from "@/features/tutor-applications/server/availability";
+import {
+  DECLINED_ENTRY,
+  PROFILE_ENTRY,
+  SCHEDULE_ENTRY,
+} from "@/features/tutor-applications/server/availability";
 import {
   formatDate,
   formatDateTime,
@@ -129,6 +134,11 @@ export default async function TutorApplicationDetailPage({
       }) as Record<string, string>
     )[value] ?? value;
 
+  const ownChanges: Record<string, string> = {
+    [SCHEDULE_ENTRY]: t.detail.activity.schedule,
+    [PROFILE_ENTRY]: t.detail.activity.profile,
+    [DECLINED_ENTRY]: t.detail.activity.declined,
+  };
   const activity: ActivityItem[] = [
     { kind: "created", at: item.createdAt, text: t.detail.activity.submitted },
     // Tutor history also holds availability changes written as plain text.
@@ -151,12 +161,11 @@ export default async function TutorApplicationDetailPage({
             at: entry.at,
             by: entry.by,
             text:
-              entry.to === SCHEDULE_ENTRY
-                ? t.detail.activity.schedule
-                : t.detail.activity.availability(
-                    availabilityText(entry.from),
-                    availabilityText(entry.to),
-                  ),
+              ownChanges[entry.to ?? ""] ??
+              t.detail.activity.availability(
+                availabilityText(entry.from),
+                availabilityText(entry.to),
+              ),
           },
     ),
     ...reviewChecks.flatMap((check): ActivityItem[] => {
@@ -216,6 +225,24 @@ export default async function TutorApplicationDetailPage({
         locale={locale}
         main={
           <>
+            <TutorEditRequests
+              id={id}
+              requests={(item.editRequests ?? []).map((request) => ({
+                id: String(request._id),
+                field: request.field,
+                text: request.text,
+                at: new Date(request.at).toISOString(),
+              }))}
+              profile={{
+                areas: item.teachingAreas,
+                other: item.otherTeachingArea ?? "",
+                levels: item.learnerLevels,
+                experience: item.experience,
+                education: item.education ?? "",
+                school: item.school ?? "",
+                major: item.major ?? "",
+              }}
+            />
             <Section title={t.review.title} description={t.review.description}>
               <TutorReviewForm
                 endpoint={`/api/admin/tutors/${id}/review`}

@@ -196,6 +196,10 @@
   gap: 16px;
   min-width: 0;
 }
+/* The parts of a class bring a margin of their own. */
+.main > section {
+  margin-bottom: 0;
+}
 
 .section,
 .panel {

@@ -1,3 +1,5 @@
+import type { EditField } from "@/features/accounts/profile";
+
 export type HistoryEntry = {
   from?: string;
   to: string;
@@ -70,6 +72,13 @@ export type TutorDoc = {
   phoneHasZalo?: boolean;
   headline?: string;
   hasPhoto?: boolean;
+  /** Changes the tutor asked for, not answered yet. */
+  editRequests?: {
+    _id: { toString(): string };
+    field: EditField;
+    text: string;
+    at: Date | string;
+  }[];
   format: string;
   area?: string;
   availabilitySlots: string[];
