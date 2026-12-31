@@ -232,12 +232,13 @@ export function responseSla(input: {
     : { kind: "overdue", ms: -remaining };
 }
 
+/** Hours stop mattering after a day: "35d", "3h 20m", "5m". */
 export function formatDuration(ms: number) {
   const minutes = Math.max(0, Math.floor(ms / 60_000));
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
   const rest = minutes % 60;
-  if (days > 0) return hours ? `${days}d ${hours}h` : `${days}d`;
+  if (days > 0) return `${days}d`;
   if (hours > 0) return rest ? `${hours}h ${rest}m` : `${hours}h`;
   return `${rest}m`;
 }

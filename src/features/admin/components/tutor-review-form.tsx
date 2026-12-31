@@ -1,14 +1,23 @@
 "use client";
 
-import { CircleCheck, Circle, Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 
 import { apiErrorText } from "@/features/admin/i18n/api-errors";
 import { useAdminLocale, useT } from "@/features/admin/i18n/client";
+import {
+  Confirm,
+  Field,
+  FormModal,
+  modalStyles as modal,
+} from "@/features/classes/components/modal";
+import room from "@/features/classes/components/room.module.css";
 
 import { sendAdminJson } from "./api-client";
-import styles from "./detail.module.css";
+import detail from "./detail.module.css";
+import { Toast } from "./toast";
+import styles from "./tutor-profile.module.css";
 
 export type ReviewView = {
   check: "identity" | "certificates" | "experience";
@@ -19,202 +28,198 @@ export type ReviewView = {
   note: string;
 };
 
-function ReviewRow({
-  endpoint,
-  view,
-  today,
-  editable,
-}: {
-  endpoint: string;
-  view: ReviewView;
-  today: string;
-  editable: boolean;
-}) {
-  const router = useRouter();
-  const locale = useAdminLocale();
-  const { records, tutors } = useT();
-  const t = tutors.review;
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const [date, setDate] = useState(today);
-  const [note, setNote] = useState(view.note);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const submitting = useRef(false);
-
-  async function save(reviewed: boolean, event?: FormEvent) {
-    event?.preventDefault();
-    if (submitting.current) return;
-    submitting.current = true;
-    setBusy(true);
-    setError("");
-    const result = await sendAdminJson(endpoint, "PATCH", {
-      check: view.check,
-      reviewed,
-      note,
-      ...(reviewed ? { reviewedOn: date } : {}),
-    });
-    if (result.ok) {
-      setOpen(false);
-      router.refresh();
-    } else {
-      setError(apiErrorText(result, locale));
-    }
-    submitting.current = false;
-    setBusy(false);
-  }
-
-  return (
-    <li className={`${styles.check} ${view.reviewed ? styles.checkDone : ""}`}>
-      <div className={styles.checkHead}>
-        {view.reviewed ? (
-          <CircleCheck size={18} aria-hidden="true" />
-        ) : (
-          <Circle size={18} aria-hidden="true" />
-        )}
-        <div className={styles.checkCopy}>
-          <h3>
-            {view.title}
-            <span className={styles.srOnly}>
-              {" "}
-              ({view.reviewed ? t.done : t.notDone})
-            </span>
-          </h3>
-          <p className={styles.muted}>
-            {view.reviewed ? view.summary : view.hint}
-          </p>
-          {view.reviewed && view.note && (
-            <p className={styles.checkNote}>{view.note}</p>
-          )}
-        </div>
-        {editable && !open && (
-          <button
-            type="button"
-            className={styles.actionLink}
-            onClick={() => setOpen(true)}
-            aria-expanded={open}
-          >
-            {view.reviewed ? t.edit : t.record}
-          </button>
-        )}
-      </div>
-      {editable && open && (
-        <form className={styles.checkForm} onSubmit={(e) => save(true, e)}>
-          <label className={styles.dialogField} htmlFor={`${id}-date`}>
-            {t.date}
-            <input
-              id={`${id}-date`}
-              type="date"
-              value={date}
-              max={today}
-              required
-              onChange={(event) => setDate(event.target.value)}
-              disabled={busy}
-            />
-          </label>
-          <label className={styles.dialogField} htmlFor={`${id}-note`}>
-            {t.what}
-            <textarea
-              id={`${id}-note`}
-              value={note}
-              maxLength={500}
-              rows={3}
-              onChange={(event) => setNote(event.target.value)}
-              disabled={busy}
-              placeholder={t.placeholder}
-            />
-          </label>
-          {error && (
-            <p role="alert" className={styles.dialogError}>
-              {error}
-            </p>
-          )}
-          <div className={styles.checkActions}>
-            {view.reviewed && (
-              <button
-                type="button"
-                className={`${styles.actionLink} ${styles.actionLinkDanger}`}
-                disabled={busy}
-                onClick={() => save(false)}
-              >
-                {t.remove}
-              </button>
-            )}
-            <button
-              type="button"
-              className={styles.action}
-              onClick={() => setOpen(false)}
-              disabled={busy}
-            >
-              {records.dialog.cancel}
-            </button>
-            <button
-              type="submit"
-              className={`${styles.action} ${styles.actionPrimary}`}
-              disabled={busy}
-            >
-              {busy ? records.note.saving : records.note.save}
-            </button>
-          </div>
-        </form>
-      )}
-    </li>
-  );
-}
-
-/** The three review steps as a checklist with progress. */
+/** The three review steps; each is recorded in a dialog of its own. */
 export function TutorReviewForm({
   endpoint,
+  tutor,
   views,
   today,
   editable,
   lockedReason,
 }: {
   endpoint: string;
+  tutor: string;
   views: ReviewView[];
   today: string;
   editable: boolean;
   lockedReason?: string;
 }) {
+  const router = useRouter();
+  const locale = useAdminLocale();
   const t = useT().tutors.review;
-  const done = views.filter((view) => view.reviewed).length;
+  const [opened, setOpened] = useState<ReviewView>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  const submitting = useRef(false);
+
+  async function save(view: ReviewView, note: string, date?: string) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    const result = await sendAdminJson(endpoint, "PATCH", {
+      check: view.check,
+      reviewed: Boolean(date),
+      note,
+      ...(date ? { reviewedOn: date } : {}),
+    });
+    submitting.current = false;
+    setBusy(false);
+    if (!result.ok) {
+      setError(apiErrorText(result, locale));
+      return;
+    }
+    setOpened(undefined);
+    setToast(date ? t.saved : t.removed);
+    router.refresh();
+  }
+
   return (
     <>
-      <div className={styles.progress}>
-        <span>
-          <strong>
-            {done}/{views.length}
-          </strong>{" "}
-          {t.verified}
-        </span>
-        <span
-          className={styles.progressTrack}
-          role="progressbar"
-          aria-label={t.progress}
-          aria-valuemin={0}
-          aria-valuemax={views.length}
-          aria-valuenow={done}
-        >
-          <span style={{ width: `${(done / views.length) * 100}%` }} />
-        </span>
-      </div>
       {!editable && lockedReason && (
-        <p className={styles.locked}>
+        <p className={detail.locked}>
           <Lock size={14} aria-hidden="true" />
           {lockedReason}
         </p>
       )}
-      <ul className={styles.checklist}>
+      <ul className={styles.rows}>
         {views.map((view) => (
-          <ReviewRow
-            key={`${view.check}-${view.reviewed}-${view.summary}`}
-            endpoint={endpoint}
-            view={view}
-            today={today}
-            editable={editable}
-          />
+          <li key={view.check}>
+            <span
+              className={`${styles.step} ${view.reviewed ? styles.stepDone : ""}`}
+              aria-hidden="true"
+            >
+              {view.reviewed && <Check size={15} strokeWidth={2.4} />}
+            </span>
+            <div className={styles.rowCopy}>
+              <h3>
+                {view.title}
+                <span className={detail.srOnly}>
+                  {" "}
+                  ({view.reviewed ? t.done : t.notDone})
+                </span>
+              </h3>
+              <p>{view.reviewed ? view.summary : view.hint}</p>
+              {view.reviewed && view.note && (
+                <p className={styles.rowNote}>{view.note}</p>
+              )}
+            </div>
+            {editable && (
+              <button
+                type="button"
+                className={detail.action}
+                aria-label={`${view.reviewed ? t.edit : t.record}: ${view.title}`}
+                onClick={() => {
+                  setError("");
+                  setOpened(view);
+                }}
+              >
+                {view.reviewed ? t.edit : t.record}
+              </button>
+            )}
+          </li>
         ))}
       </ul>
+      {opened && (
+        <ReviewModal
+          key={opened.check}
+          view={opened}
+          tutor={tutor}
+          today={today}
+          busy={busy}
+          error={error}
+          onSave={(note, date) => void save(opened, note, date)}
+          onClose={() => setOpened(undefined)}
+        />
+      )}
+      {toast && (
+        <Toast key={toast} message={toast} onDismiss={() => setToast("")} />
+      )}
     </>
+  );
+}
+
+function ReviewModal({
+  view,
+  tutor,
+  today,
+  busy,
+  error,
+  onSave,
+  onClose,
+}: {
+  view: ReviewView;
+  tutor: string;
+  today: string;
+  busy: boolean;
+  error: string;
+  /** Without a date the record is removed. */
+  onSave: (note: string, date?: string) => void;
+  onClose: () => void;
+}) {
+  const { teaching, tutors, records } = useT();
+  const t = tutors.review;
+  const [date, setDate] = useState(today);
+  const [note, setNote] = useState(view.note);
+  const [removing, setRemoving] = useState(false);
+
+  return (
+    <FormModal
+      title={t.recordTitle(view.title.toLowerCase())}
+      description={tutor}
+      submitLabel={records.note.save}
+      busy={busy}
+      error={removing ? undefined : error}
+      extra={
+        view.reviewed && (
+          <button
+            type="button"
+            className={`${modal.button} ${room.apart}`}
+            data-extra
+            disabled={busy}
+            onClick={() => setRemoving(true)}
+          >
+            {t.remove}
+          </button>
+        )
+      }
+      confirm={
+        removing && (
+          <Confirm
+            title={t.removeTitle}
+            text={t.removeText}
+            backLabel={teaching.edit.back}
+            actionLabel={t.remove}
+            busy={busy}
+            error={error}
+            onBack={() => setRemoving(false)}
+            onConfirm={() => onSave(note)}
+          />
+        )
+      }
+      onSubmit={() => onSave(note, date)}
+      onClose={onClose}
+    >
+      <p className={modal.notice}>{view.hint}</p>
+      <Field label={t.date}>
+        <input
+          type="date"
+          value={date}
+          max={today}
+          required
+          onChange={(event) => setDate(event.target.value)}
+        />
+      </Field>
+      <Field label={t.what}>
+        <textarea
+          value={note}
+          maxLength={500}
+          rows={3}
+          placeholder={t.placeholder}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </Field>
+    </FormModal>
   );
 }

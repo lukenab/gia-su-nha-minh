@@ -231,7 +231,8 @@ test("durations read naturally in Vietnamese", () => {
   assert.equal(formatDuration(5 * 60_000), "5m");
   assert.equal(formatDuration(65 * 60_000), "1h 5m");
   assert.equal(formatDuration(3 * 3_600_000), "3h");
-  assert.equal(formatDuration(26 * 3_600_000), "1d 2h");
+  assert.equal(formatDuration(26 * 3_600_000), "1d");
+  assert.equal(formatDuration((35 * 24 + 21) * 3_600_000), "35d");
 });
 
 /* ------------------------------- matching ------------------------------- */

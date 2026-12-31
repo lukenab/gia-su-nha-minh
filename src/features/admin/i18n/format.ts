@@ -48,7 +48,7 @@ export function moneyText(
     : `${value.toLocaleString("en-US")} VND`;
 }
 
-/** "1 ngày 2 giờ" / "1d 2h": at most two units. */
+/** "35 ngày" / "35d"; under a day "3 giờ 20 phút" / "3h 20m". */
 export function durationText(ms: number, locale: AdminLocale) {
   const text = formatDuration(ms);
   if (locale === "en") return text;

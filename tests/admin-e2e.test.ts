@@ -467,7 +467,13 @@ test(
           "Learner needs",
         ],
         ["tutors", "Mọi nội dung", "Any content"],
-        [`tutors/${tutorId}`, "Xác minh hồ sơ", "Profile review"],
+        [`tutors/${tutorId}`, "Học vấn và chứng chỉ", "Education and cert"],
+        [`tutors/${tutorId}?tab=review`, "Xác minh hồ sơ", "Profile review"],
+        [
+          `tutors/${tutorId}?tab=activity`,
+          "Kết nối với người học",
+          "Connections with learners",
+        ],
         ["connections", "Phí kết nối", "Connection fee"],
         [
           `connections/${connectionId}`,
