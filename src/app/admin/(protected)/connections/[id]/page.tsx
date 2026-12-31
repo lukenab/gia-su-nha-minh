@@ -1,4 +1,4 @@
-import { Ban } from "lucide-react";
+import { Ban, Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -11,26 +11,26 @@ import { AccountAccessPanel } from "@/features/admin/components/account-access";
 import { StatusActions } from "@/features/admin/components/detail-controls";
 import {
   Activity,
-  DetailHeader,
-  DetailLayout,
-  Fields,
-  Muted,
   Panel,
   Properties,
   Section,
   detailStyles as detail,
   type ActivityItem,
 } from "@/features/admin/components/detail-view";
+import { ConnectionsIcon } from "@/features/admin/components/icons";
 import { Ago, renderTime } from "@/features/admin/components/list-view";
 import {
   AgreementPanel,
   FeePanel,
 } from "@/features/admin/components/operation-forms";
 import {
-  ErrorNotice,
-  StatusBadge,
-  adminStyles as styles,
-} from "@/features/admin/components/ui";
+  CardIcon,
+  PersonIcon,
+  RecordCard,
+} from "@/features/admin/components/record-card";
+import { RecordTabs } from "@/features/admin/components/record-tabs";
+import rec from "@/features/admin/components/tutor-profile.module.css";
+import { ErrorNotice } from "@/features/admin/components/ui";
 import {
   operationNote,
   operationText,
@@ -48,6 +48,7 @@ import {
   connectionsForRequest,
   getConnection,
 } from "@/features/admin/server/queries";
+import { formatDate, formatDateTime } from "@/shared/lib/format";
 import {
   connectionStatuses,
   normalizeStatus,
@@ -139,15 +140,6 @@ export default async function ConnectionDetailPage({
         )
       : [];
   const stepIndex = STEPS.indexOf(status);
-  const agreed =
-    Number(Boolean(connection.learnerConfirmedAt)) +
-    Number(Boolean(connection.tutorConfirmedAt));
-  const fee =
-    connection.paymentStatus === "PAID"
-      ? t.payment.PAID
-      : connection.confirmedAt
-        ? t.payment.UNPAID
-        : t.payment.NOT_DUE;
   const learnerName = request?.fullName ?? connection.requestCode;
   const tutorName = tutor?.fullName ?? connection.tutorCode;
   const iso = (value?: Date | string | null) =>
@@ -186,20 +178,196 @@ export default async function ConnectionDetailPage({
     })),
   ];
 
+  // Money owed comes first: "started" then moves into the menu.
+  const feeDue =
+    Boolean(connection.confirmedAt) && connection.paymentStatus !== "PAID";
+  const agreement = (at?: Date | string | null) => (
+    <span className={`${rec.agree} ${at ? rec.agreed : ""}`}>
+      {at ? (
+        <CircleCheck size={16} aria-hidden="true" />
+      ) : (
+        <Circle size={16} aria-hidden="true" />
+      )}
+      {at ? (
+        <span title={formatDateTime(at)}>{t.agreement.on(formatDate(at))}</span>
+      ) : (
+        t.agreement.none
+      )}
+    </span>
+  );
+  // What each side said, beside the result of the same criterion.
+  const values: Record<string, [string, string]> =
+    request && tutor
+      ? {
+          content: [
+            labelOf(labels.goal, request.goal),
+            joined(labels.teachingArea, tutor.teachingAreas),
+          ],
+          level: [
+            labelOf(labels.level, request.currentLevel),
+            joined(labels.tutorLevel, tutor.learnerLevels),
+          ],
+          format: [
+            labelOf(labels.format, request.format),
+            labelOf(labels.format, tutor.format),
+          ],
+          slots: [
+            request.availabilitySlots?.length
+              ? joined(labels.slot, request.availabilitySlots)
+              : request.availability,
+            joined(labels.slot, tutor.availabilitySlots),
+          ],
+          fee: [
+            request.budgetMax != null
+              ? requests.match.budget(
+                  moneyText(request.budgetMax, locale) ?? "",
+                )
+              : requests.match.noBudget,
+            moneyText(tutor.expectedFee, locale) ??
+              adminMessages[locale].tutors.negotiable,
+          ],
+        }
+      : {};
+  const info = (
+    <>
+      <Section
+        title={people.title}
+        action={
+          <AgreementPanel
+            id={id}
+            revision={connection.operationsRevision || 0}
+            learnerAt={iso(connection.learnerConfirmedAt)}
+            tutorAt={iso(connection.tutorConfirmedAt)}
+            status={status}
+          />
+        }
+        description={
+          status === "REVIEWING" ? t.agreement.introduceFirst : undefined
+        }
+      >
+        <ul className={rec.rows}>
+          <li>
+            <PersonIcon tone="learner" />
+            <div className={rec.rowCopy}>
+              <h3>
+                {request ? (
+                  <Link href={`/admin/requests/${String(request._id)}`}>
+                    {request.fullName}
+                  </Link>
+                ) : (
+                  people.noRequest
+                )}
+              </h3>
+              <p>
+                {people.learner}
+                {request?.phone ? ` · ${request.phone}` : ""}
+              </p>
+            </div>
+            {agreement(connection.learnerConfirmedAt)}
+          </li>
+          <li>
+            <PersonIcon tone="tutor" />
+            <div className={rec.rowCopy}>
+              <h3>
+                {tutor ? (
+                  <Link href={`/admin/tutors/${String(tutor._id)}`}>
+                    {tutor.fullName}
+                  </Link>
+                ) : (
+                  people.noTutor
+                )}
+              </h3>
+              <p>
+                {people.tutor}
+                {tutor?.phone ? ` · ${tutor.phone}` : ""}
+              </p>
+            </div>
+            {agreement(connection.tutorConfirmedAt)}
+          </li>
+        </ul>
+      </Section>
+      {checks.length > 0 && (
+        <Section title={t.detail.compare.title}>
+          <table className={rec.match}>
+            <thead>
+              <tr>
+                <th scope="col">{t.detail.compare.criterion}</th>
+                <th scope="col">{people.learner}</th>
+                <th scope="col">{people.tutor}</th>
+                <th scope="col">{t.detail.compare.result}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {checks.map((check) => (
+                <tr key={check.key}>
+                  <th scope="row">{check.label}</th>
+                  <td data-label={people.learner}>
+                    {values[check.key]?.[0] || "—"}
+                  </td>
+                  <td data-label={people.tutor}>
+                    {values[check.key]?.[1] || "—"}
+                  </td>
+                  <td>
+                    <span
+                      title={check.detail}
+                      className={`${detail.pill} ${check.state === "match" ? detail.pillGood : check.state === "mismatch" ? detail.pillWarn : ""}`}
+                    >
+                      {requests.match.states[check.state]}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      )}
+    </>
+  );
   return (
     <>
-      <DetailHeader
+      <RecordCard
         back={{
           href: "/admin/connections",
           label: shell.pages.connections.title,
         }}
-        title={`${learnerName} ↔ ${tutorName}`}
-        code={`${connection.requestCode} ↔ ${connection.tutorCode}`}
-        meta={
+        icon={
+          <CardIcon tone="neutral">
+            <ConnectionsIcon size={34} />
+          </CardIcon>
+        }
+        title={t.pair(learnerName, tutorName)}
+        pill={{
+          label: statusLabel("connection", status, statuses),
+          tone:
+            status === "CONFIRMED" || status === "STARTED"
+              ? "good"
+              : status === "DECLINED"
+                ? undefined
+                : "warn",
+        }}
+        headline={
           <>
-            {t.detail.recorded}{" "}
-            <Ago value={connection.createdAt} now={now} locale={locale} />
+            {request ? `${labelOf(labels.goal, request.goal)} · ` : ""}
+            {t.columns.updated.toLowerCase()}{" "}
+            <span className={rec.lower}>
+              <Ago
+                value={connection.statusUpdatedAt}
+                now={now}
+                locale={locale}
+              />
+            </span>
           </>
+        }
+        steps={
+          status === "DECLINED"
+            ? undefined
+            : {
+                label: t.detail.progress,
+                names: STEPS.map((step) =>
+                  statusLabel("connection", step, statuses),
+                ),
+                current: stepIndex,
+              }
         }
         actions={
           <StatusActions
@@ -207,7 +375,7 @@ export default async function ConnectionDetailPage({
             endpoint={`/api/admin/connections/${id}/status`}
             current={status}
             options={statusOptions("connection", status, statuses)}
-            primary={NEXT[status]}
+            primary={feeDue ? undefined : NEXT[status]}
             help={{
               INTRODUCED: t.detail.help.introduced,
               STARTED: t.detail.help.started,
@@ -216,194 +384,33 @@ export default async function ConnectionDetailPage({
           />
         }
       />
-
-      <DetailLayout
-        locale={locale}
-        main={
-          <>
-            <Section title={t.detail.progress}>
-              {status === "DECLINED" ? (
-                <p className={detail.declined}>
-                  <Ban size={15} aria-hidden="true" />
-                  {t.detail.declined}
-                </p>
-              ) : (
-                <ol className={detail.stepper} aria-label={t.detail.progress}>
-                  {STEPS.map((step, index) => (
-                    <li
-                      key={step}
-                      className={
-                        index < stepIndex
-                          ? detail.stepDone
-                          : index === stepIndex
-                            ? detail.stepCurrent
-                            : undefined
-                      }
-                      aria-current={index === stepIndex ? "step" : undefined}
-                    >
-                      {statuses.connection[step]}
-                    </li>
-                  ))}
-                </ol>
-              )}
-              <div className={detail.blocks}>
-                <AgreementPanel
-                  id={id}
-                  revision={connection.operationsRevision || 0}
-                  learnerAt={iso(connection.learnerConfirmedAt)}
-                  tutorAt={iso(connection.tutorConfirmedAt)}
-                  status={status}
-                />
-                <FeePanel
-                  id={id}
-                  revision={connection.operationsRevision || 0}
-                  status={connection.paymentStatus || "NOT_DUE"}
-                  confirmedAt={iso(connection.confirmedAt)}
-                  paidAt={iso(connection.paidAt)}
-                  method={connection.paymentMethod || ""}
-                  reference={connection.paymentReference || ""}
-                  amount={connection.feeAmount}
-                />
-              </div>
-            </Section>
-
-            <Section title={people.title} description={people.description}>
-              <div className={detail.compare}>
-                <div>
-                  <div className={detail.compareHead}>
-                    <h3>{people.learner}</h3>
-                    {request && (
-                      <Link href={`/admin/requests/${String(request._id)}`}>
-                        {people.openRequest} →
-                      </Link>
-                    )}
-                  </div>
-                  {request ? (
-                    <Fields
-                      items={[
-                        { label: people.name, value: request.fullName },
-                        {
-                          label: people.goal,
-                          value: labelOf(labels.goal, request.goal),
-                        },
-                        {
-                          label: people.level,
-                          value: labelOf(labels.level, request.currentLevel),
-                        },
-                        {
-                          label: people.learnerFormat,
-                          value: labelOf(labels.format, request.format),
-                        },
-                        {
-                          label: people.schedule,
-                          value: request.availabilitySlots?.length
-                            ? joined(labels.slot, request.availabilitySlots)
-                            : request.availability,
-                        },
-                        {
-                          label: people.budget,
-                          value: moneyText(request.budgetMax, locale),
-                        },
-                      ]}
-                    />
-                  ) : (
-                    <Muted>{people.noRequest}</Muted>
-                  )}
-                </div>
-                <div>
-                  <div className={detail.compareHead}>
-                    <h3>{people.tutor}</h3>
-                    {tutor && (
-                      <Link href={`/admin/tutors/${String(tutor._id)}`}>
-                        {people.openTutor} →
-                      </Link>
-                    )}
-                  </div>
-                  {tutor ? (
-                    <Fields
-                      items={[
-                        { label: people.name, value: tutor.fullName },
-                        {
-                          label: people.areas,
-                          value: joined(
-                            labels.teachingArea,
-                            tutor.teachingAreas,
-                          ),
-                        },
-                        {
-                          label: people.tutorFormat,
-                          value: labelOf(labels.format, tutor.format),
-                        },
-                        {
-                          label: people.slots,
-                          value: joined(labels.slot, tutor.availabilitySlots),
-                        },
-                        {
-                          label: people.fee,
-                          value:
-                            moneyText(tutor.expectedFee, locale) ??
-                            adminMessages[locale].tutors.negotiable,
-                        },
-                      ]}
-                    />
-                  ) : (
-                    <Muted>{people.noTutor}</Muted>
-                  )}
-                </div>
-              </div>
-              {checks.length > 0 && (
-                <ul className={styles.checks}>
-                  {checks.map((check) => (
-                    <li
-                      key={check.key}
-                      className={`${styles.check} ${check.state === "match" ? styles.checkMatch : check.state === "mismatch" ? styles.checkMismatch : ""}`}
-                    >
-                      <strong>
-                        {check.label}
-                        <span>{requests.match.states[check.state]}</span>
-                      </strong>
-                      <small>{check.detail}</small>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Section>
-
-            <Activity items={activity} now={now} locale={locale} />
-          </>
-        }
+      {status === "DECLINED" && (
+        <p className={detail.declined}>
+          <Ban size={15} aria-hidden="true" />
+          {t.detail.declined}
+        </p>
+      )}
+      <RecordTabs
+        label={t.detail.tabsLabel}
+        tabs={[
+          { key: "info", label: t.detail.tabs.info, content: info },
+          {
+            key: "activity",
+            label: t.detail.tabs.activity,
+            content: <Activity items={activity} now={now} locale={locale} />,
+          },
+        ]}
         aside={
-          <>
-            <Properties
-              locale={locale}
-              items={[
-                {
-                  label: t.detail.status,
-                  value: (
-                    <StatusBadge
-                      kind="connection"
-                      status={status}
-                      locale={locale}
-                    />
-                  ),
-                },
-                { label: t.detail.agreement, value: t.agreed(agreed) },
-                { label: t.detail.fee, value: fee },
-                {
-                  label: t.detail.updated,
-                  value: (
-                    <>
-                      <Ago
-                        value={connection.statusUpdatedAt}
-                        now={now}
-                        locale={locale}
-                      />
-                      <Muted> · {connection.statusUpdatedBy}</Muted>
-                    </>
-                  ),
-                },
-                { label: t.detail.recordedBy, value: connection.createdBy },
-              ]}
+          <aside className={rec.aside} aria-label={records.properties}>
+            <FeePanel
+              id={id}
+              revision={connection.operationsRevision || 0}
+              status={connection.paymentStatus || "NOT_DUE"}
+              confirmedAt={iso(connection.confirmedAt)}
+              paidAt={iso(connection.paidAt)}
+              method={connection.paymentMethod || ""}
+              reference={connection.paymentReference || ""}
+              amount={connection.feeAmount}
             />
             {request && (mayHaveAccount || access.state !== "none") && (
               <Panel title={records.access.learner}>
@@ -433,7 +440,14 @@ export default async function ConnectionDetailPage({
                 )}
               </p>
             )}
-          </>
+            <Properties
+              title={t.detail.codes}
+              items={[
+                { label: people.learner, value: connection.requestCode },
+                { label: people.tutor, value: connection.tutorCode },
+              ]}
+            />
+          </aside>
         }
       />
     </>

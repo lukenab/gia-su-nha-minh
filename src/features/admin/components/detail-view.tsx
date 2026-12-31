@@ -149,22 +149,6 @@ export function Fields({
   );
 }
 
-/** Secondary fields, folded away until someone needs them. */
-export function MoreDetails({
-  children,
-  locale = "en",
-}: {
-  children: ReactNode;
-  locale?: AdminLocale;
-}) {
-  return (
-    <details className={styles.more}>
-      <summary>{adminMessages[locale].records.moreDetails}</summary>
-      {children}
-    </details>
-  );
-}
-
 export function Properties({
   locale = "en",
   title = adminMessages[locale].records.properties,

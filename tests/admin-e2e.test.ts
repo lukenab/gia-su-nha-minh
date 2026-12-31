@@ -417,7 +417,7 @@ test(
         { headers: { Cookie: cookie } },
       );
       assert.equal(detail.status, 200);
-      assert.ok((await detail.text()).includes("Đồng ý bắt đầu học"));
+      assert.equal((await detail.text()).match(/>Đồng ý ngày/g)?.length, 2);
 
       // Settings: one page in two languages; each group has its own address.
       const page = async (path: string, language = "") => {
@@ -475,6 +475,16 @@ test(
         ["requests", "Mọi mục tiêu", "Any goal"],
         [`requests/${requestId}`, "Nhu cầu học", "Learning needs"],
         [
+          `requests/${requestId}?tab=tutors`,
+          "Gia sư đã đề xuất",
+          "Proposed tutors",
+        ],
+        [
+          `requests/${requestId}?tab=activity`,
+          "Tiếp nhận yêu cầu",
+          "Request received",
+        ],
+        [
           `requests/${requestId}/match`,
           "Nhu cầu của người học",
           "Learner needs",
@@ -488,8 +498,9 @@ test(
           "Connections with learners",
         ],
         ["connections", "Phí kết nối", "Connection fee"],
+        [`connections/${connectionId}`, "Đối chiếu nhu cầu", "Needs compared"],
         [
-          `connections/${connectionId}`,
+          `connections/${connectionId}?tab=activity`,
           "Đã thu phí 50.000đ",
           "Received 50,000 VND",
         ],

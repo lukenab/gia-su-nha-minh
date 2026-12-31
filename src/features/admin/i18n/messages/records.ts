@@ -37,7 +37,6 @@ const vi = {
   copy: { done: "Đã sao chép", code: "Sao chép mã tham chiếu" },
   dialog: { close: "Đóng", cancel: "Hủy", saving: "Đang lưu..." },
   properties: "Thông tin xử lý",
-  moreDetails: "Xem đầy đủ thông tin",
   activity: {
     title: "Lịch sử xử lý",
     empty: "Chưa có hoạt động nào.",
@@ -220,7 +219,6 @@ const en: typeof vi = {
   copy: { done: "Copied", code: "Copy reference code" },
   dialog: { close: "Close", cancel: "Cancel", saving: "Saving..." },
   properties: "Properties",
-  moreDetails: "Show all details",
   activity: {
     title: "Activity",
     empty: "Nothing recorded yet.",
