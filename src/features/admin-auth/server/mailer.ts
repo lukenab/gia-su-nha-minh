@@ -106,7 +106,7 @@ export function sendPasswordResetEmail(
           subject: "Đặt mật khẩu mới cho tài khoản Gia Sư Nhà Mình",
           before: [
             "Chào bạn,",
-            "Nhóm nhận được yêu cầu đặt mật khẩu mới cho tài khoản Gia Sư Nhà Mình của bạn.",
+            "Chúng tôi nhận được yêu cầu đặt mật khẩu mới cho tài khoản Gia Sư Nhà Mình của bạn.",
           ],
           button: "Đặt mật khẩu",
           after: [
@@ -133,8 +133,8 @@ export function sendInviteEmail(
     before: [
       `Chào ${invite.name},`,
       invite.role === "tutor"
-        ? "Hồ sơ gia sư của bạn đã được duyệt. Nhóm đã tạo tài khoản để bạn theo dõi hồ sơ và các kết nối."
-        : "Bạn và gia sư đã đồng ý kết nối. Nhóm đã tạo tài khoản để bạn theo dõi quá trình học.",
+        ? "Hồ sơ gia sư của bạn đã được duyệt. Tài khoản này giúp bạn theo dõi hồ sơ và các lớp học."
+        : "Bạn và gia sư đã đồng ý kết nối. Tài khoản này giúp bạn theo dõi quá trình học.",
     ],
     button: "Kích hoạt tài khoản",
     after: [
