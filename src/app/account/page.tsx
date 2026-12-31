@@ -9,64 +9,52 @@ import {
   PortalLayout,
 } from "@/features/accounts/components/portal-layout";
 import styles from "@/features/accounts/components/portal.module.css";
-import { TutorPortal } from "@/features/accounts/components/tutor-portal";
-import {
-  getLearnerPortal,
-  getTutorPortal,
-} from "@/features/accounts/server/portal";
-import { getAccountSession } from "@/features/accounts/server/session";
+import { getLearnerPortal } from "@/features/accounts/server/portal";
+import { loadAccountArea } from "@/features/accounts/server/tutor-area";
+import { renderTime } from "@/features/admin/components/list-view";
 import { getAdminMessages } from "@/features/admin/i18n/server";
+import { TutorHome } from "@/features/classes/components/tutor-home";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { auth, account } = await getAdminMessages();
-  const role = (await getAccountSession().catch(() => null))?.role;
+  const { kind } = await loadAccountArea();
   return {
-    title: auth.metaTitle(account[role ?? "learner"].title),
+    title: auth.metaTitle(
+      account[kind === "tutor" || kind === "missing" ? "tutor" : "learner"]
+        .title,
+    ),
     robots: { index: false, follow: false },
   };
 }
 
 export const dynamic = "force-dynamic";
 
-async function load() {
-  try {
-    const account = await getAccountSession();
-    if (!account) return "signed-out";
-    return account.role === "learner"
-      ? { learner: await getLearnerPortal(account) }
-      : { tutor: await getTutorPortal(account) };
-  } catch {
-    return "error";
-  }
-}
-
-/** Own page of a learner or tutor. */
+/** First page of a signed-in learner or tutor. */
 export default async function AccountPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const data = await load();
-  if (data === "signed-out") redirect("/login");
+  const area = await loadAccountArea();
+  if (area.kind === "signed-out") redirect("/login");
+  if (area.kind === "tutor") {
+    if (area.waiting) redirect("/account/profile");
+    return <TutorHome rooms={area.rooms} now={renderTime()} />;
+  }
   const { connection } = await searchParams;
   const { account: t } = await getAdminMessages();
+  const learner =
+    area.kind === "learner"
+      ? await getLearnerPortal(area.account).catch(() => null)
+      : null;
   return (
     <PortalLayout>
-      {data === "error" ? (
-        <section className={styles.card}>
-          <div className={styles.empty} role="alert">
-            <h1>{t.checkFailed}</h1>
-            <Link href="/account">{t.retry}</Link>
-          </div>
-        </section>
-      ) : data.learner ? (
+      {learner ? (
         <LearnerPortal
-          portal={data.learner}
+          portal={learner}
           chosen={typeof connection === "string" ? connection : undefined}
         />
-      ) : data.tutor ? (
-        <TutorPortal portal={data.tutor} />
-      ) : (
+      ) : area.kind === "missing" ? (
         <>
           <section className={styles.card}>
             <div className={styles.empty}>
@@ -75,6 +63,13 @@ export default async function AccountPage({
           </section>
           <HelpCard />
         </>
+      ) : (
+        <section className={styles.card}>
+          <div className={styles.empty} role="alert">
+            <h1>{t.checkFailed}</h1>
+            <Link href="/account">{t.retry}</Link>
+          </div>
+        </section>
       )}
     </PortalLayout>
   );

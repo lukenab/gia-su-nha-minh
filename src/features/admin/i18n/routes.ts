@@ -24,7 +24,12 @@ export function convertedPage(pathname: string): AdminPageKey | null {
   return CONVERTED_PAGES.find(([path]) => path.test(pathname))?.[1] ?? null;
 }
 
-/** Language of the page content: English until the page is converted. */
+/**
+ * Language of the page content: English until the page is converted. Pages of
+ * learners and tutors are all translated.
+ */
 export function pageLocale(pathname: string, locale: AdminLocale) {
-  return convertedPage(pathname) ? locale : "en";
+  return convertedPage(pathname) || !pathname.startsWith("/admin")
+    ? locale
+    : "en";
 }
