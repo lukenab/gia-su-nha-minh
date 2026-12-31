@@ -99,9 +99,53 @@ test(
         /Liên kết không còn hiệu lực/,
       );
       const own = (await page("/account", member)).html;
-      assert.match(own, /Hồ sơ gia sư của bạn/);
+      assert.match(own, /Bạn chưa có lớp nào/);
       assert.match(own, /Gia sư T-1/);
       assert.doesNotMatch(own, /T-2/);
+
+      for (const [path, text] of [
+        ["/account/classes", /0 lớp đang dạy/],
+        ["/account/schedule", /Tuần này/],
+        ["/account/profile", /Đang nhận người học|Tạm ngừng nhận/],
+      ] as const) {
+        assert.match((await page(path, member)).html, text);
+        assert.equal(
+          new URL(locationOf((await page(path)).response), app.base).pathname,
+          "/login",
+        );
+      }
+      // Someone else's class, or none, is simply not there.
+      const missing = await page(`/account/classes/${two}`, member);
+      assert.doesNotMatch(missing.html, /Buổi học/);
+      const write = (url: string, method: string, cookie: string) =>
+        fetch(app.base + url, {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+            Origin: app.base,
+            Cookie: cookie,
+          },
+          body: JSON.stringify({
+            revision: 0,
+            input: { action: "place", place: "" },
+          }),
+        });
+      const klass = `/api/account/classes/${two}`;
+      assert.equal((await write(klass, "PATCH", "")).status, 401);
+      assert.equal((await write(klass, "PATCH", admin)).status, 401);
+      assert.equal((await write(klass, "PATCH", member)).status, 404);
+      for (const [url, method] of [
+        [`${klass}/time`, "POST"],
+        ["/api/account/tutor/profile", "PATCH"],
+        ["/api/account/tutor/photo", "PUT"],
+      ] as const) {
+        assert.equal((await write(url, method, "")).status, 401);
+        assert.equal((await write(url, method, member)).status, 400);
+      }
+      assert.equal(
+        (await write(`/api/admin/tutors/${one}/edits`, "PATCH", member)).status,
+        401,
+      );
 
       // The tutor's own choices; other kinds of session are refused.
       const change = (cookie: string, origin = app.base) =>

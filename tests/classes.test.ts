@@ -172,7 +172,7 @@ test("a class needs a recorded fee and is opened once", async () => {
     assert.equal(items[0]!.attendance, null);
     const saved = (await getClass(actor, items[0]!.id))!;
     assert.deepEqual(
-      saved.lessons.map((lesson) => lesson.number),
+      saved.room.lessons.map((lesson) => lesson.number),
       [1, 2, 3, 4, 5, 6, 7, 8],
     );
     assert.equal(await getClass(actor, "nope"), null);
