@@ -23,11 +23,15 @@ function useModal() {
     if (!dialog) return;
     dialog.showModal();
     // The browser would start on the close button.
-    dialog
-      .querySelector<HTMLElement>(
-        "[data-autofocus], [data-body] input:enabled, [data-body] select:enabled",
-      )
-      ?.focus();
+    const first = dialog.querySelector<HTMLElement>(
+      "[data-autofocus], [data-body] :is(input, select, textarea):enabled",
+    );
+    // Of a group of choices, the chosen one.
+    const chosen =
+      first instanceof HTMLInputElement && first.type === "radio"
+        ? dialog.querySelector<HTMLElement>("[data-body] input:checked")
+        : null;
+    (chosen ?? first)?.focus();
     return () => dialog.close();
   }, []);
   return ref;
@@ -45,11 +49,25 @@ function onEscape(event: KeyboardEvent, action: () => void) {
 }
 
 /** A short question before something that is hard to undo. */
-function Discard({
-  onKeep,
-  onDiscard,
-}: Record<"onKeep" | "onDiscard", () => void>) {
-  const t = useT().classes.modal;
+export function Confirm({
+  title,
+  text,
+  backLabel,
+  actionLabel,
+  busy = false,
+  error,
+  onBack,
+  onConfirm,
+}: {
+  title: string;
+  text: ReactNode;
+  backLabel: string;
+  actionLabel: string;
+  busy?: boolean;
+  error?: string;
+  onBack: () => void;
+  onConfirm: () => void;
+}) {
   const ref = useModal();
   const id = useId();
   return (
@@ -57,35 +75,41 @@ function Discard({
       ref={ref}
       className={`${styles.modal} ${styles.small}`}
       aria-labelledby={id}
-      onKeyDown={(event) => onEscape(event, onKeep)}
+      onKeyDown={(event) => onEscape(event, onBack)}
       // The back gesture on phones.
       onCancel={(event) => {
         event.preventDefault();
-        onKeep();
+        onBack();
       }}
-      onClose={onKeep}
+      onClose={onBack}
     >
       <div className={styles.head}>
         <div>
-          <h2 id={id}>{t.discardTitle}</h2>
-          <p>{t.discardText}</p>
+          <h2 id={id}>{title}</h2>
+          <p>{text}</p>
         </div>
       </div>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
       <div className={styles.foot}>
         <button
           type="button"
           className={styles.button}
-          onClick={onKeep}
+          onClick={onBack}
           data-autofocus
         >
-          {t.keep}
+          {backLabel}
         </button>
         <button
           type="button"
           className={`${styles.button} ${styles.danger}`}
-          onClick={onDiscard}
+          disabled={busy}
+          onClick={onConfirm}
         >
-          {t.discard}
+          {actionLabel}
         </button>
       </div>
     </dialog>
@@ -107,6 +131,8 @@ export function FormModal({
   disabled = false,
   error,
   extra,
+  confirm,
+  view = false,
   onSubmit,
   onClose,
   children,
@@ -122,6 +148,10 @@ export function FormModal({
   error?: string;
   /** Another button, before "Cancel". */
   extra?: ReactNode;
+  /** A `Confirm` shown on top of this form. */
+  confirm?: ReactNode;
+  /** Only shows something: one button, which closes it. */
+  view?: boolean;
   onSubmit: () => void;
   onClose: () => void;
   children: ReactNode;
@@ -200,26 +230,37 @@ export function FormModal({
         )}
         <div className={styles.foot}>
           {extra}
-          <button
-            type="button"
-            className={styles.button}
-            disabled={busy}
-            onClick={onClose}
-          >
-            {t.cancel}
-          </button>
+          {!view && (
+            <button
+              type="button"
+              className={styles.button}
+              disabled={busy}
+              onClick={onClose}
+            >
+              {t.cancel}
+            </button>
+          )}
           <button
             type="submit"
             className={`${styles.button} ${danger ? styles.danger : styles.primary}`}
             disabled={busy || disabled}
+            data-autofocus={view || undefined}
           >
             {busy ? t.saving : submitLabel}
           </button>
         </div>
       </form>
       {asking && (
-        <Discard onKeep={() => setAsking(false)} onDiscard={onClose} />
+        <Confirm
+          title={t.discardTitle}
+          text={t.discardText}
+          backLabel={t.keep}
+          actionLabel={t.discard}
+          onBack={() => setAsking(false)}
+          onConfirm={onClose}
+        />
       )}
+      {confirm}
     </dialog>
   );
 }

@@ -10,6 +10,7 @@ import { records } from "./records.ts";
 import { requests } from "./requests.ts";
 import { settings } from "./settings.ts";
 import { shell } from "./shell.ts";
+import { teaching } from "./teaching.ts";
 import { tutors } from "./tutors.ts";
 
 /** One entry per area; each area file holds both languages side by side. */
@@ -23,6 +24,7 @@ export type AdminMessages = {
   tutors: typeof tutors.vi;
   connections: typeof connections.vi;
   classes: typeof classes.vi;
+  teaching: typeof teaching.vi;
   account: typeof account.vi;
   accounts: typeof accounts.vi;
 };
@@ -38,6 +40,7 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     tutors: tutors.vi,
     connections: connections.vi,
     classes: classes.vi,
+    teaching: teaching.vi,
     account: account.vi,
     accounts: accounts.vi,
   },
@@ -51,6 +54,7 @@ export const adminMessages: Record<AdminLocale, AdminMessages> = {
     tutors: tutors.en,
     connections: connections.en,
     classes: classes.en,
+    teaching: teaching.en,
     account: account.en,
     accounts: accounts.en,
   },
