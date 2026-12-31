@@ -2,10 +2,13 @@
  * What learners and tutors see on their own page. Every query starts from
  * the records of the signed-in account. The other side's contact details are
  * only sent for agreed connections whose fee is recorded as received, and are
- * gone again when the connection ends or the payment is undone. Internal notes, history and reviews never leave here.
+ * gone again when the connection ends or the payment is undone. Internal
+ * notes and history never leave here; of the reviews, a tutor only learns
+ * whether the certificates are verified.
  */
 import "server-only";
 import type { TutorChange } from "../portal.ts";
+import type { EditField } from "../profile.ts";
 
 import { connectToDatabase } from "../../../shared/server/mongodb.ts";
 import { Connection } from "../../admin/server/connection-model.ts";
@@ -13,6 +16,7 @@ import { currentFeeAmount } from "../../admin/server/settings.ts";
 import { connectionFee } from "../../admin/settings.ts";
 import { personHours } from "../../classes/server/busy.ts";
 import { tutorUsedHours } from "../../classes/server/hours.ts";
+import { StudyClass } from "../../classes/server/model.ts";
 import { LearnerRequest } from "../../learner-requests/server/model.ts";
 import { saveAccepting } from "../../tutor-applications/server/availability.ts";
 import { TutorApplication } from "../../tutor-applications/server/model.ts";
@@ -132,7 +136,7 @@ export async function getTutorPortal(account: PortalAccount) {
   const [tutor, connections, hours, usedHours] = await Promise.all([
     TutorApplication.findOne({ _id: { $in: account.records } })
       .select(
-        "fullName status acceptingStudents teachingAreas otherTeachingArea experience format availabilitySlots expectedFee",
+        "fullName status createdAt headline experienceNote hasPhoto acceptingStudents teachingAreas otherTeachingArea learnerLevels experience format area availabilitySlots expectedFee education school major certificateList certificates reviews.certificates.reviewed editRequests",
       )
       .sort({ createdAt: -1 })
       .lean(),
@@ -144,17 +148,57 @@ export async function getTutorPortal(account: PortalAccount) {
     tutorUsedHours(account.records),
   ]);
   if (!tutor) return null;
-  const learners = await byId(
-    LearnerRequest.find({ _id: { $in: connections.map((c) => c.request) } })
-      .select("fullName phone email preferredChannel goal")
-      .lean(),
-  );
+  const [learners, classes] = await Promise.all([
+    byId(
+      LearnerRequest.find({ _id: { $in: connections.map((c) => c.request) } })
+        .select("fullName phone email preferredChannel goal")
+        .lean(),
+    ),
+    StudyClass.distinct("connection", {
+      connection: { $in: connections.map((c) => c._id) },
+    }),
+  ]);
+  const withClass = new Set(classes.map(String));
   return {
     name: text(tutor.fullName),
     status: text(tutor.status),
     approved: tutor.status === "ELIGIBLE",
+    submittedAt: new Date(tutor.createdAt).getTime(),
     accepting: tutor.acceptingStudents === true,
     teaching: teachingOf(tutor),
+    headline: text(tutor.headline),
+    bio: text(tutor.experienceNote),
+    hasPhoto: tutor.hasPhoto === true,
+    levels: list(tutor.learnerLevels),
+    area: text(tutor.area),
+    education: {
+      degree: text(tutor.education),
+      school: text(tutor.school),
+      major: text(tutor.major),
+    },
+    certificates: (
+      (tutor.certificateList ?? []) as {
+        type: string;
+        name?: string;
+        score?: string;
+        year?: number | null;
+      }[]
+    ).map((item) => ({
+      type: text(item.type),
+      name: text(item.name),
+      score: text(item.score),
+      year: amount(item.year),
+    })),
+    /** Older applications only have this line of text. */
+    certificatesText: text(tutor.certificates),
+    certificatesVerified: tutor.reviews?.certificates?.reviewed === true,
+    /** What the tutor asked the team to change, not reviewed yet. */
+    requests: (
+      (tutor.editRequests ?? []) as { _id: unknown; field: string }[]
+    ).map((item) => ({
+      id: String(item._id),
+      field: item.field as EditField,
+    })),
     hours,
     usedHours,
     learners: connections.flatMap((connection) => {
@@ -163,6 +207,7 @@ export async function getTutorPortal(account: PortalAccount) {
         ? [
             {
               id: String(connection._id),
+              hasClass: withClass.has(String(connection._id)),
               status: String(connection.status),
               name: text(learner.fullName),
               goal: text(learner.goal),

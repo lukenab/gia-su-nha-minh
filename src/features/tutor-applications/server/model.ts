@@ -24,6 +24,13 @@ const certificateEntry = new Schema(
   { _id: false },
 );
 
+// What a tutor wants changed in the reviewed part of the profile.
+const editRequest = new Schema({
+  field: { type: String, required: true },
+  text: { type: String, required: true },
+  at: { type: Date, required: true },
+});
+
 // One independent review step. Never set automatically from the form.
 const reviewStep = new Schema(
   {
@@ -83,6 +90,7 @@ const tutorApplicationSchema = new Schema(
       certificates: { type: reviewStep, default: () => ({}) },
       experience: { type: reviewStep, default: () => ({}) },
     },
+    editRequests: { type: [editRequest], default: [] },
     internalNote: { type: String, default: "" },
     internalNoteUpdatedAt: { type: Date, default: null },
     internalNoteUpdatedBy: { type: String, default: "" },
