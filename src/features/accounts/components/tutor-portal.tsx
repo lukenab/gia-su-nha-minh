@@ -42,25 +42,31 @@ export async function TutorPortal({ portal }: { portal: Portal }) {
                     <div>
                       <strong>{learner.name}</strong>
                       <span>{labelOf(labels.goal, learner.goal)}</span>
-                      <span className={styles.reach}>
-                        {learner.phone && (
-                          <a
-                            href={`tel:${learner.phone.replace(/[^\d+]/g, "")}`}
-                          >
-                            {learner.phone}
-                          </a>
-                        )}
-                        {learner.email && (
-                          <a href={`mailto:${learner.email}`}>
-                            {learner.email}
-                          </a>
-                        )}
-                        {learner.channel && (
-                          <span>
-                            ({labelOf(labels.channel, learner.channel)})
-                          </span>
-                        )}
-                      </span>
+                      {learner.contact ? (
+                        <span className={styles.reach}>
+                          {learner.contact.phone && (
+                            <a
+                              href={`tel:${learner.contact.phone.replace(/[^\d+]/g, "")}`}
+                            >
+                              {learner.contact.phone}
+                            </a>
+                          )}
+                          {learner.contact.email && (
+                            <a href={`mailto:${learner.contact.email}`}>
+                              {learner.contact.email}
+                            </a>
+                          )}
+                          {learner.contact.channel && (
+                            <span>
+                              (
+                              {labelOf(labels.channel, learner.contact.channel)}
+                              )
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className={styles.reach}>{t.contactLocked}</span>
+                      )}
                     </div>
                     <StatusBadge
                       kind="connection"

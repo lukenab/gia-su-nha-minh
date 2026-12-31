@@ -63,7 +63,7 @@ Hai loại phiên tách biệt. Phiên của người học hoặc gia sư khôn
 2. Quản trị viên liên hệ người học trong hạn và ghi nhận đã liên hệ.
 3. Quản trị viên kiểm tra danh tính, chứng chỉ, kinh nghiệm rồi duyệt hồ sơ gia sư.
 4. Quản trị viên chọn gia sư phù hợp và tạo kết nối.
-5. Người học và gia sư lần lượt xác nhận đồng ý. Khi đủ hai xác nhận, phí đến hạn.
+5. Người học và gia sư lần lượt xác nhận đồng ý. Khi đủ hai xác nhận, phí đến hạn. Hai bên chỉ thấy thông tin liên hệ của nhau trên `/account` sau khi phí được ghi nhận đã thu.
 6. Nhóm cấp tài khoản qua email: gia sư sau khi được duyệt, người học sau khi hai bên đồng ý. Trang `/admin/accounts` dùng để theo dõi, gửi liên kết đặt lại mật khẩu, khóa, mở khóa và đóng tài khoản.
 7. Ghi nhận đã bắt đầu học và đã thu phí.
 
@@ -163,6 +163,7 @@ npm run build
 ### Phong cách
 
 - Chuyên nghiệp, gọn, văn phong trang trọng. Không lặp lại một thông tin ở nhiều chỗ.
+- Trang và email cho người học, gia sư: gọi tên "Gia Sư Nhà Mình", không dùng "nhóm" hay từ của quy trình nội bộ ("chờ thu", "ghi nhận").
 - Trang quản trị mặc định tiếng Việt, có tiếng Anh, nền sáng và nền tối.
 - Chữ mới phải có đủ hai ngôn ngữ trong `src/features/admin/i18n/messages/`.
 - Danh sách dùng tab trạng thái, ô tìm kiếm và nút "Bộ lọc"; không có ô chọn nhiều dòng.

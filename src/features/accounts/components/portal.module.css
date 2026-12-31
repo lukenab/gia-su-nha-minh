@@ -260,6 +260,17 @@ html:has(.page[data-theme="dark"]) body {
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
+.page .hint {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  margin-top: 12px;
+}
+.hint svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--muted);
+}
 .person {
   margin-top: 12px;
   font-size: 17px;

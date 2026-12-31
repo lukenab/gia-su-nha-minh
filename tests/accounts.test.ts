@@ -371,25 +371,54 @@ test("contact details only while both sides agree, and only their own", async ()
   await withApp(async () => {
     const pair = await makePair("CONFIRMED");
     const other = await makePair("STARTED");
+    // Agreed but not paid: both see each other's name, never how to reach them.
+    const unpaid = [
+      await getLearnerPortal(pair.learner),
+      await getTutorPortal(pair.tutor),
+    ] as const;
+    assert.equal(unpaid[0].connections[0]!.tutor?.contact, null);
+    assert.equal(unpaid[0].connections[0]!.paid, false);
+    assert.equal(unpaid[1]!.learners[0]!.contact, null);
+    assert.doesNotMatch(
+      JSON.stringify(unpaid),
+      /0900000000|0911111111|@example\.com/,
+    );
+
+    await Connection.updateOne(
+      { _id: pair.id },
+      { paymentStatus: "PAID", feeAmount: 50_000 },
+    );
     const learner = await getLearnerPortal(pair.learner);
     assert.deepEqual(
       learner.connections.map((connection) => connection.id),
       [pair.id],
     );
     const [connection] = learner.connections;
-    assert.equal(connection!.tutor?.phone, "0900000000");
-    assert.equal(connection!.tutor?.email, "tutor@example.com");
-    assert.deepEqual([connection!.fee, connection!.paid], [50_000, false]);
+    assert.equal(connection!.tutor?.contact?.phone, "0900000000");
+    assert.equal(connection!.tutor?.contact?.email, "tutor@example.com");
+    assert.deepEqual([connection!.fee, connection!.paid], [50_000, true]);
     assert.equal(
       (await getLearnerPortal(other.learner)).connections[0]!.started,
       true,
     );
     const tutor = await getTutorPortal(pair.tutor);
     assert.deepEqual(
-      tutor!.learners.map((item) => [item.id, item.phone]),
+      tutor!.learners.map((item) => [item.id, item.contact?.phone]),
       [[pair.id, "0911111111"]],
     );
     assert.doesNotMatch(JSON.stringify([learner, tutor]), /bí mật|history/i);
+
+    // Undoing the payment hides the contact details again.
+    await Connection.updateOne({ _id: pair.id }, { paymentStatus: "UNPAID" });
+    assert.equal(
+      (await getLearnerPortal(pair.learner)).connections[0]!.tutor?.contact,
+      null,
+    );
+    assert.equal(
+      (await getTutorPortal(pair.tutor))!.learners[0]!.contact,
+      null,
+    );
+    await Connection.updateOne({ _id: pair.id }, { paymentStatus: "PAID" });
 
     // Before both agree, after it ends, or if only the status says so.
     for (const [status, confirmedAt] of [

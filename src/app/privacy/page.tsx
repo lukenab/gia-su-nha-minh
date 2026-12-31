@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Chính sách bảo mật" updated="29/12/2026">
+    <LegalPage title="Chính sách bảo mật" updated="31/12/2026">
       <p>
         Chính sách này giải thích cách Gia Sư Nhà Mình tiếp nhận, sử dụng và bảo
         vệ thông tin bạn cung cấp khi gửi yêu cầu tìm gia sư hoặc đăng ký làm
@@ -79,11 +79,11 @@ export default function PrivacyPage() {
         mục đích đã nêu.
       </p>
       <p>
-        Sau khi cả hai bên đồng ý kết nối, người học thấy được họ và tên, số
-        điện thoại, email, kênh liên hệ ưu tiên và thông tin giảng dạy của gia
-        sư; gia sư thấy được họ và tên, mục tiêu học, số điện thoại, email và
-        kênh liên hệ ưu tiên của người học. Những thông tin này không còn hiển
-        thị trong tài khoản của bên kia khi kết nối kết thúc.
+        Sau khi cả hai bên đồng ý kết nối, mỗi bên thấy được họ và tên của bên
+        kia, cùng thông tin giảng dạy của gia sư hoặc mục tiêu học của người
+        học. Số điện thoại, email và kênh liên hệ ưu tiên chỉ hiển thị sau khi
+        phí kết nối được thanh toán. Những thông tin này không còn hiển thị
+        trong tài khoản của bên kia khi kết nối kết thúc.
       </p>
 
       <h2>5. Quyền của bạn</h2>

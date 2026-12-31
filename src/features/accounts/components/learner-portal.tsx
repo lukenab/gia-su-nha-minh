@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import Link from "next/link";
 
 import { InfoIcon, UserIcon } from "@/features/admin/components/icons";
@@ -36,7 +36,8 @@ export async function LearnerPortal({
     connections[0];
   const needs = current ? current.needs : portal.latestNeeds;
   const tutor = current?.tutor;
-  const done = current?.started ? 5 : 4;
+  const reach = tutor?.contact;
+  const done = !current?.paid ? 4 : current.started ? 6 : 5;
 
   return (
     <>
@@ -96,7 +97,7 @@ export async function LearnerPortal({
           </ol>
           <p className={styles.next}>
             <InfoIcon size={20} />
-            {current.started ? t.started : t.next}
+            {!current.paid ? t.pay : current.started ? t.started : t.next}
           </p>
         </section>
       )}
@@ -142,32 +143,39 @@ export async function LearnerPortal({
                 />
               </Card>
               <Card title={t.contact}>
-                <dl className={styles.contact}>
-                  {tutor.phone && (
-                    <div>
-                      <dt>{contact.phone}</dt>
-                      <dd>
-                        <a href={`tel:${tutor.phone.replace(/[^\d+]/g, "")}`}>
-                          {tutor.phone}
-                        </a>
-                      </dd>
-                    </div>
-                  )}
-                  {tutor.email && (
-                    <div>
-                      <dt>{contact.email}</dt>
-                      <dd>
-                        <a href={`mailto:${tutor.email}`}>{tutor.email}</a>
-                      </dd>
-                    </div>
-                  )}
-                  {tutor.channel && (
-                    <div>
-                      <dt>{contact.channel}</dt>
-                      <dd>{labelOf(labels.channel, tutor.channel)}</dd>
-                    </div>
-                  )}
-                </dl>
+                {reach ? (
+                  <dl className={styles.contact}>
+                    {reach.phone && (
+                      <div>
+                        <dt>{contact.phone}</dt>
+                        <dd>
+                          <a href={`tel:${reach.phone.replace(/[^\d+]/g, "")}`}>
+                            {reach.phone}
+                          </a>
+                        </dd>
+                      </div>
+                    )}
+                    {reach.email && (
+                      <div>
+                        <dt>{contact.email}</dt>
+                        <dd>
+                          <a href={`mailto:${reach.email}`}>{reach.email}</a>
+                        </dd>
+                      </div>
+                    )}
+                    {reach.channel && (
+                      <div>
+                        <dt>{contact.channel}</dt>
+                        <dd>{labelOf(labels.channel, reach.channel)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                ) : (
+                  <p className={styles.hint}>
+                    <Lock size={17} aria-hidden="true" />
+                    {t.contactLocked}
+                  </p>
+                )}
               </Card>
             </>
           )}

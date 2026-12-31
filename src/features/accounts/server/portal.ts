@@ -1,8 +1,8 @@
 /*
  * What learners and tutors see on their own page. Every query starts from
  * the records of the signed-in account. The other side's contact details are
- * only read for connections both sides agreed to, and are gone again when
- * the connection ends. Internal notes, history and reviews never leave here.
+ * only sent for agreed connections whose fee is recorded as received, and are
+ * gone again when the connection ends or the payment is undone. Internal notes, history and reviews never leave here.
  */
 import "server-only";
 import type { TutorChange } from "../portal.ts";
@@ -35,12 +35,18 @@ const list = (value: unknown) =>
   Array.isArray(value) ? value.map((item) => String(item)) : [];
 const amount = (value: unknown) => (typeof value === "number" ? value : null);
 
-const contactOf = (row: Row) => ({
-  name: text(row.fullName),
-  phone: text(row.phone),
-  email: text(row.email),
-  channel: text(row.preferredChannel),
-});
+const isPaid = (connection: { paymentStatus?: unknown }) =>
+  connection.paymentStatus === "PAID";
+
+/** Null until the fee is recorded, so nothing hidden reaches the browser. */
+const contactOf = (row: Row, paid: boolean) =>
+  paid
+    ? {
+        phone: text(row.phone),
+        email: text(row.email),
+        channel: text(row.preferredChannel),
+      }
+    : null;
 
 const needsOf = (row: Row) => ({
   goal: text(row.goal),
@@ -101,9 +107,15 @@ export async function getLearnerPortal(account: PortalAccount) {
         started: connection.status === "STARTED",
         status: String(connection.status),
         updatedAt: new Date(connection.statusUpdatedAt).toISOString(),
-        paid: connection.paymentStatus === "PAID",
+        paid: isPaid(connection),
         fee: connectionFee(connection, { feeAmount }),
-        tutor: tutor ? { ...contactOf(tutor), ...teachingOf(tutor) } : null,
+        tutor: tutor
+          ? {
+              name: text(tutor.fullName),
+              contact: contactOf(tutor, isPaid(connection)),
+              ...teachingOf(tutor),
+            }
+          : null,
         needs: needs.get(String(connection.request)) ?? null,
       };
     }),
@@ -123,7 +135,7 @@ export async function getTutorPortal(account: PortalAccount) {
       .sort({ createdAt: -1 })
       .lean(),
     Connection.find({ ...agreed, tutor: { $in: account.records } })
-      .select("request status")
+      .select("request status paymentStatus")
       .sort({ confirmedAt: -1 })
       .lean(),
   ]);
@@ -146,8 +158,9 @@ export async function getTutorPortal(account: PortalAccount) {
             {
               id: String(connection._id),
               status: String(connection.status),
+              name: text(learner.fullName),
               goal: text(learner.goal),
-              ...contactOf(learner),
+              contact: contactOf(learner, isPaid(connection)),
             },
           ]
         : [];
